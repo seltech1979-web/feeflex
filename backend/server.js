@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const path = require("path");
+const fs = require("fs");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -140,6 +141,22 @@ app.get("/api/auth/me", (req, res) => {
 
 // Frontend dosyalarını aynı origin üzerinden sun
 const STATIC_DIR = process.env.STATIC_DIR || path.resolve(__dirname, "..", "frontend");
+
+// Pi domain doğrulama anahtarı (önbelleğe alınmadan sunulur)
+app.get("/validation-key.txt", (req, res) => {
+    try {
+        const key = fs
+            .readFileSync(path.join(STATIC_DIR, "validation-key.txt"), "utf8")
+            .trim();
+
+        res.set("Content-Type", "text/plain; charset=utf-8");
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+        res.set("Content-Length", String(Buffer.byteLength(key)));
+        res.end(key);
+    } catch (error) {
+        res.status(404).type("text/plain").send("validation key not found");
+    }
+});
 
 app.use(express.static(STATIC_DIR));
 
