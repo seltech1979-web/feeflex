@@ -1,0 +1,38 @@
+[
+  {
+    "id": "son-yolculuk",
+    "title": "Son Yolculuk",
+    "genre": "Bilim Kurgu",
+    "description": "Dünya'nın son günlerinde, insanlığın son umudunu taşıyan bir mürettebatın hikâyesi.",
+    "poster_url": null,
+    "trailer_url": null,
+    "video_url": null,
+    "creator_pi_uid": null,
+    "status": "published",
+    "created_at": "2026-12-01T10:00:00.000Z"
+  },
+  {
+    "id": "kayip-sehir",
+    "title": "Kayıp Şehir",
+    "genre": "Macera",
+    "description": "Kayıp bir uygarlığın izini süren genç bir kâşifin tehlikeli yolculuğu.",
+    "poster_url": null,
+    "trailer_url": null,
+    "video_url": null,
+    "creator_pi_uid": null,
+    "status": "published",
+    "created_at": "2026-12-02T10:00:00.000Z"
+  },
+  {
+    "id": "son-bir-umut",
+    "title": "Son Bir Umut",
+    "genre": "Drama",
+    "description": "Her şeyini kaybetmiş bir ailenin yeniden ayağa kalkma mücadelesi.",
+    "poster_url": null,
+    "trailer_url": null,
+    "video_url": null,
+    "creator_pi_uid": null,
+    "status": "published",
+    "created_at": "2026-12-03T10:00:00.000Z"
+  }
+]

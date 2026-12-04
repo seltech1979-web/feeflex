@@ -6,6 +6,7 @@ const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 const fs = require("fs");
+const { listMovies, getMovie, isSubscribed, upsertUser } = require("./store");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -18,6 +19,22 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 
 app.use(cors());
 app.use(express.json({ limit: "10kb" }));
+
+function getAuthUser(req) {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return null;
+    }
+
+    try {
+        return jwt.verify(authHeader.substring(7), JWT_SECRET, {
+            issuer: "FeeFlix"
+        });
+    } catch (error) {
+        return null;
+    }
+}
 
 // Sunucu kontrolü
 app.get("/api/health", (req, res) => {
@@ -33,6 +50,76 @@ app.get("/api/config", (req, res) => {
         success: true,
         sandbox: process.env.PI_SANDBOX !== "false"
     });
+});
+
+// Film kataloğu
+app.get("/api/movies", async (req, res) => {
+    try {
+        const movies = await listMovies();
+        return res.json({ success: true, movies });
+    } catch (error) {
+        console.error("Film listesi hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Filmler yüklenemedi."
+        });
+    }
+});
+
+// Film detayı (tam film yalnızca aktif aboneye açılır)
+app.get("/api/movies/:id", async (req, res) => {
+    try {
+        const movie = await getMovie(req.params.id);
+
+        if (!movie) {
+            return res.status(404).json({
+                success: false,
+                error: "Film bulunamadı."
+            });
+        }
+
+        const user = getAuthUser(req);
+        const canWatchFull = user ? await isSubscribed(user.uid) : false;
+
+        return res.json({
+            success: true,
+            canWatchFull,
+            movie: {
+                ...movie,
+                video_url: canWatchFull ? movie.video_url : null
+            }
+        });
+    } catch (error) {
+        console.error("Film detay hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Film yüklenemedi."
+        });
+    }
+});
+
+// Abonelik durumu
+app.get("/api/subscription", async (req, res) => {
+    try {
+        const user = getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const active = await isSubscribed(user.uid);
+
+        return res.json({ success: true, active });
+    } catch (error) {
+        console.error("Abonelik kontrol hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Abonelik durumu alınamadı."
+        });
+    }
 });
 
 // Pi Network kimliğini doğrula ve FeeFlix oturumu oluştur
@@ -72,6 +159,8 @@ app.post("/api/auth/verify", async (req, res) => {
                 error: "Pi kullanıcı bilgileri doğrulanamadı."
             });
         }
+
+        await upsertUser(piUser.uid, piUser.username);
 
         // FeeFlix oturum token'ı
         const sessionToken = jwt.sign(

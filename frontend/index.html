@@ -32,6 +32,16 @@
 
 const API_BASE = "";
 
+function getSessionToken() {
+    return sessionStorage.getItem("feeflixSession");
+}
+
+function escapeHtml(value) {
+    return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, function (ch) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+}
+
 function showLoggedIn(username) {
     const button = document.getElementById("pi-login-btn");
     button.textContent = username + " | Çıkış";
@@ -47,7 +57,7 @@ function logoutFromFeeFlix() {
 }
 
 async function checkExistingSession() {
-    const token = sessionStorage.getItem("feeflixSession");
+    const token = getSessionToken();
 
     if (!token) return;
 
@@ -125,7 +135,105 @@ async function loginWithPi() {
     }
 }
 
-document.addEventListener("DOMContentLoaded", checkExistingSession);
+// ---- Film kataloğu ----
+
+async function loadMovies() {
+    const container = document.getElementById("movies");
+
+    try {
+        const response = await fetch(API_BASE + "/api/movies");
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "Filmler yüklenemedi.");
+        }
+
+        if (!result.movies.length) {
+            container.innerHTML = '<p class="muted">Henüz film eklenmedi.</p>';
+            return;
+        }
+
+        container.innerHTML = result.movies.map(function (movie) {
+            const poster = movie.poster_url
+                ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '">'
+                : '<div class="poster"></div>';
+
+            return (
+                '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' +
+                    poster +
+                    '<h3>' + escapeHtml(movie.title) + '</h3>' +
+                    '<p>' + escapeHtml(movie.genre || "Film") + ' · Fragman ücretsiz</p>' +
+                '</article>'
+            );
+        }).join("");
+
+    } catch (error) {
+        container.innerHTML = '<p class="muted">Filmler yüklenemedi: ' + escapeHtml(error.message) + '</p>';
+    }
+}
+
+async function openMovie(id) {
+    const modal = document.getElementById("movie-modal");
+    const body = document.getElementById("movie-modal-body");
+
+    body.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    modal.classList.add("open");
+
+    try {
+        const token = getSessionToken();
+        const headers = token ? { "Authorization": "Bearer " + token } : {};
+
+        const response = await fetch(API_BASE + "/api/movies/" + encodeURIComponent(id), { headers });
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "Film yüklenemedi.");
+        }
+
+        const movie = result.movie;
+
+        const trailerButton = movie.trailer_url
+            ? '<a class="btn" href="' + escapeHtml(movie.trailer_url) + '" target="_blank" rel="noopener">Fragmanı İzle</a>'
+            : '<button class="btn" onclick="alert(\'Fragman henüz eklenmedi.\')">Fragmanı İzle</button>';
+
+        const fullButton = result.canWatchFull && movie.video_url
+            ? '<a class="btn gold" href="' + escapeHtml(movie.video_url) + '" target="_blank" rel="noopener">Tam Filmi İzle</a>'
+            : '<button class="btn gold" onclick="alert(\'Tam film için abonelik gerekiyor. Abonelik sistemi yakında aktif olacak.\')">Tam Filmi İzle</button>';
+
+        body.innerHTML =
+            '<h2>' + escapeHtml(movie.title) + '</h2>' +
+            '<p class="muted">' + escapeHtml(movie.genre || "Film") + '</p>' +
+            '<p>' + escapeHtml(movie.description || "") + '</p>' +
+            (result.canWatchFull
+                ? '<p class="ok">Aboneliğin aktif. Tam filmi izleyebilirsin.</p>'
+                : '<p class="warn">Tam filmi izlemek için abonelik gerekiyor (aylık 1 Pi).</p>') +
+            '<div class="modal-actions">' + trailerButton + fullButton + '</div>';
+
+    } catch (error) {
+        body.innerHTML = '<p class="muted">Hata: ' + escapeHtml(error.message) + '</p>';
+    }
+}
+
+function closeMovie() {
+    document.getElementById("movie-modal").classList.remove("open");
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    checkExistingSession();
+    loadMovies();
+
+    document.getElementById("movie-modal").addEventListener("click", function (event) {
+        if (event.target.id === "movie-modal") {
+            closeMovie();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeMovie();
+        }
+    });
+});
 
 </script>
 	
@@ -181,6 +289,12 @@ document.addEventListener("DOMContentLoaded", checkExistingSession);
             border-radius: 12px;
             padding: 20px;
             min-height: 190px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .movie:hover {
+            transform: translateY(-3px);
+            border-color: #d9a441;
         }
         .poster {
             height: 110px;
@@ -188,7 +302,67 @@ document.addEventListener("DOMContentLoaded", checkExistingSession);
             border-radius: 8px;
             margin-bottom: 14px;
         }
+        .poster-img {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: block;
+        }
         .movie p { color: #b9afc8; font-size: 14px; }
+        .muted { color: #9c91aa; }
+        .ok { color: #7ee0a0; }
+        .warn { color: #e0b97e; }
+        .btn {
+            display: inline-block;
+            background: #d9a441;
+            color: #160f20;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .btn.gold { background: #f0c060; }
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+        }
+        .modal.open { display: flex; }
+        .modal-card {
+            position: relative;
+            background: #1c1629;
+            border: 1px solid #3a2d4e;
+            border-radius: 16px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 26px;
+        }
+        .modal-card h2 { margin-top: 0; }
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            background: transparent;
+            color: #c9bfd8;
+            font-size: 26px;
+            line-height: 1;
+            padding: 4px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
         footer {
             padding: 30px;
             text-align: center;
@@ -231,21 +405,7 @@ document.addEventListener("DOMContentLoaded", checkExistingSession);
     <main>
         <h2>Öne Çıkan Filmler</h2>
         <div class="movies" id="movies">
-            <div class="movie">
-                <div class="poster"></div>
-                <h3>Son Yolculuk</h3>
-                <p>Bilim Kurgu · Fragman ücretsiz</p>
-            </div>
-            <div class="movie">
-                <div class="poster"></div>
-                <h3>Kayıp Şehir</h3>
-                <p>Macera · Fragman ücretsiz</p>
-            </div>
-            <div class="movie">
-                <div class="poster"></div>
-                <h3>Son Bir Umut</h3>
-                <p>Drama · Fragman ücretsiz</p>
-            </div>
+            <p class="muted">Filmler yükleniyor...</p>
         </div>
 
         <section id="creator">
@@ -256,6 +416,13 @@ document.addEventListener("DOMContentLoaded", checkExistingSession);
             </button>
         </section>
     </main>
+
+    <div class="modal" id="movie-modal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
+            <div id="movie-modal-body"></div>
+        </div>
+    </div>
 
     <footer>FeeFlix © 2026 · Powered by Pi Network</footer>
 </body>
