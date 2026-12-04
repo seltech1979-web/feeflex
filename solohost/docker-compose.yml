@@ -1,0 +1,25 @@
+services:
+  web:
+    image: feeflix/feeflix:0.1.0
+    restart: unless-stopped
+    labels:
+      pi.ui.primary: "true"
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      PORT: "4000"
+      STATIC_DIR: /app/public
+      JWT_SECRET: ${JWT_SECRET}
+      PI_SANDBOX: ${PI_SANDBOX}
+    ports:
+      - "127.0.0.1:18400:4000"
+    volumes:
+      - feeflix_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  feeflix_data:

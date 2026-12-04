@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: feeflix
+    runtime: node
+    plan: free
+    buildCommand: cd backend && npm ci --omit=dev
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: NODE_ENV
+        value: production
+      - key: PI_SANDBOX
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true

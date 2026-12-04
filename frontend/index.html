@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+	
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <script>
+        let piReady = false;
+
+        async function initPi() {
+            try {
+                const response = await fetch("/api/config");
+                const config = await response.json();
+
+                if (window.Pi) {
+                    Pi.init({ version: "2.0", sandbox: config.sandbox === true });
+                    piReady = true;
+                    console.log("FeeFlix Pi SDK hazır. Sandbox:", config.sandbox);
+                } else {
+                    console.error("Pi SDK yüklenemedi.");
+                }
+            } catch (error) {
+                console.error("FeeFlix yapılandırması alınamadı:", error);
+            }
+        }
+
+        initPi();
+    </script>
+	
+<script>
+
+const API_BASE = "";
+
+function showLoggedIn(username) {
+    const button = document.getElementById("pi-login-btn");
+    button.textContent = username + " | Çıkış";
+    button.onclick = logoutFromFeeFlix;
+}
+
+function logoutFromFeeFlix() {
+    sessionStorage.removeItem("feeflixSession");
+    const button = document.getElementById("pi-login-btn");
+    button.textContent = "Pi Network ile Giriş";
+    button.onclick = loginWithPi;
+    alert("FeeFlix oturumunuz kapatıldı.");
+}
+
+async function checkExistingSession() {
+    const token = sessionStorage.getItem("feeflixSession");
+
+    if (!token) return;
+
+    try {
+        const response = await fetch(API_BASE + "/api/auth/me", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            sessionStorage.removeItem("feeflixSession");
+            return;
+        }
+
+        showLoggedIn(result.user.username);
+
+    } catch (error) {
+        console.error("Oturum kontrol hatası:", error);
+    }
+}
+
+async function loginWithPi() {
+    if (!window.Pi) {
+        alert("Pi SDK bulunamadı!");
+        return;
+    }
+
+    if (!piReady) {
+        await initPi();
+    }
+
+    if (!piReady) {
+        alert("Pi SDK başlatılamadı. Lütfen sayfayı yenileyin.");
+        return;
+    }
+
+    try {
+        const auth = await Pi.authenticate(
+            ["username"],
+            function (payment) {
+                console.log("Bekleyen ödeme:", payment);
+            }
+        );
+
+        const response = await fetch(API_BASE + "/api/auth/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                accessToken: auth.accessToken
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success || !result.sessionToken) {
+            throw new Error(result.error || "Oturum oluşturulamadı.");
+        }
+
+        sessionStorage.setItem("feeflixSession", result.sessionToken);
+
+        showLoggedIn(result.user.username);
+
+        alert("FeeFlix giriş başarılı! Hoş geldin, " + result.user.username);
+
+        console.log("Doğrulanmış kullanıcı:", result.user);
+
+    } catch (error) {
+        alert("Giriş hatası: " + (error.message || error));
+        console.error(error);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", checkExistingSession);
+
+</script>
+	
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FeeFlix - Watch. Create. Earn.</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #100d1b;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        header {
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #171225;
+            border-bottom: 1px solid #332747;
+        }
+        .logo { font-size: 28px; font-weight: bold; color: #d9a441; }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 22px;
+        }
+        .hero {
+            padding: 90px 8%;
+            text-align: center;
+            background: linear-gradient(135deg, #25153c, #100d1b);
+        }
+        .hero h1 { font-size: 48px; margin-bottom: 12px; }
+        .hero p { color: #c9bfd8; font-size: 18px; }
+        button {
+            background: #d9a441;
+            color: #160f20;
+            border: 0;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        main { padding: 35px 7%; }
+        .movies {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 20px;
+        }
+        .movie {
+            background: #211a30;
+            border: 1px solid #382b4b;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 190px;
+        }
+        .poster {
+            height: 110px;
+            background: linear-gradient(135deg, #57336f, #d9a441);
+            border-radius: 8px;
+            margin-bottom: 14px;
+        }
+        .movie p { color: #b9afc8; font-size: 14px; }
+        footer {
+            padding: 30px;
+            text-align: center;
+            color: #9c91aa;
+        }
+        @media(max-width:600px) {
+            .hero h1 { font-size: 34px; }
+            nav a { margin-left: 8px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+    <img src="assets/FeeFlix_Logo_1024_under_1MB.jpeg"
+         alt="FeeFlix Logo"
+         style="height:65px; width:65px; object-fit:contain; vertical-align:middle;">
+    FeeFlix
+</div>
+        <nav>
+            <a href="#">Ana Sayfa</a>
+            <a href="#movies">Filmler</a>
+            <a href="#creator">Üretici</a>
+        </nav>
+		
+		<button id="pi-login-btn" onclick="loginWithPi()">
+    Pi Network ile Giriş
+</button>
+
+    </header>
+
+    <section class="hero">
+        <h1>Watch. Create. Earn.</h1>
+        <p>Filmleri izle, kendi filmini yükle, Pi kazan.</p>
+        <button onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})">
+            Filmleri Keşfet
+        </button>
+    </section>
+
+    <main>
+        <h2>Öne Çıkan Filmler</h2>
+        <div class="movies" id="movies">
+            <div class="movie">
+                <div class="poster"></div>
+                <h3>Son Yolculuk</h3>
+                <p>Bilim Kurgu · Fragman ücretsiz</p>
+            </div>
+            <div class="movie">
+                <div class="poster"></div>
+                <h3>Kayıp Şehir</h3>
+                <p>Macera · Fragman ücretsiz</p>
+            </div>
+            <div class="movie">
+                <div class="poster"></div>
+                <h3>Son Bir Umut</h3>
+                <p>Drama · Fragman ücretsiz</p>
+            </div>
+        </div>
+
+        <section id="creator">
+            <h2>Sen de Film Üret!</h2>
+            <p>Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
+            <button onclick="alert('Film yükleme modülü sonraki aşamada hazırlanacak.')">
+                Film Yükle
+            </button>
+        </section>
+    </main>
+
+    <footer>FeeFlix © 2026 · Powered by Pi Network</footer>
+</body>
+</html>

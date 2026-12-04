@@ -1,0 +1,8 @@
+backend/.env
+backend/node_modules
+frontend/index_yedek.html
+docs
+solohost
+chatgpt sohbeti.txt
+.git
+.gitignore

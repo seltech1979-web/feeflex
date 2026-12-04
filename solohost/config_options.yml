@@ -1,0 +1,30 @@
+title: FeeFlix
+eyebrow: SoloHost App
+description: Pi Network üzerinde film izle, kendi filmini yükle ve izlenmelerden Pi kazan.
+footer_hint: FeeFlix hakkında ayrıntılar için proje sahibine ulaşabilirsiniz.
+output_file: .env
+after_save: >
+  Kaydedildi. Ayarların uygulanması için uygulamayı yeniden başlatın.
+
+fixed_values:
+  - name: NODE_ENV
+    value: "production"
+
+fields:
+  - name: JWT_SECRET
+    label: Oturum imzalama anahtarı
+    type: password
+    required: true
+    preserve_if_blank: true
+    help: En az 32 karakterlik rastgele bir metin girin. Bu anahtar FeeFlix oturumlarını imzalar.
+    env_comment: FeeFlix JWT oturum anahtarı (gizli tutun)
+  - name: PI_SANDBOX
+    label: Pi ağı
+    type: select
+    default: "true"
+    help: Test sırasında Sandbox seçili kalmalıdır. Gerçek Pi ödemeleri için Mainnet seçin.
+    options:
+      - value: "true"
+        label: Sandbox (test)
+      - value: "false"
+        label: Mainnet (gerçek Pi)
