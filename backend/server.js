@@ -143,11 +143,39 @@ app.get("/api/auth/me", (req, res) => {
 const STATIC_DIR = process.env.STATIC_DIR || path.resolve(__dirname, "..", "frontend");
 
 // Pi domain doğrulama anahtarı (önbelleğe alınmadan sunulur)
+const validationHits = [];
+
+function maskIp(value) {
+    const ip = String(value || "").trim();
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) {
+        const parts = ip.split(".");
+        return `${parts[0]}.${parts[1]}.x.x`;
+    }
+    if (ip.includes(":")) {
+        return ip.split(":").slice(0, 2).join(":") + ":x:x";
+    }
+    return ip;
+}
+
 app.get("/validation-key.txt", (req, res) => {
     try {
         const key = fs
             .readFileSync(path.join(STATIC_DIR, "validation-key.txt"), "utf8")
             .trim();
+
+        const forwarded = (req.headers["x-forwarded-for"] || "").split(",")[0];
+        const ip = req.headers["cf-connecting-ip"] || forwarded || req.socket.remoteAddress;
+
+        validationHits.push({
+            at: new Date().toISOString(),
+            method: req.method,
+            ua: req.headers["user-agent"] || "",
+            accept: req.headers["accept"] || "",
+            ip: maskIp(ip)
+        });
+        if (validationHits.length > 30) validationHits.shift();
+
+        console.log("[validation-key] hit:", JSON.stringify(validationHits[validationHits.length - 1]));
 
         res.set("Content-Type", "text/plain; charset=utf-8");
         res.set("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -156,6 +184,15 @@ app.get("/validation-key.txt", (req, res) => {
     } catch (error) {
         res.status(404).type("text/plain").send("validation key not found");
     }
+});
+
+// Teşhis: son doğrulama istekleri (hassas veri içermez, IP maskelenir)
+app.get("/api/validation-hits", (req, res) => {
+    res.json({
+        success: true,
+        count: validationHits.length,
+        hits: validationHits
+    });
 });
 
 app.use(express.static(STATIC_DIR));
