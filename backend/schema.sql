@@ -65,6 +65,8 @@ create table if not exists views (
 );
 
 create index if not exists views_movie_idx on views (movie_id);
+create index if not exists views_movie_user_idx
+    on views (movie_id, pi_uid, created_at desc);
 
 -- Eski yer tutucu filmleri kaldır
 delete from movies where id in ('son-yolculuk', 'kayip-sehir', 'son-bir-umut');

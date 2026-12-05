@@ -16,6 +16,8 @@ const {
     getPaymentRecord,
     getSetting,
     listUserPayments,
+    recordView,
+    getRevenueSnapshot,
     upsertUser,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
@@ -25,6 +27,10 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
+
+// Gelir dağılımı: %60 üretici havuzu, %25 platform, %15 rezerv
+const REVENUE_SPLIT = { creators: 0.6, platform: 0.25, reserve: 0.15 };
+const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
 
 // Pi Server API Key: önce ortam değişkeni, yoksa veritabanı ayarı (settings)
 let piApiKeyCache = { value: process.env.PI_API_KEY || "", at: 0 };
@@ -174,9 +180,108 @@ app.get("/api/movies/:id", async (req, res) => {
     }
 });
 
-// Abonelik durumu
-app.get("/api/subscription", async (req, res) => {
+// Tam film izlenmesini kaydet (abonelik gerekir)
+app.post("/api/movies/:id/view", async (req, res) => {
     try {
+        const user = getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const movie = await getMovie(req.params.id);
+
+        if (!movie) {
+            return res.status(404).json({
+                success: false,
+                error: "Film bulunamadı."
+            });
+        }
+
+        if (!(await isSubscribed(user.uid))) {
+            return res.status(403).json({
+                success: false,
+                error: "İzlenme kaydı için abonelik gerekir."
+            });
+        }
+
+        const counted = await recordView(movie.id, user.uid);
+
+        return res.json({ success: true, counted });
+    } catch (error) {
+        console.error("İzlenme kaydı hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "İzlenme kaydedilemedi."
+        });
+    }
+});
+
+// Gelir modeli ve tahmini dağılım (şeffaf özet)
+app.get("/api/revenue", async (req, res) => {
+    try {
+        const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
+        const movies = await listMovies();
+
+        const totalViews = snapshot.views.reduce(
+            (sum, row) => sum + Number(row.views),
+            0
+        );
+
+        const monthlyPool = snapshot.subscribers * SUBSCRIPTION_PRICE;
+        const creatorsPool = monthlyPool * REVENUE_SPLIT.creators;
+        const platformPool = monthlyPool * REVENUE_SPLIT.platform;
+        const reservePool = monthlyPool * REVENUE_SPLIT.reserve;
+
+        const viewsByMovie = new Map(
+            snapshot.views.map((row) => [row.movie_id, Number(row.views)])
+        );
+
+        const rows = movies
+            .map((movie) => {
+                const views = viewsByMovie.get(movie.id) || 0;
+                const share = totalViews > 0 ? views / totalViews : 0;
+
+                return {
+                    id: movie.id,
+                    title: movie.title,
+                    views,
+                    share,
+                    estimatedCreatorPi: creatorsPool * share
+                };
+            })
+            .sort((a, b) => b.views - a.views);
+
+        return res.json({
+            success: true,
+            periodDays: REVENUE_PERIOD_DAYS,
+            currency: "Pi",
+            subscribers: snapshot.subscribers,
+            subscriptionPrice: SUBSCRIPTION_PRICE,
+            monthlyPool,
+            split: REVENUE_SPLIT,
+            amounts: {
+                creators: creatorsPool,
+                platform: platformPool,
+                reserve: reservePool
+            },
+            totalViews,
+            movies: rows
+        });
+    } catch (error) {
+        console.error("Gelir özeti hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Gelir özeti alınamadı."
+        });
+    }
+});
+
+// Abonelik durumu
+app.get("/api/subscription", async (req, res) => {    try {
         const user = getAuthUser(req);
 
         if (!user) {

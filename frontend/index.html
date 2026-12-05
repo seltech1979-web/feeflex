@@ -282,17 +282,25 @@ async function loadMovies() {
                 ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '" loading="lazy">'
                 : '<div class="poster"></div>';
 
-            const meta = [
+            const metaParts = [
                 movie.genre || "Film",
                 movie.release_year ? String(movie.release_year) : "",
-                formatDuration(movie.duration_seconds)
-            ].filter(Boolean).join(" · ");
+                formatDuration(movie.duration_seconds),
+                movie.view_count ? movie.view_count + " izlenme" : ""
+            ].filter(Boolean);
+
+            const trailerButton = movie.trailer_url
+                ? '<button class="trailer-btn" type="button" aria-label="Fragmanı oynat" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', true)">▶ Fragman</button>'
+                : "";
 
             return (
                 '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' +
-                    '<div class="movie-poster">' + poster + '<span class="badge">Fragman ücretsiz</span></div>' +
+                    '<div class="movie-poster">' +
+                        poster +
+                        trailerButton +
+                    '</div>' +
                     '<h3>' + escapeHtml(movie.title) + '</h3>' +
-                    '<p>' + escapeHtml(meta) + '</p>' +
+                    '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
                 '</article>'
             );
         }).join("");
@@ -302,7 +310,7 @@ async function loadMovies() {
     }
 }
 
-async function openMovie(id) {
+async function openMovie(id, trailerOnly) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
@@ -322,47 +330,61 @@ async function openMovie(id) {
 
         const movie = result.movie;
         const sub = getSubConfig();
-        const loggedIn = Boolean(getSessionToken());
+        const loggedIn = Boolean(token);
+        const hasTrailer = Boolean(movie.trailer_url);
+        const showTrailer = hasTrailer && (!result.canWatchFull || trailerOnly === true);
 
         const meta = [
             movie.genre || "Film",
             movie.release_year ? String(movie.release_year) : "",
-            formatDuration(movie.duration_seconds)
+            formatDuration(movie.duration_seconds),
+            movie.view_count ? movie.view_count + " izlenme" : ""
         ].filter(Boolean).join(" · ");
 
         const posterAttr = movie.poster_url
             ? ' poster="' + escapeHtml(movie.poster_url) + '"'
             : "";
 
-        const trailerPlayer = result.canWatchFull
-            ? ""
-            : movie.trailer_url
-            ? '<div class="player-block">' +
-                  '<p class="player-label">Fragman <span class="free">ücretsiz</span></p>' +
-                  '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
-                      '<source src="' + escapeHtml(movie.trailer_url) + '" type="video/mp4">' +
-                      'Tarayıcın videoyu oynatamıyor.' +
-                  '</video>' +
-              '</div>'
-            : '<p class="muted">Fragman henüz eklenmedi.</p>';
+        function playerBlock(label, url) {
+            return '<div class="player-block">' +
+                       '<p class="player-label">' + label + '</p>' +
+                       '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
+                           '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
+                           'Tarayıcın videoyu oynatamıyor.' +
+                       '</video>' +
+                   '</div>';
+        }
 
-        const fullPlayer = result.canWatchFull && movie.video_url
-            ? '<div class="player-block">' +
-                  '<p class="player-label">Tam film <span class="free">aboneliğin aktif</span></p>' +
-                  '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
-                      '<source src="' + escapeHtml(movie.video_url) + '" type="video/mp4">' +
-                      'Tarayıcın videoyu oynatamıyor.' +
-                  '</video>' +
-              '</div>'
-            : '<div class="locked">' +
-                  '<p class="warn">Tam filmi izlemek için aylık ' + escapeHtml(String(sub.price)) + ' Pi abonelik gerekiyor.</p>' +
-                  (loggedIn
-                      ? '<button class="btn gold" onclick="startSubscription()">Abone Ol · ' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' gün</button>'
-                      : '<button class="btn gold" onclick="loginWithPi()">Giriş Yap ve Abone Ol</button>') +
-                  (sub.paymentsEnabled
-                      ? ''
-                      : '<p class="muted small">Ödeme altyapısı yapılandırılıyor.</p>') +
-              '</div>';
+        let mainPlayer = "";
+
+        if (showTrailer) {
+            mainPlayer = playerBlock('Fragman <span class="free">ücretsiz</span>', movie.trailer_url);
+        } else if (result.canWatchFull) {
+            mainPlayer = movie.video_url
+                ? playerBlock('Tam film <span class="free">aboneliğin aktif</span>', movie.video_url)
+                : '<p class="muted">Tam film henüz eklenmedi.</p>';
+        }
+
+        let action = "";
+
+        if (result.canWatchFull) {
+            const safeId = escapeHtml(movie.id);
+            action = showTrailer
+                ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', false)">Tam filmi izle</button>'
+                : (hasTrailer
+                    ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', true)">Fragmanı izle</button>'
+                    : '');
+        } else {
+            action = '<div class="locked">' +
+                         '<p class="warn">Tam filmi izlemek için aylık ' + escapeHtml(String(sub.price)) + ' Pi abonelik gerekiyor.</p>' +
+                         (loggedIn
+                             ? '<button class="btn gold" onclick="startSubscription()">Abone Ol · ' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' gün</button>'
+                             : '<button class="btn gold" onclick="loginWithPi()">Giriş Yap ve Abone Ol</button>') +
+                         (sub.paymentsEnabled
+                             ? ''
+                             : '<p class="muted small">Ödeme altyapısı yapılandırılıyor.</p>') +
+                     '</div>';
+        }
 
         const credit = movie.attribution
             ? '<p class="license">' + escapeHtml(movie.attribution) +
@@ -374,9 +396,27 @@ async function openMovie(id) {
             '<h2>' + escapeHtml(movie.title) + '</h2>' +
             '<p class="muted">' + escapeHtml(meta) + '</p>' +
             '<p>' + escapeHtml(movie.description || "") + '</p>' +
-            trailerPlayer +
-            fullPlayer +
+            mainPlayer +
+            '<div class="modal-actions">' + action + '</div>' +
             credit;
+
+        // Tam film oynatılmaya başladığında izlenmeyi kaydet
+        if (result.canWatchFull && !showTrailer) {
+            const player = body.querySelector("video.player");
+            let tracked = false;
+
+            if (player) {
+                player.addEventListener("play", function () {
+                    if (tracked) return;
+                    tracked = true;
+
+                    apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
+                        .catch(function (error) {
+                            console.error("İzlenme kaydedilemedi:", error.message);
+                        });
+                });
+            }
+        }
 
     } catch (error) {
         body.innerHTML = '<p class="muted">Hata: ' + escapeHtml(error.message) + '</p>';
@@ -510,10 +550,87 @@ async function loadProfile() {
     }
 }
 
+// ---- Gelir modeli ----
+
+function formatPiValue(value, digits) {
+    const number = Number(value) || 0;
+
+    return number.toLocaleString("tr-TR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: digits === undefined ? 2 : digits
+    });
+}
+
+function revenueStat(label, value) {
+    return '<div class="stat">' +
+               '<p class="label">' + escapeHtml(label) + '</p>' +
+               '<p class="value">' + escapeHtml(value) + '</p>' +
+           '</div>';
+}
+
+async function loadRevenue() {
+    const body = document.getElementById("revenue-body");
+
+    if (!body) return;
+
+    try {
+        const response = await fetch(API_BASE + "/api/revenue");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Gelir özeti alınamadı.");
+        }
+
+        const rows = data.movies.map(function (movie) {
+            return (
+                '<tr>' +
+                    '<td>' + escapeHtml(movie.title) + '</td>' +
+                    '<td>' + escapeHtml(String(movie.views)) + '</td>' +
+                    '<td>' + escapeHtml(Math.round(movie.share * 100) + "%") + '</td>' +
+                    '<td>' + escapeHtml(formatPiValue(movie.estimatedCreatorPi)) + ' Pi</td>' +
+                '</tr>'
+            );
+        }).join("");
+
+        const creatorsPct = Math.round(data.split.creators * 100);
+        const platformPct = Math.round(data.split.platform * 100);
+        const reservePct = Math.round(data.split.reserve * 100);
+
+        body.innerHTML =
+            '<p class="muted">Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır. İzlenmeler son ' +
+                escapeHtml(String(data.periodDays)) + ' günü kapsar.</p>' +
+            '<div class="profile-grid">' +
+                revenueStat("Aktif Abone", String(data.subscribers)) +
+                revenueStat("Aylık Havuz", formatPiValue(data.monthlyPool) + " Pi") +
+                revenueStat("Üretici Havuzu (%" + creatorsPct + ")", formatPiValue(data.amounts.creators) + " Pi") +
+                revenueStat(
+                    "Platform (%" + platformPct + ") + Rezerv (%" + reservePct + ")",
+                    formatPiValue(data.amounts.platform + data.amounts.reserve) + " Pi"
+                ) +
+            '</div>' +
+            '<div class="payments">' +
+                '<h3>Film Bazında Tahmini Üretici Kazancı</h3>' +
+                (data.movies.length
+                    ? '<table>' +
+                          '<thead><tr><th>Film</th><th>İzlenme</th><th>Pay</th><th>Tahmini Kazanç</th></tr></thead>' +
+                          '<tbody>' + rows + '</tbody>' +
+                      '</table>'
+                    : '<p class="muted">Henüz izlenme verisi yok. Aboneler film izledikçe burada birikir.</p>') +
+            '</div>' +
+            '<p class="license">Dağılım: %' + creatorsPct + ' üretici havuzu · %' + platformPct +
+                ' platform · %' + reservePct + ' rezerv. Tutarlar tahminidir; kesin ödeme dönem sonunda hesaplanır.</p>';
+
+    } catch (error) {
+        body.innerHTML =
+            '<p class="muted">Gelir özeti yüklenemedi: ' + escapeHtml(error.message) + '</p>';
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     checkExistingSession();
     loadMovies();
     loadProfile();
+    loadRevenue();
 
     document.getElementById("movie-modal").addEventListener("click", function (event) {
         if (event.target.id === "movie-modal") {
@@ -611,6 +728,20 @@ document.addEventListener("DOMContentLoaded", function () {
             border-radius: 6px;
             border: 1px solid rgba(240, 192, 96, 0.35);
         }
+        .trailer-btn {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            background: rgba(16, 13, 27, 0.88);
+            color: #f0c060;
+            border: 1px solid rgba(240, 192, 96, 0.5);
+            border-radius: 6px;
+            padding: 5px 9px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .trailer-btn:hover { background: rgba(240, 192, 96, 0.22); }
         .movie h3 { margin: 14px 16px 4px; font-size: 17px; }
         .movie p { margin: 0 16px 16px; color: #b9afc8; font-size: 13px; }
         .muted { color: #9c91aa; }
@@ -626,6 +757,11 @@ document.addEventListener("DOMContentLoaded", function () {
             text-decoration: none;
         }
         .btn.gold { background: #f0c060; }
+        .btn.ghost {
+            background: transparent;
+            color: #f0c060;
+            border: 1px solid #6a558a;
+        }
         .modal {
             position: fixed;
             inset: 0;
@@ -768,6 +904,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <a href="#">Ana Sayfa</a>
             <a href="#movies">Filmler</a>
             <a href="#creator">Üretici</a>
+            <a href="#gelir">Gelir</a>
             <a href="#profil">Profil</a>
         </nav>
 		
@@ -803,6 +940,13 @@ document.addEventListener("DOMContentLoaded", function () {
             <h2>Profil</h2>
             <div id="profile-body">
                 <p class="muted">Profilini görmek için Pi Network ile giriş yap.</p>
+            </div>
+        </section>
+
+        <section id="gelir" class="panel">
+            <h2>Gelir Modeli</h2>
+            <div id="revenue-body">
+                <p class="muted">Gelir özeti yükleniyor...</p>
             </div>
         </section>
     </main>

@@ -20,12 +20,14 @@ const memory = {
     movies: readJsonMovies(),
     subscriptions: new Map(),
     users: new Map(),
-    payments: new Map()
+    payments: new Map(),
+    views: new Map()
 };
 
 const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        video_url, duration_seconds, release_year, license,
-                       attribution, status, created_at`;
+                       attribution, status, created_at,
+                       (select count(*)::int from views v where v.movie_id = movies.id) as view_count`;
 
 async function listMovies() {
     if (hasDb) {
@@ -154,6 +156,56 @@ async function listUserPayments(piUid, limit = 10) {
     return rows;
 }
 
+// İzlenme kaydı: aynı kullanıcı aynı filmi 24 saatte bir kez sayılır
+async function recordView(movieId, piUid) {
+    if (!hasDb) {
+        const key = `${movieId}:${piUid}`;
+        const last = memory.views.get(key) || 0;
+        if (Date.now() - last < 24 * 60 * 60 * 1000) return false;
+        memory.views.set(key, Date.now());
+        return true;
+    }
+
+    const { rows } = await pool.query(
+        `insert into views (movie_id, pi_uid)
+         select $1, $2
+         where not exists (
+             select 1 from views
+             where movie_id = $1 and pi_uid = $2
+               and created_at > now() - interval '24 hours'
+         )
+         returning id`,
+        [movieId, piUid]
+    );
+
+    return rows.length > 0;
+}
+
+async function getRevenueSnapshot(periodDays = 30) {
+    if (!hasDb) {
+        return { subscribers: memory.subscriptions.size, views: [] };
+    }
+
+    const subscribers = await pool.query(
+        `select count(distinct pi_uid)::int as total
+         from subscriptions
+         where ends_at > now()`
+    );
+
+    const views = await pool.query(
+        `select movie_id, count(*)::int as views
+         from views
+         where created_at > now() - make_interval(days => $1)
+         group by movie_id`,
+        [periodDays]
+    );
+
+    return {
+        subscribers: subscribers.rows[0].total,
+        views: views.rows
+    };
+}
+
 async function getSetting(key) {
     if (!hasDb) return null;
 
@@ -217,6 +269,8 @@ module.exports = {
     getSetting,
     setSetting,
     listUserPayments,
+    recordView,
+    getRevenueSnapshot,
     upsertUser,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
