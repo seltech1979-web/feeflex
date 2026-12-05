@@ -32,7 +32,8 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
-                          and v.created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')) as this_month_view_count`;
+                          and v.created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+                           and v.created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')) as this_month_view_count`;
 
 async function listMovies() {
     if (hasDb) {
@@ -218,6 +219,7 @@ async function getRevenueSnapshot(periodDays = 30) {
         `select movie_id, count(*)::int as views
          from views
          where created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+           and created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')
          group by movie_id`
     );
 
@@ -308,6 +310,7 @@ async function countUserMovieViews(piUid) {
          from views
          where pi_uid = $1
            and created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+           and created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')
          group by movie_id`,
         [piUid]
     );
