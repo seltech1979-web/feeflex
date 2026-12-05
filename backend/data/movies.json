@@ -1,38 +1,47 @@
 [
-  {
-    "id": "son-yolculuk",
-    "title": "Son Yolculuk",
-    "genre": "Bilim Kurgu",
-    "description": "Dünya'nın son günlerinde, insanlığın son umudunu taşıyan bir mürettebatın hikâyesi.",
-    "poster_url": null,
-    "trailer_url": null,
-    "video_url": null,
-    "creator_pi_uid": null,
-    "status": "published",
-    "created_at": "2026-12-01T10:00:00.000Z"
-  },
-  {
-    "id": "kayip-sehir",
-    "title": "Kayıp Şehir",
-    "genre": "Macera",
-    "description": "Kayıp bir uygarlığın izini süren genç bir kâşifin tehlikeli yolculuğu.",
-    "poster_url": null,
-    "trailer_url": null,
-    "video_url": null,
-    "creator_pi_uid": null,
-    "status": "published",
-    "created_at": "2026-12-02T10:00:00.000Z"
-  },
-  {
-    "id": "son-bir-umut",
-    "title": "Son Bir Umut",
-    "genre": "Drama",
-    "description": "Her şeyini kaybetmiş bir ailenin yeniden ayağa kalkma mücadelesi.",
-    "poster_url": null,
-    "trailer_url": null,
-    "video_url": null,
-    "creator_pi_uid": null,
-    "status": "published",
-    "created_at": "2026-12-03T10:00:00.000Z"
-  }
+    {
+        "id": "caminandes-llama-drama",
+        "title": "Caminandes: Llama Drama",
+        "genre": "Animasyon",
+        "description": "Patagonya bozkırlarında geçen bu kısa animasyon, yolun karşısına geçmeye çalışan sevimli lama Koro'nun komik mücadelesini anlatır.",
+        "poster_url": "/assets/posters/caminandes-llama-drama.jpg",
+        "trailer_url": "/assets/videos/caminandes-llama-drama-fragman.mp4",
+        "video_url": "/assets/videos/caminandes-llama-drama.mp4",
+        "duration_seconds": 90,
+        "release_year": 2013,
+        "license": "CC BY 3.0",
+        "attribution": "Blender Foundation – Pablo Vazquez, Beorn Leonard, Francesco Siddi",
+        "status": "published",
+        "created_at": "2026-12-05T00:27:03.104Z"
+    },
+    {
+        "id": "caminandes-gran-dillama",
+        "title": "Caminandes: Gran Dillama",
+        "genre": "Animasyon",
+        "description": "Koro bu kez elektrikli çitle ve acımasız doğa koşullarıyla boğuşurken en büyük hedefi yemyeşil bir çalılığa ulaşmaktır.",
+        "poster_url": "/assets/posters/caminandes-gran-dillama.jpg",
+        "trailer_url": "/assets/videos/caminandes-gran-dillama-fragman.mp4",
+        "video_url": "/assets/videos/caminandes-gran-dillama.mp4",
+        "duration_seconds": 146,
+        "release_year": 2013,
+        "license": "CC BY-SA 3.0",
+        "attribution": "Blender Foundation – Pablo Vazquez, Beorn Leonard, Francesco Siddi",
+        "status": "published",
+        "created_at": "2026-12-05T00:27:04.104Z"
+    },
+    {
+        "id": "caminandes-llamigos",
+        "title": "Caminandes: Llamigos",
+        "genre": "Animasyon",
+        "description": "Koro ve yeni arkadaşı Oti, karlı bir dünyada yiyecek bulma ve paylaşma üzerine tatlı bir maceraya atılır.",
+        "poster_url": "/assets/posters/caminandes-llamigos.jpg",
+        "trailer_url": "/assets/videos/caminandes-llamigos-fragman.mp4",
+        "video_url": "/assets/videos/caminandes-llamigos.mp4",
+        "duration_seconds": 150,
+        "release_year": 2016,
+        "license": "CC BY 3.0",
+        "attribution": "Blender Foundation",
+        "status": "published",
+        "created_at": "2026-12-05T00:27:05.104Z"
+    }
 ]

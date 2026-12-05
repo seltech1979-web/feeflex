@@ -7,11 +7,13 @@
     <script src="https://sdk.minepi.com/pi-sdk.js"></script>
     <script>
         let piReady = false;
+        let feeflixConfig = null;
 
         async function initPi() {
             try {
                 const response = await fetch("/api/config");
                 const config = await response.json();
+                feeflixConfig = config;
 
                 if (window.Pi) {
                     Pi.init({ version: "2.0", sandbox: config.sandbox === true });
@@ -99,10 +101,8 @@ async function loginWithPi() {
 
     try {
         const auth = await Pi.authenticate(
-            ["username"],
-            function (payment) {
-                console.log("Bekleyen ödeme:", payment);
-            }
+            ["username", "payments"],
+            handleIncompletePayment
         );
 
         const response = await fetch(API_BASE + "/api/auth/verify", {
@@ -135,7 +135,125 @@ async function loginWithPi() {
     }
 }
 
+// ---- Abonelik ve Pi ödeme ----
+
+function getSubConfig() {
+    return (feeflixConfig && feeflixConfig.subscription) || {
+        price: 1,
+        days: 30,
+        currency: "Pi",
+        paymentsEnabled: false
+    };
+}
+
+async function apiPost(path, payload) {
+    const token = getSessionToken();
+
+    const response = await fetch(API_BASE + path, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": "Bearer " + token } : {})
+        },
+        body: JSON.stringify(payload || {})
+    });
+
+    let result = {};
+
+    try {
+        result = await response.json();
+    } catch (error) {
+        result = {};
+    }
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || "İstek tamamlanamadı.");
+    }
+
+    return result;
+}
+
+async function handleIncompletePayment(payment) {
+    try {
+        console.log("Tamamlanmamış ödeme bulundu:", payment);
+
+        await apiPost("/api/payments/complete", {
+            paymentId: payment.identifier,
+            txid: payment.transaction && payment.transaction.txid
+        });
+    } catch (error) {
+        console.error("Tamamlanmamış ödeme tamamlanamadı:", error);
+    }
+}
+
+function startSubscription() {
+    if (!getSessionToken()) {
+        alert("Abone olmak için önce Pi Network ile giriş yapmalısın.");
+        return;
+    }
+
+    if (!window.Pi || !piReady) {
+        alert("Pi SDK hazır değil. Lütfen sayfayı yenileyip tekrar dene.");
+        return;
+    }
+
+    const config = getSubConfig();
+
+    if (!config.paymentsEnabled) {
+        alert("Ödeme sistemi şu anda hazır değil. Lütfen daha sonra tekrar dene.");
+        return;
+    }
+
+    Pi.createPayment(
+        {
+            amount: config.price,
+            memo: "FeeFlix aylık abonelik (" + config.days + " gün)",
+            metadata: {
+                type: "subscription",
+                days: config.days
+            }
+        },
+        {
+            onReadyForServerApproval: async function (paymentId) {
+                try {
+                    await apiPost("/api/payments/approve", { paymentId });
+                } catch (error) {
+                    alert("Ödeme onaylanamadı: " + error.message);
+                }
+            },
+            onReadyForServerCompletion: async function (paymentId, txid) {
+                try {
+                    await apiPost("/api/payments/complete", { paymentId, txid });
+                    alert("Aboneliğin aktif! Artık tüm filmleri izleyebilirsin.");
+                    closeMovie();
+                    loadMovies();
+                } catch (error) {
+                    alert("Ödeme tamamlanamadı: " + error.message);
+                }
+            },
+            onCancel: function (paymentId) {
+                console.log("Ödeme iptal edildi:", paymentId);
+            },
+            onError: function (error, payment) {
+                console.error("Ödeme hatası:", error, payment);
+                alert("Ödeme sırasında bir hata oluştu.");
+            }
+        }
+    );
+}
+
 // ---- Film kataloğu ----
+
+function formatDuration(seconds) {
+    if (!seconds) return "";
+
+    const total = Math.round(Number(seconds));
+    const minutes = Math.floor(total / 60);
+    const rest = total % 60;
+
+    if (!minutes) return rest + " sn";
+    return minutes + " dk " + String(rest).padStart(2, "0") + " sn";
+}
 
 async function loadMovies() {
     const container = document.getElementById("movies");
@@ -155,14 +273,20 @@ async function loadMovies() {
 
         container.innerHTML = result.movies.map(function (movie) {
             const poster = movie.poster_url
-                ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '">'
+                ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '" loading="lazy">'
                 : '<div class="poster"></div>';
+
+            const meta = [
+                movie.genre || "Film",
+                movie.release_year ? String(movie.release_year) : "",
+                formatDuration(movie.duration_seconds)
+            ].filter(Boolean).join(" · ");
 
             return (
                 '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' +
-                    poster +
+                    '<div class="movie-poster">' + poster + '<span class="badge">Fragman ücretsiz</span></div>' +
                     '<h3>' + escapeHtml(movie.title) + '</h3>' +
-                    '<p>' + escapeHtml(movie.genre || "Film") + ' · Fragman ücretsiz</p>' +
+                    '<p>' + escapeHtml(meta) + '</p>' +
                 '</article>'
             );
         }).join("");
@@ -191,23 +315,60 @@ async function openMovie(id) {
         }
 
         const movie = result.movie;
+        const sub = getSubConfig();
+        const loggedIn = Boolean(getSessionToken());
 
-        const trailerButton = movie.trailer_url
-            ? '<a class="btn" href="' + escapeHtml(movie.trailer_url) + '" target="_blank" rel="noopener">Fragmanı İzle</a>'
-            : '<button class="btn" onclick="alert(\'Fragman henüz eklenmedi.\')">Fragmanı İzle</button>';
+        const meta = [
+            movie.genre || "Film",
+            movie.release_year ? String(movie.release_year) : "",
+            formatDuration(movie.duration_seconds)
+        ].filter(Boolean).join(" · ");
 
-        const fullButton = result.canWatchFull && movie.video_url
-            ? '<a class="btn gold" href="' + escapeHtml(movie.video_url) + '" target="_blank" rel="noopener">Tam Filmi İzle</a>'
-            : '<button class="btn gold" onclick="alert(\'Tam film için abonelik gerekiyor. Abonelik sistemi yakında aktif olacak.\')">Tam Filmi İzle</button>';
+        const posterAttr = movie.poster_url
+            ? ' poster="' + escapeHtml(movie.poster_url) + '"'
+            : "";
+
+        const trailerPlayer = movie.trailer_url
+            ? '<div class="player-block">' +
+                  '<p class="player-label">Fragman <span class="free">ücretsiz</span></p>' +
+                  '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
+                      '<source src="' + escapeHtml(movie.trailer_url) + '" type="video/mp4">' +
+                      'Tarayıcın videoyu oynatamıyor.' +
+                  '</video>' +
+              '</div>'
+            : '<p class="muted">Fragman henüz eklenmedi.</p>';
+
+        const fullPlayer = result.canWatchFull && movie.video_url
+            ? '<div class="player-block">' +
+                  '<p class="player-label">Tam film <span class="free">aboneliğin aktif</span></p>' +
+                  '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
+                      '<source src="' + escapeHtml(movie.video_url) + '" type="video/mp4">' +
+                      'Tarayıcın videoyu oynatamıyor.' +
+                  '</video>' +
+              '</div>'
+            : '<div class="locked">' +
+                  '<p class="warn">Tam filmi izlemek için aylık ' + escapeHtml(String(sub.price)) + ' Pi abonelik gerekiyor.</p>' +
+                  (loggedIn
+                      ? '<button class="btn gold" onclick="startSubscription()">Abone Ol · ' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' gün</button>'
+                      : '<button class="btn gold" onclick="loginWithPi()">Giriş Yap ve Abone Ol</button>') +
+                  (sub.paymentsEnabled
+                      ? ''
+                      : '<p class="muted small">Ödeme altyapısı yapılandırılıyor.</p>') +
+              '</div>';
+
+        const credit = movie.attribution
+            ? '<p class="license">' + escapeHtml(movie.attribution) +
+              (movie.license ? ' · ' + escapeHtml(movie.license) : '') +
+              ' · Blender Studio açık filmi</p>'
+            : '';
 
         body.innerHTML =
             '<h2>' + escapeHtml(movie.title) + '</h2>' +
-            '<p class="muted">' + escapeHtml(movie.genre || "Film") + '</p>' +
+            '<p class="muted">' + escapeHtml(meta) + '</p>' +
             '<p>' + escapeHtml(movie.description || "") + '</p>' +
-            (result.canWatchFull
-                ? '<p class="ok">Aboneliğin aktif. Tam filmi izleyebilirsin.</p>'
-                : '<p class="warn">Tam filmi izlemek için abonelik gerekiyor (aylık 1 Pi).</p>') +
-            '<div class="modal-actions">' + trailerButton + fullButton + '</div>';
+            trailerPlayer +
+            fullPlayer +
+            credit;
 
     } catch (error) {
         body.innerHTML = '<p class="muted">Hata: ' + escapeHtml(error.message) + '</p>';
@@ -287,8 +448,8 @@ document.addEventListener("DOMContentLoaded", function () {
             background: #211a30;
             border: 1px solid #382b4b;
             border-radius: 12px;
-            padding: 20px;
-            min-height: 190px;
+            padding: 0;
+            overflow: hidden;
             cursor: pointer;
             transition: transform 0.15s ease, border-color 0.15s ease;
         }
@@ -296,21 +457,30 @@ document.addEventListener("DOMContentLoaded", function () {
             transform: translateY(-3px);
             border-color: #d9a441;
         }
+        .movie-poster { position: relative; }
         .poster {
-            height: 110px;
+            height: 160px;
             background: linear-gradient(135deg, #57336f, #d9a441);
-            border-radius: 8px;
-            margin-bottom: 14px;
         }
         .poster-img {
             width: 100%;
-            height: 110px;
+            height: 160px;
             object-fit: cover;
-            border-radius: 8px;
-            margin-bottom: 14px;
             display: block;
         }
-        .movie p { color: #b9afc8; font-size: 14px; }
+        .badge {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            background: rgba(16, 13, 27, 0.85);
+            color: #f0c060;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(240, 192, 96, 0.35);
+        }
+        .movie h3 { margin: 14px 16px 4px; font-size: 17px; }
+        .movie p { margin: 0 16px 16px; color: #b9afc8; font-size: 13px; }
         .muted { color: #9c91aa; }
         .ok { color: #7ee0a0; }
         .warn { color: #e0b97e; }
@@ -340,13 +510,13 @@ document.addEventListener("DOMContentLoaded", function () {
             background: #1c1629;
             border: 1px solid #3a2d4e;
             border-radius: 16px;
-            max-width: 560px;
+            max-width: 720px;
             width: 100%;
-            max-height: 85vh;
+            max-height: 88vh;
             overflow-y: auto;
             padding: 26px;
         }
-        .modal-card h2 { margin-top: 0; }
+        .modal-card h2 { margin-top: 0; padding-right: 28px; }
         .modal-close {
             position: absolute;
             top: 10px;
@@ -363,6 +533,41 @@ document.addEventListener("DOMContentLoaded", function () {
             flex-wrap: wrap;
             margin-top: 18px;
         }
+        .player-block { margin-top: 16px; }
+        .player-label {
+            margin: 0 0 6px;
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #c9bfd8;
+        }
+        .player-label .free {
+            color: #7ee0a0;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .player {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            display: block;
+            background: #000;
+            border-radius: 10px;
+            border: 1px solid #332747;
+        }
+        .locked {
+            margin-top: 16px;
+            padding: 14px 16px 18px;
+            border: 1px dashed #4a3a63;
+            border-radius: 10px;
+            background: rgba(89, 51, 111, 0.15);
+        }
+        .locked .warn { margin-top: 0; }
+        .license {
+            color: #7f7590;
+            font-size: 12px;
+            margin-top: 18px;
+        }
+        .small { font-size: 12px; }
         footer {
             padding: 30px;
             text-align: center;

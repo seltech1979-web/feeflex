@@ -3,6 +3,8 @@ const path = require("path");
 const { pool, hasDb } = require("./db");
 
 const DATA_FILE = path.join(__dirname, "data", "movies.json");
+const SUBSCRIPTION_DAYS = Number(process.env.PI_SUBSCRIPTION_DAYS || 30);
+const SUBSCRIPTION_PRICE = Number(process.env.PI_SUBSCRIPTION_PRICE || 1);
 
 function readJsonMovies() {
     try {
@@ -17,17 +19,21 @@ function readJsonMovies() {
 const memory = {
     movies: readJsonMovies(),
     subscriptions: new Map(),
-    users: new Map()
+    users: new Map(),
+    payments: new Map()
 };
+
+const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
+                       video_url, duration_seconds, release_year, license,
+                       attribution, status, created_at`;
 
 async function listMovies() {
     if (hasDb) {
         const { rows } = await pool.query(
-            `select id, title, genre, description, poster_url, trailer_url,
-                    video_url, status, created_at
+            `select ${MOVIE_COLUMNS}
              from movies
              where status = 'published'
-             order by created_at desc`
+             order by created_at asc`
         );
         return rows;
     }
@@ -38,8 +44,7 @@ async function listMovies() {
 async function getMovie(id) {
     if (hasDb) {
         const { rows } = await pool.query(
-            `select id, title, genre, description, poster_url, trailer_url,
-                    video_url, status, created_at
+            `select ${MOVIE_COLUMNS}
              from movies
              where id = $1
              limit 1`,
@@ -51,23 +56,102 @@ async function getMovie(id) {
     return memory.movies.find((movie) => movie.id === id) || null;
 }
 
-async function isSubscribed(piUid) {
-    if (!piUid) return false;
+async function getSubscription(piUid) {
+    if (!piUid) return { active: false, endsAt: null };
 
     if (hasDb) {
         const { rows } = await pool.query(
-            `select 1
+            `select ends_at
              from subscriptions
              where pi_uid = $1 and ends_at > now()
              order by ends_at desc
              limit 1`,
             [piUid]
         );
-        return rows.length > 0;
+
+        return rows[0]
+            ? { active: true, endsAt: rows[0].ends_at }
+            : { active: false, endsAt: null };
     }
 
-    const endsAt = memory.subscriptions.get(piUid);
-    return Boolean(endsAt && new Date(endsAt) > new Date());
+    const endsAt = memory.subscriptions.get(piUid) || null;
+    const active = Boolean(endsAt && new Date(endsAt) > new Date());
+    return { active, endsAt: active ? endsAt : null };
+}
+
+async function isSubscribed(piUid) {
+    const subscription = await getSubscription(piUid);
+    return subscription.active;
+}
+
+async function activateSubscription(piUid, paymentId, amount) {
+    if (!piUid) throw new Error("Abonelik için kullanıcı gerekli.");
+
+    if (hasDb) {
+        const { rows } = await pool.query(
+            `insert into subscriptions (pi_uid, starts_at, ends_at, amount, payment_id)
+             values (
+                $1,
+                now(),
+                greatest(
+                    now(),
+                    coalesce(
+                        (select max(ends_at) from subscriptions
+                         where pi_uid = $1 and ends_at > now()),
+                        now()
+                    )
+                ) + make_interval(days => $4),
+                $2,
+                $3
+             )
+             returning ends_at`,
+            [piUid, amount, paymentId || null, SUBSCRIPTION_DAYS]
+        );
+
+        return rows[0].ends_at;
+    }
+
+    const now = new Date();
+    const previous = memory.subscriptions.get(piUid);
+    const base =
+        previous && new Date(previous) > now ? new Date(previous) : now;
+    const endsAt = new Date(
+        base.getTime() + SUBSCRIPTION_DAYS * 24 * 60 * 60 * 1000
+    );
+    memory.subscriptions.set(piUid, endsAt.toISOString());
+    return endsAt.toISOString();
+}
+
+async function recordPayment(paymentId, piUid, amount, status, txid) {
+    if (hasDb) {
+        await pool.query(
+            `insert into payments (payment_id, pi_uid, amount, status, txid, completed_at)
+             values ($1, $2, $3, $4, $5, case when $4 = 'completed' then now() else null end)
+             on conflict (payment_id) do update set
+                status = excluded.status,
+                txid = coalesce(excluded.txid, payments.txid),
+                completed_at = coalesce(excluded.completed_at, payments.completed_at)`,
+            [paymentId, piUid, amount, status, txid || null]
+        );
+        return;
+    }
+
+    memory.payments.set(paymentId, { piUid, amount, status, txid: txid || null });
+}
+
+async function getPaymentRecord(paymentId) {
+    if (hasDb) {
+        const { rows } = await pool.query(
+            `select payment_id, pi_uid, amount, status, txid
+             from payments
+             where payment_id = $1
+             limit 1`,
+            [paymentId]
+        );
+        return rows[0] || null;
+    }
+
+    return memory.payments.get(paymentId) || null;
 }
 
 async function upsertUser(piUid, username) {
@@ -86,4 +170,15 @@ async function upsertUser(piUid, username) {
     memory.users.set(piUid, username);
 }
 
-module.exports = { listMovies, getMovie, isSubscribed, upsertUser };
+module.exports = {
+    listMovies,
+    getMovie,
+    getSubscription,
+    isSubscribed,
+    activateSubscription,
+    recordPayment,
+    getPaymentRecord,
+    upsertUser,
+    SUBSCRIPTION_DAYS,
+    SUBSCRIPTION_PRICE
+};

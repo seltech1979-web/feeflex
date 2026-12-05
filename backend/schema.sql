@@ -19,6 +19,12 @@ create table if not exists movies (
     created_at timestamptz not null default now()
 );
 
+-- Sonradan eklenen film alanları (mevcut veritabanları için güvenli geçiş)
+alter table movies add column if not exists duration_seconds integer;
+alter table movies add column if not exists release_year integer;
+alter table movies add column if not exists license text;
+alter table movies add column if not exists attribution text;
+
 create table if not exists subscriptions (
     id bigserial primary key,
     pi_uid text not null,
@@ -32,6 +38,18 @@ create table if not exists subscriptions (
 create index if not exists subscriptions_pi_uid_ends_idx
     on subscriptions (pi_uid, ends_at desc);
 
+create table if not exists payments (
+    payment_id text primary key,
+    pi_uid text not null,
+    amount numeric(18, 7) not null,
+    status text not null default 'pending',
+    txid text,
+    created_at timestamptz not null default now(),
+    completed_at timestamptz
+);
+
+create index if not exists payments_pi_uid_idx on payments (pi_uid, created_at desc);
+
 create table if not exists views (
     id bigserial primary key,
     movie_id text references movies (id) on delete cascade,
@@ -41,16 +59,53 @@ create table if not exists views (
 
 create index if not exists views_movie_idx on views (movie_id);
 
--- Başlangıç filmleri
-insert into movies (id, title, genre, description, status)
+-- Eski yer tutucu filmleri kaldır
+delete from movies where id in ('son-yolculuk', 'kayip-sehir', 'son-bir-umut');
+
+-- Gerçek filmler (Blender Foundation – Caminandes üçlemesi, Creative Commons)
+insert into movies
+    (id, title, genre, description, poster_url, trailer_url, video_url,
+     duration_seconds, release_year, license, attribution, status)
 values
-    ('son-yolculuk', 'Son Yolculuk', 'Bilim Kurgu',
-     'Dünya''nın son günlerinde, insanlığın son umudunu taşıyan bir mürettebatın hikâyesi.',
+    ('caminandes-llama-drama',
+     'Caminandes: Llama Drama',
+     'Animasyon',
+     'Patagonya bozkırlarında geçen bu kısa animasyon, yolun karşısına geçmeye çalışan sevimli lama Koro''nun komik mücadelesini anlatır.',
+     '/assets/posters/caminandes-llama-drama.jpg',
+     '/assets/videos/caminandes-llama-drama-fragman.mp4',
+     '/assets/videos/caminandes-llama-drama.mp4',
+     90, 2013, 'CC BY 3.0',
+     'Blender Foundation – Pablo Vazquez, Beorn Leonard, Francesco Siddi',
      'published'),
-    ('kayip-sehir', 'Kayıp Şehir', 'Macera',
-     'Kayıp bir uygarlığın izini süren genç bir kâşifin tehlikeli yolculuğu.',
+    ('caminandes-gran-dillama',
+     'Caminandes: Gran Dillama',
+     'Animasyon',
+     'Koro bu kez elektrikli çitle ve acımasız doğa koşullarıyla boğuşurken en büyük hedefi yemyeşil bir çalılığa ulaşmaktır.',
+     '/assets/posters/caminandes-gran-dillama.jpg',
+     '/assets/videos/caminandes-gran-dillama-fragman.mp4',
+     '/assets/videos/caminandes-gran-dillama.mp4',
+     146, 2013, 'CC BY-SA 3.0',
+     'Blender Foundation – Pablo Vazquez, Beorn Leonard, Francesco Siddi',
      'published'),
-    ('son-bir-umut', 'Son Bir Umut', 'Drama',
-     'Her şeyini kaybetmiş bir ailenin yeniden ayağa kalkma mücadelesi.',
+    ('caminandes-llamigos',
+     'Caminandes: Llamigos',
+     'Animasyon',
+     'Koro ve yeni arkadaşı Oti, karlı bir dünyada yiyecek bulma ve paylaşma üzerine tatlı bir maceraya atılır.',
+     '/assets/posters/caminandes-llamigos.jpg',
+     '/assets/videos/caminandes-llamigos-fragman.mp4',
+     '/assets/videos/caminandes-llamigos.mp4',
+     150, 2016, 'CC BY 3.0',
+     'Blender Foundation',
      'published')
-on conflict (id) do nothing;
+on conflict (id) do update set
+    title = excluded.title,
+    genre = excluded.genre,
+    description = excluded.description,
+    poster_url = excluded.poster_url,
+    trailer_url = excluded.trailer_url,
+    video_url = excluded.video_url,
+    duration_seconds = excluded.duration_seconds,
+    release_year = excluded.release_year,
+    license = excluded.license,
+    attribution = excluded.attribution,
+    status = excluded.status;

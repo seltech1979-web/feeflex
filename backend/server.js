@@ -6,11 +6,24 @@ const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 const fs = require("fs");
-const { listMovies, getMovie, isSubscribed, upsertUser } = require("./store");
+const {
+    listMovies,
+    getMovie,
+    getSubscription,
+    isSubscribed,
+    activateSubscription,
+    recordPayment,
+    getPaymentRecord,
+    upsertUser,
+    SUBSCRIPTION_DAYS,
+    SUBSCRIPTION_PRICE
+} = require("./store");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
+const PI_API_KEY = process.env.PI_API_KEY || "";
+const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 
 if (!JWT_SECRET || JWT_SECRET.length < 32) {
     console.error("HATA: .env içindeki JWT_SECRET eksik veya çok kısa.");
@@ -48,9 +61,38 @@ app.get("/api/health", (req, res) => {
 app.get("/api/config", (req, res) => {
     res.json({
         success: true,
-        sandbox: process.env.PI_SANDBOX !== "false"
+        sandbox: process.env.PI_SANDBOX !== "false",
+        subscription: {
+            price: SUBSCRIPTION_PRICE,
+            days: SUBSCRIPTION_DAYS,
+            currency: "Pi",
+            paymentsEnabled: Boolean(PI_API_KEY)
+        }
     });
 });
+
+// Pi ödeme API'sine sunucu tarafı istek (Server API Key ile)
+async function piFetch(pathname, options = {}) {
+    const response = await fetch(PI_API_BASE + pathname, {
+        method: options.method || "GET",
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        headers: {
+            Authorization: `Key ${PI_API_KEY}`,
+            ...(options.body ? { "Content-Type": "application/json" } : {})
+        }
+    });
+
+    const text = await response.text();
+    let data = null;
+
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch (error) {
+        data = text;
+    }
+
+    return { ok: response.ok, status: response.status, data };
+}
 
 // Film kataloğu
 app.get("/api/movies", async (req, res) => {
@@ -110,14 +152,240 @@ app.get("/api/subscription", async (req, res) => {
             });
         }
 
-        const active = await isSubscribed(user.uid);
+        const subscription = await getSubscription(user.uid);
 
-        return res.json({ success: true, active });
+        return res.json({
+            success: true,
+            active: subscription.active,
+            endsAt: subscription.endsAt,
+            price: SUBSCRIPTION_PRICE,
+            days: SUBSCRIPTION_DAYS
+        });
     } catch (error) {
         console.error("Abonelik kontrol hatası:", error);
         return res.status(500).json({
             success: false,
             error: "Abonelik durumu alınamadı."
+        });
+    }
+});
+
+// Ödeme 1. adım: Pi SDK ödemeyi onaya hazırladığında sunucu onaylar
+app.post("/api/payments/approve", async (req, res) => {
+    try {
+        const user = getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        if (!PI_API_KEY) {
+            return res.status(503).json({
+                success: false,
+                error: "Ödeme yapılandırması eksik (PI_API_KEY)."
+            });
+        }
+
+        const { paymentId } = req.body || {};
+
+        if (!paymentId || typeof paymentId !== "string") {
+            return res.status(400).json({
+                success: false,
+                error: "paymentId gerekli."
+            });
+        }
+
+        const existing = await getPaymentRecord(paymentId);
+
+        if (existing && existing.status === "completed") {
+            return res.json({ success: true, alreadyCompleted: true });
+        }
+
+        const lookup = await piFetch(
+            `/v2/payments/${encodeURIComponent(paymentId)}`
+        );
+
+        if (!lookup.ok || !lookup.data) {
+            console.error("Pi ödeme sorgusu hatası:", lookup.status, lookup.data);
+            return res.status(502).json({
+                success: false,
+                error: "Pi ödeme bilgisi alınamadı."
+            });
+        }
+
+        const payment = lookup.data;
+
+        if (payment.user_uid && payment.user_uid !== user.uid) {
+            return res.status(403).json({
+                success: false,
+                error: "Bu ödeme bu kullanıcıya ait değil."
+            });
+        }
+
+        if (Number(payment.amount) < SUBSCRIPTION_PRICE) {
+            return res.status(400).json({
+                success: false,
+                error: "Ödeme tutarı abonelik ücretinden düşük."
+            });
+        }
+
+        const approve = await piFetch(
+            `/v2/payments/${encodeURIComponent(paymentId)}/approve`,
+            { method: "POST" }
+        );
+
+        if (!approve.ok) {
+            console.error("Pi ödeme onay hatası:", approve.status, approve.data);
+            return res.status(502).json({
+                success: false,
+                error: "Ödeme onaylanamadı."
+            });
+        }
+
+        await recordPayment(
+            paymentId,
+            user.uid,
+            Number(payment.amount),
+            "approved"
+        );
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Ödeme onay hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Ödeme onaylanamadı."
+        });
+    }
+});
+
+// Ödeme 2. adım: işlem zincire yazıldığında aboneliği başlatır
+app.post("/api/payments/complete", async (req, res) => {
+    try {
+        const user = getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        if (!PI_API_KEY) {
+            return res.status(503).json({
+                success: false,
+                error: "Ödeme yapılandırması eksik (PI_API_KEY)."
+            });
+        }
+
+        const { paymentId, txid } = req.body || {};
+
+        if (!paymentId || typeof paymentId !== "string") {
+            return res.status(400).json({
+                success: false,
+                error: "paymentId gerekli."
+            });
+        }
+
+        const existing = await getPaymentRecord(paymentId);
+
+        if (existing && existing.status === "completed") {
+            const subscription = await getSubscription(user.uid);
+            return res.json({
+                success: true,
+                alreadyCompleted: true,
+                subscription
+            });
+        }
+
+        const lookup = await piFetch(
+            `/v2/payments/${encodeURIComponent(paymentId)}`
+        );
+
+        if (!lookup.ok || !lookup.data) {
+            console.error("Pi ödeme sorgusu hatası:", lookup.status, lookup.data);
+            return res.status(502).json({
+                success: false,
+                error: "Pi ödeme bilgisi alınamadı."
+            });
+        }
+
+        const payment = lookup.data;
+
+        if (payment.user_uid && payment.user_uid !== user.uid) {
+            return res.status(403).json({
+                success: false,
+                error: "Bu ödeme bu kullanıcıya ait değil."
+            });
+        }
+
+        if (Number(payment.amount) < SUBSCRIPTION_PRICE) {
+            return res.status(400).json({
+                success: false,
+                error: "Ödeme tutarı abonelik ücretinden düşük."
+            });
+        }
+
+        const transactionId =
+            txid ||
+            (payment.transaction && payment.transaction.txid) ||
+            null;
+
+        if (!transactionId) {
+            return res.status(400).json({
+                success: false,
+                error: "İşlem kimliği (txid) bulunamadı."
+            });
+        }
+
+        if (payment.status !== "completed") {
+            const complete = await piFetch(
+                `/v2/payments/${encodeURIComponent(paymentId)}/complete`,
+                {
+                    method: "POST",
+                    body: { txid: transactionId }
+                }
+            );
+
+            if (!complete.ok) {
+                console.error(
+                    "Pi ödeme tamamlama hatası:",
+                    complete.status,
+                    complete.data
+                );
+                return res.status(502).json({
+                    success: false,
+                    error: "Ödeme tamamlanamadı."
+                });
+            }
+        }
+
+        const endsAt = await activateSubscription(
+            user.uid,
+            paymentId,
+            Number(payment.amount)
+        );
+
+        await recordPayment(
+            paymentId,
+            user.uid,
+            Number(payment.amount),
+            "completed",
+            transactionId
+        );
+
+        return res.json({
+            success: true,
+            subscription: { active: true, endsAt }
+        });
+    } catch (error) {
+        console.error("Ödeme tamamlama hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Ödeme tamamlanamadı."
         });
     }
 });
