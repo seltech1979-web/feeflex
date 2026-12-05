@@ -48,7 +48,7 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
   - `PI_SANDBOX=true`
   - `JWT_SECRET` (Render otomatik üretti)
   - `DATABASE_URL` (Supabase Session pooler; panelden girildi)
-  - `PI_API_KEY` (Pi Developer Portal → Server API Key; **abonelik ödemesi için zorunlu**)
+  - `PI_API_KEY` (Pi Developer Portal → Server API Key). Render'da tanımlı değilse sunucu anahtarı Supabase `settings` tablosundan (`pi_api_key`) okur.
   - `PI_SUBSCRIPTION_PRICE=1`, `PI_SUBSCRIPTION_DAYS=30` (isteğe bağlı)
 - Sağlık kontrolü: `GET /api/health`
 - Pi yapılandırması: `GET /api/config` → `subscription.paymentsEnabled` alanı `PI_API_KEY` varsa `true` olur.
