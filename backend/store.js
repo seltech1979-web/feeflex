@@ -28,7 +28,10 @@ const memory = {
 const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        video_url, duration_seconds, release_year, license,
                        attribution, status, created_at,
-                       (select count(*)::int from views v where v.movie_id = movies.id) as view_count`;
+                       (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
+                       (select count(*)::int from views v
+                        where v.movie_id = movies.id
+                          and v.created_at > now() - interval '30 days') as monthly_view_count`;
 
 async function listMovies() {
     if (hasDb) {
