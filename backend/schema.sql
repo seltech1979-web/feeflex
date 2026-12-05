@@ -70,6 +70,14 @@ create table if not exists views (
 create index if not exists views_movie_idx on views (movie_id);
 create index if not exists views_movie_user_idx
     on views (movie_id, pi_uid, created_at desc);
+create index if not exists views_created_idx on views (created_at);
+
+-- Geçmiş ayların gelir havuzu (ay: YYYY-MM)
+create table if not exists monthly_pools (
+    month text primary key,
+    pool_pi numeric(18, 7) not null,
+    created_at timestamptz not null default now()
+);
 
 -- Eski yer tutucu filmleri kaldır
 delete from movies where id in ('son-yolculuk', 'kayip-sehir', 'son-bir-umut');

@@ -19,6 +19,8 @@ const {
     recordView,
     getRevenueSnapshot,
     countUserMovieViews,
+    listMonthlyPools,
+    getMonthViewRows,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -288,6 +290,62 @@ app.get("/api/revenue", async (req, res) => {
             0
         );
 
+        // ---- Geçmiş ay kazançları ----
+        const titleById = new Map(movies.map((movie) => [movie.id, movie.title]));
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const pools = await listMonthlyPools();
+        const history = [];
+
+        for (const entry of pools) {
+            if (entry.month === currentMonth) continue;
+
+            const monthPool = Number(entry.pool_pi);
+            const monthCreators = monthPool * REVENUE_SPLIT.creators;
+            const monthRows = await getMonthViewRows(entry.month, user ? user.uid : null);
+
+            const monthTotalViews = monthRows.reduce(
+                (sum, row) => sum + Number(row.views),
+                0
+            );
+
+            let monthMyPi = 0;
+            let monthMyViews = 0;
+
+            const films = monthRows
+                .map((row) => {
+                    const views = Number(row.views);
+                    const filmPool = monthTotalViews > 0
+                        ? monthCreators * (views / monthTotalViews)
+                        : 0;
+                    const myViews = Math.min(1, Number(row.my_views) || 0);
+                    const myPi = views > 0 ? filmPool * (myViews / views) : 0;
+
+                    monthMyPi += myPi;
+                    monthMyViews += myViews;
+
+                    return {
+                        id: row.movie_id,
+                        title: titleById.get(row.movie_id) || row.movie_id,
+                        views,
+                        filmPool,
+                        myViews,
+                        myPi
+                    };
+                })
+                .filter((film) => film.myViews > 0)
+                .sort((a, b) => b.myPi - a.myPi);
+
+            history.push({
+                month: entry.month,
+                poolPi: monthPool,
+                creatorsPoolPi: monthCreators,
+                totalViews: monthTotalViews,
+                myViews: monthMyViews,
+                myPi: monthMyPi,
+                films
+            });
+        }
+
         return res.json({
             success: true,
             periodDays: REVENUE_PERIOD_DAYS,
@@ -307,6 +365,7 @@ app.get("/api/revenue", async (req, res) => {
                 totalPi: myTotalPi
             },
             perViewerTotalPi,
+            history,
             movies: rows
         });
     } catch (error) {

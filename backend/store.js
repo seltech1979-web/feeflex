@@ -31,7 +31,11 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
-                          and v.created_at > now() - interval '30 days') as monthly_view_count`;
+                          and v.created_at >= date_trunc('month', now())) as this_month_view_count,
+                       (select count(*)::int from views v
+                        where v.movie_id = movies.id
+                          and v.created_at >= date_trunc('month', now()) - interval '1 month'
+                          and v.created_at < date_trunc('month', now())) as last_month_view_count`;
 
 async function listMovies() {
     if (hasDb) {
@@ -196,18 +200,50 @@ async function getRevenueSnapshot(periodDays = 30) {
          where ends_at > now()`
     );
 
+    // Güncel dönem: içinde bulunulan takvim ayı (geçmiş aylar ayrıca raporlanır)
     const views = await pool.query(
         `select movie_id, count(*)::int as views
          from views
-         where created_at > now() - make_interval(days => $1)
-         group by movie_id`,
-        [periodDays]
+         where created_at >= date_trunc('month', now())
+         group by movie_id`
     );
 
     return {
         subscribers: subscribers.rows[0].total,
         views: views.rows
     };
+}
+
+// Geçmiş ayların gelir havuzları
+async function listMonthlyPools() {
+    if (!hasDb) return [];
+
+    const { rows } = await pool.query(
+        `select month, pool_pi
+         from monthly_pools
+         order by month desc
+         limit 12`
+    );
+
+    return rows;
+}
+
+// Belirli bir ayın (YYYY-MM) film bazlı izlenmeleri ve kullanıcının izlenmeleri
+async function getMonthViewRows(month, piUid) {
+    if (!hasDb) return [];
+
+    const { rows } = await pool.query(
+        `select movie_id,
+                count(*)::int as views,
+                count(*) filter (where pi_uid = $2)::int as my_views
+         from views
+         where created_at >= $1::date
+           and created_at < $1::date + interval '1 month'
+         group by movie_id`,
+        [month + "-01", piUid || ""]
+    );
+
+    return rows;
 }
 
 // Bir kullanıcının dönem içindeki film bazlı izlenmeleri
@@ -320,6 +356,8 @@ module.exports = {
     recordView,
     getRevenueSnapshot,
     countUserMovieViews,
+    listMonthlyPools,
+    getMonthViewRows,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
