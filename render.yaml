@@ -17,3 +17,9 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: PI_API_KEY
+        sync: false
+      - key: PI_SUBSCRIPTION_PRICE
+        value: "1"
+      - key: PI_SUBSCRIPTION_DAYS
+        value: "30"
