@@ -43,5 +43,20 @@
         "attribution": "Blender Foundation",
         "status": "published",
         "created_at": "2026-12-05T00:27:05.104Z"
+    },
+    {
+        "id": "agent327-operation-barbershop",
+        "title": "Agent 327: Operation Barbershop",
+        "genre": "Animasyon",
+        "description": "Gizli ajan 327, sıradan bir berber dükkanında başlayan kovalamacada peşindeki adamlardan kaçmaya çalışır. Blender Animation Studio'nun çizgi roman uyarlaması kısa animasyon filmi.",
+        "poster_url": "/assets/posters/agent327-operation-barbershop.jpg",
+        "trailer_url": null,
+        "video_url": "/assets/videos/agent327-operation-barbershop.mp4",
+        "duration_seconds": 232,
+        "release_year": 2017,
+        "license": "CC BY-ND 4.0",
+        "attribution": "Blender Animation Studio",
+        "status": "published",
+        "created_at": "2026-12-05T05:45:00.000Z"
     }
 ]

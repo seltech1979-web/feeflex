@@ -18,17 +18,18 @@ Son güncelleme: 2026-12-05
 - Veritabanı: Supabase PostgreSQL (`eu-west-1`, Session pooler)
 
 ## Filmler
-Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
-(Creative Commons lisanslı, her biri 3 dakikanın altında):
+Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer alır:
 
-| Film | Süre | Lisans |
-|---|---|---|
-| Caminandes: Llama Drama | 1:30 | CC BY 3.0 |
-| Caminandes: Gran Dillama | 2:26 | CC BY-SA 3.0 |
-| Caminandes: Llamigos | 2:30 | CC BY 3.0 |
+| Film | Süre | Fragman | Lisans |
+|---|---|---|---|
+| Caminandes: Llama Drama | 1:30 | Var | CC BY 3.0 |
+| Caminandes: Gran Dillama | 2:26 | Var | CC BY-SA 3.0 |
+| Caminandes: Llamigos | 2:30 | Var | CC BY 3.0 |
+| Agent 327: Operation Barbershop | 3:52 | Yok | CC BY-ND 4.0 |
 
 - Videolar ve afişler repoda barındırılır: `frontend/assets/videos`, `frontend/assets/posters`.
-- Her filmin 30 saniyelik fragmanı ücretsiz; tam film abonelik gerektirir.
+- Caminandes filmlerinin 30 saniyelik fragmanı ücretsiz; tam film abonelik gerektirir.
+- Agent 327'nin fragmanı yoktur; karta tıklanınca doğrudan izleme ekranı açılır.
 - Kaynak ve lisans bilgisi film detayında gösterilir.
 
 ## API uçları

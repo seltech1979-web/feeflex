@@ -108,6 +108,16 @@ values
      '/assets/videos/caminandes-llamigos.mp4',
      150, 2016, 'CC BY 3.0',
      'Blender Foundation',
+     'published'),
+    ('agent327-operation-barbershop',
+     'Agent 327: Operation Barbershop',
+     'Animasyon',
+     'Gizli ajan 327, sıradan bir berber dükkanında başlayan kovalamacada peşindeki adamlardan kaçmaya çalışır. Blender Animation Studio''nun çizgi roman uyarlaması kısa animasyon filmi.',
+     '/assets/posters/agent327-operation-barbershop.jpg',
+     NULL,
+     '/assets/videos/agent327-operation-barbershop.mp4',
+     232, 2017, 'CC BY-ND 4.0',
+     'Blender Animation Studio',
      'published')
 on conflict (id) do update set
     title = excluded.title,
