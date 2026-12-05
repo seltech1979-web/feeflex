@@ -242,17 +242,17 @@ async function getMonthViewRows(month, piUid) {
     return rows;
 }
 
-// Bir kullanıcının dönem içindeki film bazlı izlenmeleri
-async function countUserMovieViews(piUid, periodDays = 30) {
+// Bir kullanıcının içinde bulunulan aydaki film bazlı izlenmeleri
+async function countUserMovieViews(piUid) {
     if (!hasDb || !piUid) return [];
 
     const { rows } = await pool.query(
         `select movie_id, count(*)::int as views
          from views
          where pi_uid = $1
-           and created_at > now() - make_interval(days => $2)
+           and created_at >= date_trunc('month', now())
          group by movie_id`,
-        [piUid, periodDays]
+        [piUid]
     );
 
     return rows;

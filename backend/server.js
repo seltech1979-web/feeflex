@@ -235,7 +235,7 @@ app.get("/api/revenue", async (req, res) => {
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
         const movies = await listMovies();
         const myViewRows = user
-            ? await countUserMovieViews(user.uid, REVENUE_PERIOD_DAYS)
+            ? await countUserMovieViews(user.uid)
             : [];
 
         const totalViews = snapshot.views.reduce(

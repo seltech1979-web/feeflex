@@ -1435,11 +1435,9 @@ async function loadRevenue() {
 
         const loggedIn = data.myEarnings.loggedIn;
 
-        // Yalnızca izlenen filmler listelenir
+        // Yalnızca bu kullanıcının izlediği filmler listelenir
         const listed = data.movies.filter(function (movie) {
-            return loggedIn
-                ? Number(movie.myViews) > 0
-                : Number(movie.views) > 0;
+            return Number(movie.myViews) > 0 && Number(movie.views) > 0;
         });
 
         const rows = listed.map(function (movie) {
@@ -1482,7 +1480,7 @@ async function loadRevenue() {
                           '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_views")) + '</th><th>' + escapeHtml(t("col_share")) + '</th><th>' + escapeHtml(t("my_share")) + '</th><th>' + escapeHtml(t("my_earnings")) + '</th></tr></thead>' +
                           '<tbody>' + rows + '</tbody>' +
                       '</table>'
-                    : '<p class="muted">' + escapeHtml(t("revenue_empty")) + '</p>') +
+                    : '<p class="muted">' + escapeHtml(loggedIn ? t("revenue_empty") : t("profile_login_prompt")) + '</p>') +
             '</div>' +
             '<p class="license">' + escapeHtml(t("revenue_note")) + '</p>' +
             historyPicker(data.history, loggedIn);
