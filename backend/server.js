@@ -486,9 +486,6 @@ app.get("/api/profile", async (req, res) => {
             });
         }
 
-        // En yeni geçmiş ay = "son ay"
-        const lastMonth = pastMonths.length ? pastMonths[0] : null;
-
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
             const filmViewerPool =
@@ -505,8 +502,9 @@ app.get("/api/profile", async (req, res) => {
             const estimatedPi =
                 monthViews > 0 ? filmViewerPool * (myViews / monthViews) : 0;
 
-            // Üretici kazancı: üretici havuzundan filmin payı (geçmiş aylar + bu ay)
-            let lastMonthPi = 0;
+            // Son Ay Kazancı = içinde bulunduğumuz ay (Bu ay) kazancıdır
+            // Tüm Zamanlar Kazancı = geçmiş ayların + bu ayın toplamı
+            const lastMonthPi = filmCreatorPi;
             let allTimePi = filmCreatorPi;
 
             for (const monthData of pastMonths) {
@@ -517,8 +515,6 @@ app.get("/api/profile", async (req, res) => {
                         : 0;
 
                 allTimePi += sharePi;
-
-                if (monthData === lastMonth) lastMonthPi = sharePi;
             }
 
             return {
