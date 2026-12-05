@@ -34,6 +34,573 @@
 
 const API_BASE = "";
 
+// ---- Dil desteği ----
+
+const LANGUAGES = [
+    { code: "tr", flag: "🇹🇷", name: "Türkçe", short: "TR" },
+    { code: "en", flag: "🇬🇧", name: "English", short: "EN" },
+    { code: "es", flag: "🇪🇸", name: "Español", short: "ES" },
+    { code: "ar", flag: "🇸🇦", name: "العربية", short: "AR" },
+    { code: "zh", flag: "🇨🇳", name: "简体中文", short: "ZH" },
+    { code: "ko", flag: "🇰🇷", name: "한국어", short: "KO" },
+    { code: "fr", flag: "🇫🇷", name: "Français", short: "FR" },
+    { code: "de", flag: "🇩🇪", name: "Deutsch", short: "DE" },
+    { code: "ru", flag: "🇷🇺", name: "Русский", short: "RU" },
+    { code: "sv", flag: "🇸🇪", name: "Svenska", short: "SV" }
+];
+
+const LOCALES = {
+    tr: "tr-TR", en: "en-GB", es: "es-ES", ar: "ar-EG", zh: "zh-CN",
+    ko: "ko-KR", fr: "fr-FR", de: "de-DE", ru: "ru-RU", sv: "sv-SE"
+};
+
+const I18N = {
+    tr: {
+        nav_home: "Ana Sayfa", nav_movies: "Filmler", nav_creator: "Üretici", nav_revenue: "Gelir", nav_profile: "Profil",
+        login_pi: "Pi ile Giriş Yap", logout: "Çıkış",
+        hero_sub: "Filmleri izle, kendi filmini yükle, Pi kazan.", hero_cta: "Filmleri Keşfet",
+        movies_title: "Öne Çıkan Filmler",
+        creator_title: "Sen de Film Üret!", creator_sub: "Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.",
+        creator_btn: "Film Yükle", creator_soon: "Film yükleme modülü sonraki aşamada hazırlanacak.",
+        profile_title: "Profil", profile_login_prompt: "Profilini görmek için Pi Network ile giriş yap.", profile_loading: "Profil yükleniyor...",
+        revenue_title: "Gelir Modeli", revenue_loading: "Gelir özeti yükleniyor...",
+        user: "Kullanıcı", subscription: "Abonelik", remaining: "Kalan Süre", end_date: "Bitiş Tarihi",
+        active: "Aktif", passive: "Pasif", days: "gün",
+        payment_history: "Ödeme Geçmişi", col_date: "Tarih", col_amount: "Tutar", col_status: "Durum", col_txid: "İşlem",
+        status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
+        no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", subscribe: "Abone Ol",
+        revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır. İzlenmeler son {days} günü kapsar.",
+        active_subs: "Aktif Abone", monthly_pool: "Aylık Havuz", creators_pool: "Üretici Havuzu", platform_reserve: "Platform + Rezerv",
+        per_movie_title: "Film Bazında Tahmini Üretici Kazancı", col_movie: "Film", col_views: "İzlenme",
+        col_share: "Pay", col_est: "Tahmini Kazanç",
+        revenue_empty: "Henüz izlenme verisi yok. Aboneler film izledikçe burada birikir.",
+        revenue_note: "Dağılım: %60 üretici havuzu · %25 platform · %15 rezerv. Tutarlar tahminidir; kesin ödeme dönem sonunda hesaplanır.",
+        trailer: "Fragman", free: "ücretsiz", full_movie: "Tam film", sub_active: "aboneliğin aktif",
+        lock_note: "Tam filmi izlemek için aylık {price} Pi abonelik gerekiyor.",
+        login_and_subscribe: "Giriş Yap ve Abone Ol", watch_trailer: "Fragmanı izle", watch_full: "Tam filmi izle",
+        views_count: "{n} izlenme", movie_word: "Film",
+        movies_empty: "Henüz film eklenmedi.", movies_error: "Filmler yüklenemedi: {error}",
+        loading: "Yükleniyor...", movie_load_error: "Film yüklenemedi.",
+        trailer_missing: "Fragman henüz eklenmedi.", full_missing: "Tam film henüz eklenmedi.",
+        payments_unconfigured: "Ödeme altyapısı yapılandırılıyor.",
+        alert_login_required: "Abone olmak için önce Pi Network ile giriş yapmalısın.",
+        alert_sdk_missing: "Pi SDK bulunamadı!",
+        alert_sdk_failed: "Pi SDK başlatılamadı. Lütfen sayfayı yenileyin.",
+        alert_sdk_not_ready: "Pi SDK hazır değil. Lütfen sayfayı yenileyip tekrar dene.",
+        alert_payment_not_ready: "Ödeme sistemi şu anda hazır değil. Lütfen daha sonra tekrar dene.",
+        alert_approve_failed: "Ödeme onaylanamadı: {error}",
+        alert_sub_active: "Aboneliğin aktif! Artık tüm filmleri izleyebilirsin.",
+        alert_complete_failed: "Ödeme tamamlanamadı: {error}",
+        alert_payment_error: "Ödeme sırasında bir hata oluştu.",
+        alert_logged_out: "FeeFlix oturumunuz kapatıldı.",
+        alert_welcome: "FeeFlix giriş başarılı! Hoş geldin, {name}",
+        alert_login_error: "Giriş hatası: {error}",
+        minutes: "dk", seconds: "sn"
+    },
+    en: {
+        nav_home: "Home", nav_movies: "Movies", nav_creator: "Creators", nav_revenue: "Revenue", nav_profile: "Profile",
+        login_pi: "Sign in with Pi", logout: "Log out",
+        hero_sub: "Watch movies, upload your own film, earn Pi.", hero_cta: "Explore Movies",
+        movies_title: "Featured Movies",
+        creator_title: "Create Your Own Film!", creator_sub: "Upload your film to FeeFlix and earn from views.",
+        creator_btn: "Upload Film", creator_soon: "The film upload module is coming in the next phase.",
+        profile_title: "Profile", profile_login_prompt: "Sign in with Pi Network to see your profile.", profile_loading: "Loading profile...",
+        revenue_title: "Revenue Model", revenue_loading: "Loading revenue summary...",
+        user: "User", subscription: "Subscription", remaining: "Time Left", end_date: "End Date",
+        active: "Active", passive: "Inactive", days: "days",
+        payment_history: "Payment History", col_date: "Date", col_amount: "Amount", col_status: "Status", col_txid: "Transaction",
+        status_completed: "Completed", status_approved: "Approved", status_pending: "Pending",
+        no_payments: "You have no payments yet.", extend_sub: "Extend Subscription", subscribe: "Subscribe",
+        revenue_lead: "The monthly pool is calculated from active subscribers. Views cover the last {days} days.",
+        active_subs: "Active Subscribers", monthly_pool: "Monthly Pool", creators_pool: "Creator Pool", platform_reserve: "Platform + Reserve",
+        per_movie_title: "Estimated Creator Earnings by Film", col_movie: "Film", col_views: "Views",
+        col_share: "Share", col_est: "Est. Earnings",
+        revenue_empty: "No view data yet. It builds up as subscribers watch films.",
+        revenue_note: "Split: 60% creator pool · 25% platform · 15% reserve. Amounts are estimates; final payouts are settled at period end.",
+        trailer: "Trailer", free: "free", full_movie: "Full film", sub_active: "subscription active",
+        lock_note: "An active {price} Pi monthly subscription is required to watch the full film.",
+        login_and_subscribe: "Sign In and Subscribe", watch_trailer: "Watch trailer", watch_full: "Watch full film",
+        views_count: "{n} views", movie_word: "Film",
+        movies_empty: "No movies yet.", movies_error: "Movies could not be loaded: {error}",
+        loading: "Loading...", movie_load_error: "Movie could not be loaded.",
+        trailer_missing: "No trailer yet.", full_missing: "No full film yet.",
+        payments_unconfigured: "Payment system is being configured.",
+        alert_login_required: "Sign in with Pi Network before subscribing.",
+        alert_sdk_missing: "Pi SDK not found!",
+        alert_sdk_failed: "Pi SDK could not start. Please reload the page.",
+        alert_sdk_not_ready: "Pi SDK is not ready. Please reload the page and try again.",
+        alert_payment_not_ready: "Payments are not available right now. Please try again later.",
+        alert_approve_failed: "Payment could not be approved: {error}",
+        alert_sub_active: "Your subscription is active! You can watch all films now.",
+        alert_complete_failed: "Payment could not be completed: {error}",
+        alert_payment_error: "An error occurred during payment.",
+        alert_logged_out: "Your FeeFlix session has been closed.",
+        alert_welcome: "Signed in to FeeFlix! Welcome, {name}",
+        alert_login_error: "Sign-in error: {error}",
+        minutes: "min", seconds: "sec"
+    },
+    es: {
+        nav_home: "Inicio", nav_movies: "Películas", nav_creator: "Creadores", nav_revenue: "Ingresos", nav_profile: "Perfil",
+        login_pi: "Iniciar sesión con Pi", logout: "Salir",
+        hero_sub: "Mira películas, sube tu propio film y gana Pi.", hero_cta: "Explorar películas",
+        movies_title: "Películas destacadas",
+        creator_title: "¡Crea tu propia película!", creator_sub: "Sube tu película a FeeFlix y gana con las reproducciones.",
+        creator_btn: "Subir película", creator_soon: "El módulo de subida de películas llegará en la próxima fase.",
+        profile_title: "Perfil", profile_login_prompt: "Inicia sesión con Pi Network para ver tu perfil.", profile_loading: "Cargando perfil...",
+        revenue_title: "Modelo de ingresos", revenue_loading: "Cargando resumen de ingresos...",
+        user: "Usuario", subscription: "Suscripción", remaining: "Tiempo restante", end_date: "Fecha de fin",
+        active: "Activa", passive: "Inactiva", days: "días",
+        payment_history: "Historial de pagos", col_date: "Fecha", col_amount: "Importe", col_status: "Estado", col_txid: "Transacción",
+        status_completed: "Completado", status_approved: "Aprobado", status_pending: "Pendiente",
+        no_payments: "Aún no tienes pagos.", extend_sub: "Extender suscripción", subscribe: "Suscribirse",
+        revenue_lead: "El fondo mensual se calcula con los suscriptores activos. Las reproducciones cubren los últimos {days} días.",
+        active_subs: "Suscriptores activos", monthly_pool: "Fondo mensual", creators_pool: "Fondo de creadores", platform_reserve: "Plataforma + Reserva",
+        per_movie_title: "Ganancias estimadas de creadores por película", col_movie: "Película", col_views: "Reproducciones",
+        col_share: "Parte", col_est: "Ganancia est.",
+        revenue_empty: "Aún no hay datos de reproducciones. Se acumulan cuando los suscriptores ven películas.",
+        revenue_note: "Reparto: 60% fondo de creadores · 25% plataforma · 15% reserva. Los importes son estimados; el pago final se liquida al cierre del período.",
+        trailer: "Tráiler", free: "gratis", full_movie: "Película completa", sub_active: "suscripción activa",
+        lock_note: "Se requiere una suscripción mensual activa de {price} Pi para ver la película completa.",
+        login_and_subscribe: "Iniciar sesión y suscribirse", watch_trailer: "Ver tráiler", watch_full: "Ver película completa",
+        views_count: "{n} reproducciones", movie_word: "Película",
+        movies_empty: "Aún no hay películas.", movies_error: "No se pudieron cargar las películas: {error}",
+        loading: "Cargando...", movie_load_error: "No se pudo cargar la película.",
+        trailer_missing: "Aún no hay tráiler.", full_missing: "Aún no hay película completa.",
+        payments_unconfigured: "El sistema de pagos se está configurando.",
+        alert_login_required: "Inicia sesión con Pi Network antes de suscribirte.",
+        alert_sdk_missing: "¡SDK de Pi no encontrado!",
+        alert_sdk_failed: "El SDK de Pi no pudo iniciarse. Recarga la página.",
+        alert_sdk_not_ready: "El SDK de Pi no está listo. Recarga la página e inténtalo de nuevo.",
+        alert_payment_not_ready: "Los pagos no están disponibles ahora. Inténtalo más tarde.",
+        alert_approve_failed: "No se pudo aprobar el pago: {error}",
+        alert_sub_active: "¡Tu suscripción está activa! Ya puedes ver todas las películas.",
+        alert_complete_failed: "No se pudo completar el pago: {error}",
+        alert_payment_error: "Ocurrió un error durante el pago.",
+        alert_logged_out: "Tu sesión de FeeFlix se ha cerrado.",
+        alert_welcome: "¡Sesión iniciada en FeeFlix! Bienvenido, {name}",
+        alert_login_error: "Error de inicio de sesión: {error}",
+        minutes: "min", seconds: "s"
+    },
+    ar: {
+        nav_home: "الرئيسية", nav_movies: "الأفلام", nav_creator: "المبدعون", nav_revenue: "الإيرادات", nav_profile: "الملف",
+        login_pi: "تسجيل الدخول بـ Pi", logout: "خروج",
+        hero_sub: "شاهد الأفلام، ارفع فيلمك، واكسب Pi.", hero_cta: "استكشف الأفلام",
+        movies_title: "أفلام مميزة",
+        creator_title: "أنشئ فيلمك الخاص!", creator_sub: "ارفع فيلمك إلى FeeFlix واكسب من المشاهدات.",
+        creator_btn: "رفع فيلم", creator_soon: "وحدة رفع الأفلام ستتوفر في المرحلة القادمة.",
+        profile_title: "الملف الشخصي", profile_login_prompt: "سجّل الدخول عبر Pi Network لعرض ملفك.", profile_loading: "جارٍ تحميل الملف...",
+        revenue_title: "نموذج الإيرادات", revenue_loading: "جارٍ تحميل ملخص الإيرادات...",
+        user: "المستخدم", subscription: "الاشتراك", remaining: "الوقت المتبقي", end_date: "تاريخ الانتهاء",
+        active: "نشط", passive: "غير نشط", days: "يوم",
+        payment_history: "سجل المدفوعات", col_date: "التاريخ", col_amount: "المبلغ", col_status: "الحالة", col_txid: "المعاملة",
+        status_completed: "مكتمل", status_approved: "تمت الموافقة", status_pending: "قيد الانتظار",
+        no_payments: "لا توجد مدفوعات بعد.", extend_sub: "تمديد الاشتراك", subscribe: "اشترك",
+        revenue_lead: "يُحسب الصندوق الشهري من عدد المشتركين النشطين. تشمل المشاهدات آخر {days} يومًا.",
+        active_subs: "المشتركون النشطون", monthly_pool: "الصندوق الشهري", creators_pool: "صندوق المبدعين", platform_reserve: "المنصة + الاحتياطي",
+        per_movie_title: "الأرباح التقديرية للمبدعين حسب الفيلم", col_movie: "الفيلم", col_views: "المشاهدات",
+        col_share: "الحصة", col_est: "الأرباح التقديرية",
+        revenue_empty: "لا توجد بيانات مشاهدات بعد. تتراكم عندما يشاهد المشتركون الأفلام.",
+        revenue_note: "التوزيع: 60% صندوق المبدعين · 25% المنصة · 15% الاحتياطي. المبالغ تقديرية؛ تُسوَّى الدفعة النهائية في نهاية الفترة.",
+        trailer: "الإعلان", free: "مجاني", full_movie: "الفيلم الكامل", sub_active: "الاشتراك نشط",
+        lock_note: "يلزم اشتراك شهري نشط بقيمة {price} Pi لمشاهدة الفيلم الكامل.",
+        login_and_subscribe: "سجّل الدخول واشترك", watch_trailer: "شاهد الإعلان", watch_full: "شاهد الفيلم الكامل",
+        views_count: "{n} مشاهدة", movie_word: "فيلم",
+        movies_empty: "لا توجد أفلام بعد.", movies_error: "تعذر تحميل الأفلام: {error}",
+        loading: "جارٍ التحميل...", movie_load_error: "تعذر تحميل الفيلم.",
+        trailer_missing: "لا يوجد إعلان بعد.", full_missing: "لا يوجد فيلم كامل بعد.",
+        payments_unconfigured: "جارٍ إعداد نظام الدفع.",
+        alert_login_required: "سجّل الدخول عبر Pi Network قبل الاشتراك.",
+        alert_sdk_missing: "لم يتم العثور على Pi SDK!",
+        alert_sdk_failed: "تعذر تشغيل Pi SDK. أعد تحميل الصفحة.",
+        alert_sdk_not_ready: "Pi SDK غير جاهز. أعد تحميل الصفحة وحاول مجددًا.",
+        alert_payment_not_ready: "المدفوعات غير متاحة الآن. حاول لاحقًا.",
+        alert_approve_failed: "تعذرت الموافقة على الدفع: {error}",
+        alert_sub_active: "اشتراكك نشط! يمكنك مشاهدة جميع الأفلام الآن.",
+        alert_complete_failed: "تعذر إكمال الدفع: {error}",
+        alert_payment_error: "حدث خطأ أثناء الدفع.",
+        alert_logged_out: "تم إغلاق جلسة FeeFlix.",
+        alert_welcome: "تم تسجيل الدخول إلى FeeFlix! مرحبًا، {name}",
+        alert_login_error: "خطأ في تسجيل الدخول: {error}",
+        minutes: "د", seconds: "ث"
+    },
+    zh: {
+        nav_home: "首页", nav_movies: "电影", nav_creator: "创作者", nav_revenue: "收入", nav_profile: "个人资料",
+        login_pi: "使用 Pi 登录", logout: "退出",
+        hero_sub: "看电影、上传你的作品、赚取 Pi。", hero_cta: "探索电影",
+        movies_title: "精选电影",
+        creator_title: "创作你的电影！", creator_sub: "将你的电影上传到 FeeFlix，通过观看量获得收益。",
+        creator_btn: "上传电影", creator_soon: "电影上传模块将在下一阶段推出。",
+        profile_title: "个人资料", profile_login_prompt: "使用 Pi Network 登录以查看个人资料。", profile_loading: "正在加载个人资料...",
+        revenue_title: "收入模式", revenue_loading: "正在加载收入摘要...",
+        user: "用户", subscription: "订阅", remaining: "剩余时间", end_date: "结束日期",
+        active: "有效", passive: "无效", days: "天",
+        payment_history: "付款记录", col_date: "日期", col_amount: "金额", col_status: "状态", col_txid: "交易",
+        status_completed: "已完成", status_approved: "已批准", status_pending: "待处理",
+        no_payments: "暂无付款记录。", extend_sub: "延长订阅", subscribe: "订阅",
+        revenue_lead: "每月资金池根据有效订阅用户数计算。观看数据涵盖最近 {days} 天。",
+        active_subs: "有效订阅者", monthly_pool: "每月资金池", creators_pool: "创作者资金池", platform_reserve: "平台 + 储备",
+        per_movie_title: "各部电影的创作者预估收益", col_movie: "电影", col_views: "观看",
+        col_share: "份额", col_est: "预估收益",
+        revenue_empty: "暂无观看数据。随着订阅者观看，这里会累积。",
+        revenue_note: "分配：60% 创作者资金池 · 25% 平台 · 15% 储备。金额为预估，最终付款在周期末结算。",
+        trailer: "预告片", free: "免费", full_movie: "完整电影", sub_active: "订阅有效",
+        lock_note: "观看完整电影需要有效的每月 {price} Pi 订阅。",
+        login_and_subscribe: "登录并订阅", watch_trailer: "观看预告片", watch_full: "观看完整电影",
+        views_count: "{n} 次观看", movie_word: "电影",
+        movies_empty: "暂无电影。", movies_error: "无法加载电影：{error}",
+        loading: "加载中...", movie_load_error: "无法加载电影。",
+        trailer_missing: "暂无预告片。", full_missing: "暂无完整电影。",
+        payments_unconfigured: "支付系统正在配置中。",
+        alert_login_required: "请先使用 Pi Network 登录再订阅。",
+        alert_sdk_missing: "未找到 Pi SDK！",
+        alert_sdk_failed: "Pi SDK 无法启动。请刷新页面。",
+        alert_sdk_not_ready: "Pi SDK 尚未就绪。请刷新页面后重试。",
+        alert_payment_not_ready: "当前无法付款，请稍后再试。",
+        alert_approve_failed: "付款无法批准：{error}",
+        alert_sub_active: "订阅已生效！现在可以观看所有电影。",
+        alert_complete_failed: "付款无法完成：{error}",
+        alert_payment_error: "付款时发生错误。",
+        alert_logged_out: "FeeFlix 会话已关闭。",
+        alert_welcome: "已登录 FeeFlix！欢迎，{name}",
+        alert_login_error: "登录错误：{error}",
+        minutes: "分", seconds: "秒"
+    },
+    ko: {
+        nav_home: "홈", nav_movies: "영화", nav_creator: "창작자", nav_revenue: "수익", nav_profile: "프로필",
+        login_pi: "Pi로 로그인", logout: "로그아웃",
+        hero_sub: "영화를 보고, 내 영화를 올리고, Pi를 버세요.", hero_cta: "영화 둘러보기",
+        movies_title: "추천 영화",
+        creator_title: "나만의 영화를 만드세요!", creator_sub: "FeeFlix에 영화를 올리고 시청 수익을 얻으세요.",
+        creator_btn: "영화 업로드", creator_soon: "영화 업로드 기능은 다음 단계에서 제공됩니다.",
+        profile_title: "프로필", profile_login_prompt: "프로필을 보려면 Pi Network로 로그인하세요.", profile_loading: "프로필 불러오는 중...",
+        revenue_title: "수익 모델", revenue_loading: "수익 요약 불러오는 중...",
+        user: "사용자", subscription: "구독", remaining: "남은 기간", end_date: "종료일",
+        active: "활성", passive: "비활성", days: "일",
+        payment_history: "결제 내역", col_date: "날짜", col_amount: "금액", col_status: "상태", col_txid: "거래",
+        status_completed: "완료", status_approved: "승인됨", status_pending: "대기 중",
+        no_payments: "아직 결제 내역이 없습니다.", extend_sub: "구독 연장", subscribe: "구독하기",
+        revenue_lead: "월간 풀은 활성 구독자 수로 계산됩니다. 시청은 최근 {days}일 기준입니다.",
+        active_subs: "활성 구독자", monthly_pool: "월간 풀", creators_pool: "창작자 풀", platform_reserve: "플랫폼 + 예비",
+        per_movie_title: "영화별 창작자 예상 수익", col_movie: "영화", col_views: "시청",
+        col_share: "비중", col_est: "예상 수익",
+        revenue_empty: "아직 시청 데이터가 없습니다. 구독자가 영화를 볼수록 쌓입니다.",
+        revenue_note: "분배: 창작자 풀 60% · 플랫폼 25% · 예비 15%. 금액은 예상치이며 최종 지급은 기간 종료 시 정산됩니다.",
+        trailer: "예고편", free: "무료", full_movie: "전체 영화", sub_active: "구독 활성",
+        lock_note: "전체 영화를 보려면 월 {price} Pi 구독이 필요합니다.",
+        login_and_subscribe: "로그인 후 구독", watch_trailer: "예고편 보기", watch_full: "전체 영화 보기",
+        views_count: "시청 {n}회", movie_word: "영화",
+        movies_empty: "아직 영화가 없습니다.", movies_error: "영화를 불러올 수 없습니다: {error}",
+        loading: "불러오는 중...", movie_load_error: "영화를 불러올 수 없습니다.",
+        trailer_missing: "아직 예고편이 없습니다.", full_missing: "아직 전체 영화가 없습니다.",
+        payments_unconfigured: "결제 시스템을 구성 중입니다.",
+        alert_login_required: "구독하려면 먼저 Pi Network로 로그인하세요.",
+        alert_sdk_missing: "Pi SDK를 찾을 수 없습니다!",
+        alert_sdk_failed: "Pi SDK를 시작할 수 없습니다. 페이지를 새로고침하세요.",
+        alert_sdk_not_ready: "Pi SDK가 준비되지 않았습니다. 페이지를 새로고침 후 다시 시도하세요.",
+        alert_payment_not_ready: "지금은 결제할 수 없습니다. 나중에 다시 시도하세요.",
+        alert_approve_failed: "결제를 승인할 수 없습니다: {error}",
+        alert_sub_active: "구독이 활성화되었습니다! 이제 모든 영화를 볼 수 있습니다.",
+        alert_complete_failed: "결제를 완료할 수 없습니다: {error}",
+        alert_payment_error: "결제 중 오류가 발생했습니다.",
+        alert_logged_out: "FeeFlix 세션이 종료되었습니다.",
+        alert_welcome: "FeeFlix에 로그인했습니다! 환영합니다, {name}",
+        alert_login_error: "로그인 오류: {error}",
+        minutes: "분", seconds: "초"
+    },
+    fr: {
+        nav_home: "Accueil", nav_movies: "Films", nav_creator: "Créateurs", nav_revenue: "Revenus", nav_profile: "Profil",
+        login_pi: "Se connecter avec Pi", logout: "Déconnexion",
+        hero_sub: "Regardez des films, publiez votre film et gagnez des Pi.", hero_cta: "Explorer les films",
+        movies_title: "Films à la une",
+        creator_title: "Créez votre propre film !", creator_sub: "Publiez votre film sur FeeFlix et gagnez grâce aux vues.",
+        creator_btn: "Publier un film", creator_soon: "Le module de publication sera disponible à la prochaine étape.",
+        profile_title: "Profil", profile_login_prompt: "Connectez-vous avec Pi Network pour voir votre profil.", profile_loading: "Chargement du profil...",
+        revenue_title: "Modèle de revenus", revenue_loading: "Chargement du résumé des revenus...",
+        user: "Utilisateur", subscription: "Abonnement", remaining: "Temps restant", end_date: "Date de fin",
+        active: "Actif", passive: "Inactif", days: "jours",
+        payment_history: "Historique des paiements", col_date: "Date", col_amount: "Montant", col_status: "Statut", col_txid: "Transaction",
+        status_completed: "Terminé", status_approved: "Approuvé", status_pending: "En attente",
+        no_payments: "Aucun paiement pour l'instant.", extend_sub: "Prolonger l'abonnement", subscribe: "S'abonner",
+        revenue_lead: "Le fonds mensuel est calculé à partir des abonnés actifs. Les vues couvrent les {days} derniers jours.",
+        active_subs: "Abonnés actifs", monthly_pool: "Fonds mensuel", creators_pool: "Fonds créateurs", platform_reserve: "Plateforme + Réserve",
+        per_movie_title: "Revenus estimés des créateurs par film", col_movie: "Film", col_views: "Vues",
+        col_share: "Part", col_est: "Revenu est.",
+        revenue_empty: "Pas encore de données de vues. Elles s'accumulent quand les abonnés regardent des films.",
+        revenue_note: "Répartition : 60 % fonds créateurs · 25 % plateforme · 15 % réserve. Les montants sont estimés ; le paiement final est réglé en fin de période.",
+        trailer: "Bande-annonce", free: "gratuit", full_movie: "Film complet", sub_active: "abonnement actif",
+        lock_note: "Un abonnement mensuel actif de {price} Pi est requis pour voir le film complet.",
+        login_and_subscribe: "Se connecter et s'abonner", watch_trailer: "Voir la bande-annonce", watch_full: "Voir le film complet",
+        views_count: "{n} vues", movie_word: "Film",
+        movies_empty: "Aucun film pour l'instant.", movies_error: "Impossible de charger les films : {error}",
+        loading: "Chargement...", movie_load_error: "Impossible de charger le film.",
+        trailer_missing: "Pas encore de bande-annonce.", full_missing: "Pas encore de film complet.",
+        payments_unconfigured: "Le système de paiement est en cours de configuration.",
+        alert_login_required: "Connectez-vous avec Pi Network avant de vous abonner.",
+        alert_sdk_missing: "SDK Pi introuvable !",
+        alert_sdk_failed: "Le SDK Pi n'a pas pu démarrer. Rechargez la page.",
+        alert_sdk_not_ready: "Le SDK Pi n'est pas prêt. Rechargez la page et réessayez.",
+        alert_payment_not_ready: "Les paiements ne sont pas disponibles pour le moment. Réessayez plus tard.",
+        alert_approve_failed: "Le paiement n'a pas pu être approuvé : {error}",
+        alert_sub_active: "Votre abonnement est actif ! Vous pouvez regarder tous les films.",
+        alert_complete_failed: "Le paiement n'a pas pu être finalisé : {error}",
+        alert_payment_error: "Une erreur est survenue pendant le paiement.",
+        alert_logged_out: "Votre session FeeFlix a été fermée.",
+        alert_welcome: "Connexion à FeeFlix réussie ! Bienvenue, {name}",
+        alert_login_error: "Erreur de connexion : {error}",
+        minutes: "min", seconds: "s"
+    },
+    de: {
+        nav_home: "Start", nav_movies: "Filme", nav_creator: "Creator", nav_revenue: "Einnahmen", nav_profile: "Profil",
+        login_pi: "Mit Pi anmelden", logout: "Abmelden",
+        hero_sub: "Filme ansehen, eigenen Film hochladen, Pi verdienen.", hero_cta: "Filme entdecken",
+        movies_title: "Empfohlene Filme",
+        creator_title: "Erstelle deinen eigenen Film!", creator_sub: "Lade deinen Film auf FeeFlix hoch und verdiene an Aufrufen.",
+        creator_btn: "Film hochladen", creator_soon: "Das Upload-Modul folgt in der nächsten Phase.",
+        profile_title: "Profil", profile_login_prompt: "Melde dich mit Pi Network an, um dein Profil zu sehen.", profile_loading: "Profil wird geladen...",
+        revenue_title: "Einnahmenmodell", revenue_loading: "Einnahmenübersicht wird geladen...",
+        user: "Benutzer", subscription: "Abo", remaining: "Restzeit", end_date: "Enddatum",
+        active: "Aktiv", passive: "Inaktiv", days: "Tage",
+        payment_history: "Zahlungsverlauf", col_date: "Datum", col_amount: "Betrag", col_status: "Status", col_txid: "Transaktion",
+        status_completed: "Abgeschlossen", status_approved: "Genehmigt", status_pending: "Ausstehend",
+        no_payments: "Noch keine Zahlungen.", extend_sub: "Abo verlängern", subscribe: "Abonnieren",
+        revenue_lead: "Der monatliche Pool wird aus den aktiven Abonnenten berechnet. Aufrufe umfassen die letzten {days} Tage.",
+        active_subs: "Aktive Abonnenten", monthly_pool: "Monatlicher Pool", creators_pool: "Creator-Pool", platform_reserve: "Plattform + Reserve",
+        per_movie_title: "Geschätzte Creator-Einnahmen pro Film", col_movie: "Film", col_views: "Aufrufe",
+        col_share: "Anteil", col_est: "Gesch. Einnahmen",
+        revenue_empty: "Noch keine Aufrufdaten. Sie sammeln sich, wenn Abonnenten Filme ansehen.",
+        revenue_note: "Verteilung: 60 % Creator-Pool · 25 % Plattform · 15 % Reserve. Beträge sind Schätzungen; die Auszahlung erfolgt am Periodenende.",
+        trailer: "Trailer", free: "kostenlos", full_movie: "Ganzer Film", sub_active: "Abo aktiv",
+        lock_note: "Für den ganzen Film ist ein aktives Monatsabo für {price} Pi erforderlich.",
+        login_and_subscribe: "Anmelden und abonnieren", watch_trailer: "Trailer ansehen", watch_full: "Ganzen Film ansehen",
+        views_count: "{n} Aufrufe", movie_word: "Film",
+        movies_empty: "Noch keine Filme.", movies_error: "Filme konnten nicht geladen werden: {error}",
+        loading: "Wird geladen...", movie_load_error: "Film konnte nicht geladen werden.",
+        trailer_missing: "Noch kein Trailer.", full_missing: "Noch kein ganzer Film.",
+        payments_unconfigured: "Das Zahlungssystem wird eingerichtet.",
+        alert_login_required: "Melde dich zuerst mit Pi Network an, um zu abonnieren.",
+        alert_sdk_missing: "Pi SDK nicht gefunden!",
+        alert_sdk_failed: "Das Pi SDK konnte nicht gestartet werden. Lade die Seite neu.",
+        alert_sdk_not_ready: "Das Pi SDK ist nicht bereit. Lade die Seite neu und versuche es erneut.",
+        alert_payment_not_ready: "Zahlungen sind derzeit nicht verfügbar. Versuche es später erneut.",
+        alert_approve_failed: "Zahlung konnte nicht genehmigt werden: {error}",
+        alert_sub_active: "Dein Abo ist aktiv! Du kannst jetzt alle Filme ansehen.",
+        alert_complete_failed: "Zahlung konnte nicht abgeschlossen werden: {error}",
+        alert_payment_error: "Beim Bezahlen ist ein Fehler aufgetreten.",
+        alert_logged_out: "Deine FeeFlix-Sitzung wurde beendet.",
+        alert_welcome: "Bei FeeFlix angemeldet! Willkommen, {name}",
+        alert_login_error: "Anmeldefehler: {error}",
+        minutes: "Min.", seconds: "Sek."
+    },
+    ru: {
+        nav_home: "Главная", nav_movies: "Фильмы", nav_creator: "Авторы", nav_revenue: "Доход", nav_profile: "Профиль",
+        login_pi: "Войти через Pi", logout: "Выйти",
+        hero_sub: "Смотрите фильмы, загружайте свои работы и зарабатывайте Pi.", hero_cta: "Смотреть фильмы",
+        movies_title: "Избранные фильмы",
+        creator_title: "Создайте свой фильм!", creator_sub: "Загрузите фильм на FeeFlix и зарабатывайте на просмотрах.",
+        creator_btn: "Загрузить фильм", creator_soon: "Модуль загрузки фильмов появится на следующем этапе.",
+        profile_title: "Профиль", profile_login_prompt: "Войдите через Pi Network, чтобы увидеть профиль.", profile_loading: "Загрузка профиля...",
+        revenue_title: "Модель дохода", revenue_loading: "Загрузка сводки доходов...",
+        user: "Пользователь", subscription: "Подписка", remaining: "Осталось", end_date: "Дата окончания",
+        active: "Активна", passive: "Неактивна", days: "дн.",
+        payment_history: "История платежей", col_date: "Дата", col_amount: "Сумма", col_status: "Статус", col_txid: "Транзакция",
+        status_completed: "Завершён", status_approved: "Одобрен", status_pending: "В ожидании",
+        no_payments: "Платежей пока нет.", extend_sub: "Продлить подписку", subscribe: "Подписаться",
+        revenue_lead: "Месячный фонд рассчитывается по активным подписчикам. Просмотры — за последние {days} дн.",
+        active_subs: "Активные подписчики", monthly_pool: "Месячный фонд", creators_pool: "Фонд авторов", platform_reserve: "Платформа + резерв",
+        per_movie_title: "Оценка дохода авторов по фильмам", col_movie: "Фильм", col_views: "Просмотры",
+        col_share: "Доля", col_est: "Оценка дохода",
+        revenue_empty: "Пока нет данных о просмотрах. Они появятся, когда подписчики начнут смотреть фильмы.",
+        revenue_note: "Распределение: 60% фонд авторов · 25% платформа · 15% резерв. Суммы приблизительные; окончательный расчёт в конце периода.",
+        trailer: "Трейлер", free: "бесплатно", full_movie: "Полный фильм", sub_active: "подписка активна",
+        lock_note: "Для просмотра полного фильма нужна активная подписка за {price} Pi в месяц.",
+        login_and_subscribe: "Войти и подписаться", watch_trailer: "Смотреть трейлер", watch_full: "Смотреть фильм",
+        views_count: "{n} просмотров", movie_word: "Фильм",
+        movies_empty: "Фильмов пока нет.", movies_error: "Не удалось загрузить фильмы: {error}",
+        loading: "Загрузка...", movie_load_error: "Не удалось загрузить фильм.",
+        trailer_missing: "Трейлера пока нет.", full_missing: "Полного фильма пока нет.",
+        payments_unconfigured: "Платёжная система настраивается.",
+        alert_login_required: "Сначала войдите через Pi Network, чтобы подписаться.",
+        alert_sdk_missing: "Pi SDK не найден!",
+        alert_sdk_failed: "Не удалось запустить Pi SDK. Перезагрузите страницу.",
+        alert_sdk_not_ready: "Pi SDK не готов. Перезагрузите страницу и попробуйте снова.",
+        alert_payment_not_ready: "Платежи сейчас недоступны. Попробуйте позже.",
+        alert_approve_failed: "Не удалось одобрить платёж: {error}",
+        alert_sub_active: "Подписка активна! Теперь вы можете смотреть все фильмы.",
+        alert_complete_failed: "Не удалось завершить платёж: {error}",
+        alert_payment_error: "Во время платежа произошла ошибка.",
+        alert_logged_out: "Сеанс FeeFlix закрыт.",
+        alert_welcome: "Вы вошли в FeeFlix! Добро пожаловать, {name}",
+        alert_login_error: "Ошибка входа: {error}",
+        minutes: "мин", seconds: "сек"
+    },
+    sv: {
+        nav_home: "Hem", nav_movies: "Filmer", nav_creator: "Skapare", nav_revenue: "Intäkter", nav_profile: "Profil",
+        login_pi: "Logga in med Pi", logout: "Logga ut",
+        hero_sub: "Titta på filmer, ladda upp din egen film och tjäna Pi.", hero_cta: "Utforska filmer",
+        movies_title: "Utvalda filmer",
+        creator_title: "Skapa din egen film!", creator_sub: "Ladda upp din film till FeeFlix och tjäna på visningar.",
+        creator_btn: "Ladda upp film", creator_soon: "Uppladdningsmodulen kommer i nästa steg.",
+        profile_title: "Profil", profile_login_prompt: "Logga in med Pi Network för att se din profil.", profile_loading: "Laddar profil...",
+        revenue_title: "Intäktsmodell", revenue_loading: "Laddar intäktsöversikt...",
+        user: "Användare", subscription: "Prenumeration", remaining: "Återstående tid", end_date: "Slutdatum",
+        active: "Aktiv", passive: "Inaktiv", days: "dagar",
+        payment_history: "Betalningshistorik", col_date: "Datum", col_amount: "Belopp", col_status: "Status", col_txid: "Transaktion",
+        status_completed: "Slutförd", status_approved: "Godkänd", status_pending: "Väntar",
+        no_payments: "Du har inga betalningar än.", extend_sub: "Förläng prenumeration", subscribe: "Prenumerera",
+        revenue_lead: "Den månatliga poolen beräknas från aktiva prenumeranter. Visningar avser de senaste {days} dagarna.",
+        active_subs: "Aktiva prenumeranter", monthly_pool: "Månatlig pool", creators_pool: "Skapar pool", platform_reserve: "Plattform + reserv",
+        per_movie_title: "Uppskattad skaparintäkt per film", col_movie: "Film", col_views: "Visningar",
+        col_share: "Andel", col_est: "Uppskattad intäkt",
+        revenue_empty: "Inga visningsdata än. De samlas när prenumeranter tittar på filmer.",
+        revenue_note: "Fördelning: 60 % skapar pool · 25 % plattform · 15 % reserv. Beloppen är uppskattningar; slutlig utbetalning görs vid periodens slut.",
+        trailer: "Trailer", free: "gratis", full_movie: "Hela filmen", sub_active: "prenumeration aktiv",
+        lock_note: "En aktiv månadsprenumeration på {price} Pi krävs för att se hela filmen.",
+        login_and_subscribe: "Logga in och prenumerera", watch_trailer: "Se trailern", watch_full: "Se hela filmen",
+        views_count: "{n} visningar", movie_word: "Film",
+        movies_empty: "Inga filmer än.", movies_error: "Filmerna kunde inte laddas: {error}",
+        loading: "Laddar...", movie_load_error: "Filmen kunde inte laddas.",
+        trailer_missing: "Ingen trailer än.", full_missing: "Ingen hel film än.",
+        payments_unconfigured: "Betalningssystemet konfigureras.",
+        alert_login_required: "Logga in med Pi Network innan du prenumererar.",
+        alert_sdk_missing: "Pi SDK hittades inte!",
+        alert_sdk_failed: "Pi SDK kunde inte startas. Ladda om sidan.",
+        alert_sdk_not_ready: "Pi SDK är inte redo. Ladda om sidan och försök igen.",
+        alert_payment_not_ready: "Betalningar är inte tillgängliga just nu. Försök senare.",
+        alert_approve_failed: "Betalningen kunde inte godkännas: {error}",
+        alert_sub_active: "Din prenumeration är aktiv! Du kan nu se alla filmer.",
+        alert_complete_failed: "Betalningen kunde inte slutföras: {error}",
+        alert_payment_error: "Ett fel uppstod under betalningen.",
+        alert_logged_out: "Din FeeFlix-session har stängts.",
+        alert_welcome: "Inloggad på FeeFlix! Välkommen, {name}",
+        alert_login_error: "Inloggningsfel: {error}",
+        minutes: "min", seconds: "sek"
+    }
+};
+
+let currentLang = "tr";
+
+try {
+    const savedLang = localStorage.getItem("feeflixLang");
+    if (savedLang && I18N[savedLang]) currentLang = savedLang;
+} catch (error) {
+    // localStorage kullanılamıyorsa varsayılan dil
+}
+
+let currentUsername = null;
+
+function t(key, vars) {
+    const dict = I18N[currentLang] || I18N.en;
+    let value = dict[key] !== undefined ? dict[key] : I18N.en[key];
+    if (value === undefined) value = key;
+
+    if (vars) {
+        Object.keys(vars).forEach(function (name) {
+            value = value.replace(new RegExp("\\{" + name + "\\}", "g"), vars[name]);
+        });
+    }
+
+    return value;
+}
+
+function currentLocale() {
+    return LOCALES[currentLang] || "en-GB";
+}
+
+function buildLangMenu() {
+    const menu = document.getElementById("lang-menu");
+    if (!menu) return;
+
+    menu.innerHTML = LANGUAGES.map(function (lang) {
+        return '<button type="button" class="lang-item' + (lang.code === currentLang ? " selected" : "") + '" data-lang="' + lang.code + '" onclick="setLanguage(\'' + lang.code + '\')">' +
+                   '<span class="lang-flag">' + lang.flag + '</span>' +
+                   '<span class="lang-native">' + lang.name + '</span>' +
+                   '<span class="lang-short">' + lang.short + '</span>' +
+               '</button>';
+    }).join("");
+}
+
+function toggleLangMenu(event) {
+    if (event) event.stopPropagation();
+
+    const menu = document.getElementById("lang-menu");
+    const button = document.getElementById("lang-btn");
+    if (!menu) return;
+
+    const open = menu.classList.toggle("open");
+    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function closeLangMenu() {
+    const menu = document.getElementById("lang-menu");
+    const button = document.getElementById("lang-btn");
+
+    if (menu) menu.classList.remove("open");
+    if (button) button.setAttribute("aria-expanded", "false");
+}
+
+function setLanguage(code) {
+    applyLanguage(code);
+    closeLangMenu();
+}
+
+function applyLanguage(lang, skipRender) {
+    currentLang = I18N[lang] ? lang : "en";
+
+    try {
+        localStorage.setItem("feeflixLang", currentLang);
+    } catch (error) {
+        // yoksay
+    }
+
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+
+    const meta = LANGUAGES.find(function (item) { return item.code === currentLang; });
+    const flagEl = document.getElementById("lang-flag");
+    const codeEl = document.getElementById("lang-code");
+
+    if (flagEl && meta) flagEl.textContent = meta.flag;
+    if (codeEl && meta) codeEl.textContent = meta.short;
+
+    document.querySelectorAll("[data-i18n]").forEach(function (element) {
+        element.textContent = t(element.getAttribute("data-i18n"));
+    });
+
+    document.querySelectorAll("#lang-menu .lang-item").forEach(function (item) {
+        item.classList.toggle("selected", item.getAttribute("data-lang") === currentLang);
+    });
+
+    updateLoginButton();
+
+    if (!skipRender) {
+        loadMovies();
+        loadProfile();
+        loadRevenue();
+    }
+}
+
+function initLanguage() {
+    buildLangMenu();
+    applyLanguage(currentLang, true);
+
+    document.addEventListener("click", function (event) {
+        const wrap = document.querySelector(".lang-wrap");
+        if (wrap && !wrap.contains(event.target)) closeLangMenu();
+    });
+}
+
+function updateLoginButton() {
+    const button = document.getElementById("pi-login-btn");
+    if (!button) return;
+
+    const label = currentUsername
+        ? escapeHtml(currentUsername) + " | " + t("logout")
+        : t("login_pi");
+
+    button.innerHTML = '<span class="pi-symbol">π</span><span id="login-label">' + label + '</span>';
+    button.onclick = currentUsername ? logoutFromFeeFlix : loginWithPi;
+}
+
 function getSessionToken() {
     return sessionStorage.getItem("feeflixSession");
 }
@@ -45,22 +612,22 @@ function escapeHtml(value) {
 }
 
 function showLoggedIn(username) {
-    const button = document.getElementById("pi-login-btn");
-    button.textContent = username + " | Çıkış";
-    button.onclick = logoutFromFeeFlix;
+    currentUsername = username;
+    updateLoginButton();
     loadProfile();
 }
 
 function logoutFromFeeFlix() {
     sessionStorage.removeItem("feeflixSession");
-    const button = document.getElementById("pi-login-btn");
-    button.textContent = "Pi Network ile Giriş";
-    button.onclick = loginWithPi;
+    currentUsername = null;
+    updateLoginButton();
+
     const profileBody = document.getElementById("profile-body");
     if (profileBody) {
-        profileBody.innerHTML = '<p class="muted">Profilini görmek için Pi Network ile giriş yap.</p>';
+        profileBody.innerHTML = '<p class="muted">' + escapeHtml(t("profile_login_prompt")) + '</p>';
     }
-    alert("FeeFlix oturumunuz kapatıldı.");
+
+    alert(t("alert_logged_out"));
 }
 
 async function checkExistingSession() {
@@ -91,7 +658,7 @@ async function checkExistingSession() {
 
 async function loginWithPi() {
     if (!window.Pi) {
-        alert("Pi SDK bulunamadı!");
+        alert(t("alert_sdk_missing"));
         return;
     }
 
@@ -100,7 +667,7 @@ async function loginWithPi() {
     }
 
     if (!piReady) {
-        alert("Pi SDK başlatılamadı. Lütfen sayfayı yenileyin.");
+        alert(t("alert_sdk_failed"));
         return;
     }
 
@@ -130,12 +697,12 @@ async function loginWithPi() {
 
         showLoggedIn(result.user.username);
 
-        alert("FeeFlix giriş başarılı! Hoş geldin, " + result.user.username);
+        alert(t("alert_welcome", { name: result.user.username }));
 
         console.log("Doğrulanmış kullanıcı:", result.user);
 
     } catch (error) {
-        alert("Giriş hatası: " + (error.message || error));
+        alert(t("alert_login_error", { error: error.message || error }));
         console.error(error);
     }
 }
@@ -193,19 +760,19 @@ async function handleIncompletePayment(payment) {
 
 function startSubscription() {
     if (!getSessionToken()) {
-        alert("Abone olmak için önce Pi Network ile giriş yapmalısın.");
+        alert(t("alert_login_required"));
         return;
     }
 
     if (!window.Pi || !piReady) {
-        alert("Pi SDK hazır değil. Lütfen sayfayı yenileyip tekrar dene.");
+        alert(t("alert_sdk_not_ready"));
         return;
     }
 
     const config = getSubConfig();
 
     if (!config.paymentsEnabled) {
-        alert("Ödeme sistemi şu anda hazır değil. Lütfen daha sonra tekrar dene.");
+        alert(t("alert_payment_not_ready"));
         return;
     }
 
@@ -223,18 +790,18 @@ function startSubscription() {
                 try {
                     await apiPost("/api/payments/approve", { paymentId });
                 } catch (error) {
-                    alert("Ödeme onaylanamadı: " + error.message);
+                    alert(t("alert_approve_failed", { error: error.message }));
                 }
             },
             onReadyForServerCompletion: async function (paymentId, txid) {
                 try {
                     await apiPost("/api/payments/complete", { paymentId, txid });
-                    alert("Aboneliğin aktif! Artık tüm filmleri izleyebilirsin.");
+                    alert(t("alert_sub_active"));
                     closeMovie();
                     loadMovies();
                     loadProfile();
                 } catch (error) {
-                    alert("Ödeme tamamlanamadı: " + error.message);
+                    alert(t("alert_complete_failed", { error: error.message }));
                 }
             },
             onCancel: function (paymentId) {
@@ -242,7 +809,7 @@ function startSubscription() {
             },
             onError: function (error, payment) {
                 console.error("Ödeme hatası:", error, payment);
-                alert("Ödeme sırasında bir hata oluştu.");
+                alert(t("alert_payment_error"));
             }
         }
     );
@@ -257,23 +824,44 @@ function formatDuration(seconds) {
     const minutes = Math.floor(total / 60);
     const rest = total % 60;
 
-    if (!minutes) return rest + " sn";
-    return minutes + " dk " + String(rest).padStart(2, "0") + " sn";
+    if (!minutes) return rest + " " + t("seconds");
+    return minutes + " " + t("minutes") + " " + String(rest).padStart(2, "0") + " " + t("seconds");
+}
+
+function viewsText(count) {
+    const number = Number(count) || 0;
+
+    if (number === 1) {
+        const singular = {
+            en: "1 view",
+            es: "1 reproducción",
+            fr: "1 vue",
+            de: "1 Aufruf",
+            ru: "1 просмотр",
+            sv: "1 visning"
+        };
+
+        if (singular[currentLang]) return singular[currentLang];
+    }
+
+    return t("views_count", { n: number });
 }
 
 async function loadMovies() {
     const container = document.getElementById("movies");
+
+    if (!container) return;
 
     try {
         const response = await fetch(API_BASE + "/api/movies");
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error(result.error || "Filmler yüklenemedi.");
+            throw new Error(result.error || t("movies_error", { error: "" }));
         }
 
         if (!result.movies.length) {
-            container.innerHTML = '<p class="muted">Henüz film eklenmedi.</p>';
+            container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
             return;
         }
 
@@ -283,14 +871,14 @@ async function loadMovies() {
                 : '<div class="poster"></div>';
 
             const metaParts = [
-                movie.genre || "Film",
+                movie.genre || t("movie_word"),
                 movie.release_year ? String(movie.release_year) : "",
                 formatDuration(movie.duration_seconds),
-                movie.view_count ? movie.view_count + " izlenme" : ""
+                movie.view_count ? viewsText(movie.view_count) : ""
             ].filter(Boolean);
 
             const trailerButton = movie.trailer_url
-                ? '<button class="trailer-btn" type="button" aria-label="Fragmanı oynat" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', true)">▶ Fragman</button>'
+                ? '<button class="trailer-btn" type="button" aria-label="' + escapeHtml(t("watch_trailer")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', true)">▶ ' + escapeHtml(t("trailer")) + '</button>'
                 : "";
 
             return (
@@ -306,7 +894,7 @@ async function loadMovies() {
         }).join("");
 
     } catch (error) {
-        container.innerHTML = '<p class="muted">Filmler yüklenemedi: ' + escapeHtml(error.message) + '</p>';
+        container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_error", { error: error.message })) + '</p>';
     }
 }
 
@@ -314,7 +902,7 @@ async function openMovie(id, trailerOnly) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
-    body.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
     modal.classList.add("open");
 
     try {
@@ -325,7 +913,7 @@ async function openMovie(id, trailerOnly) {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error(result.error || "Film yüklenemedi.");
+            throw new Error(result.error || t("movie_load_error"));
         }
 
         const movie = result.movie;
@@ -335,10 +923,10 @@ async function openMovie(id, trailerOnly) {
         const showTrailer = hasTrailer && (!result.canWatchFull || trailerOnly === true);
 
         const meta = [
-            movie.genre || "Film",
+            movie.genre || t("movie_word"),
             movie.release_year ? String(movie.release_year) : "",
             formatDuration(movie.duration_seconds),
-            movie.view_count ? movie.view_count + " izlenme" : ""
+            movie.view_count ? viewsText(movie.view_count) : ""
         ].filter(Boolean).join(" · ");
 
         const posterAttr = movie.poster_url
@@ -350,7 +938,6 @@ async function openMovie(id, trailerOnly) {
                        '<p class="player-label">' + label + '</p>' +
                        '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
                            '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
-                           'Tarayıcın videoyu oynatamıyor.' +
                        '</video>' +
                    '</div>';
         }
@@ -358,11 +945,17 @@ async function openMovie(id, trailerOnly) {
         let mainPlayer = "";
 
         if (showTrailer) {
-            mainPlayer = playerBlock('Fragman <span class="free">ücretsiz</span>', movie.trailer_url);
+            mainPlayer = playerBlock(
+                escapeHtml(t("trailer")) + ' <span class="free">' + escapeHtml(t("free")) + '</span>',
+                movie.trailer_url
+            );
         } else if (result.canWatchFull) {
             mainPlayer = movie.video_url
-                ? playerBlock('Tam film <span class="free">aboneliğin aktif</span>', movie.video_url)
-                : '<p class="muted">Tam film henüz eklenmedi.</p>';
+                ? playerBlock(
+                      escapeHtml(t("full_movie")) + ' <span class="free">' + escapeHtml(t("sub_active")) + '</span>',
+                      movie.video_url
+                  )
+                : '<p class="muted">' + escapeHtml(t("full_missing")) + '</p>';
         }
 
         let action = "";
@@ -370,26 +963,26 @@ async function openMovie(id, trailerOnly) {
         if (result.canWatchFull) {
             const safeId = escapeHtml(movie.id);
             action = showTrailer
-                ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', false)">Tam filmi izle</button>'
+                ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', false)">' + escapeHtml(t("watch_full")) + '</button>'
                 : (hasTrailer
-                    ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', true)">Fragmanı izle</button>'
+                    ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', true)">' + escapeHtml(t("watch_trailer")) + '</button>'
                     : '');
         } else {
             action = '<div class="locked">' +
-                         '<p class="warn">Tam filmi izlemek için aylık ' + escapeHtml(String(sub.price)) + ' Pi abonelik gerekiyor.</p>' +
+                         '<p class="warn">' + escapeHtml(t("lock_note", { price: sub.price })) + '</p>' +
                          (loggedIn
-                             ? '<button class="btn gold" onclick="startSubscription()">Abone Ol · ' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' gün</button>'
-                             : '<button class="btn gold" onclick="loginWithPi()">Giriş Yap ve Abone Ol</button>') +
+                             ? '<button class="btn gold" onclick="startSubscription()">' + escapeHtml(t("subscribe")) + ' · ' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' ' + escapeHtml(t("days")) + '</button>'
+                             : '<button class="btn gold" onclick="loginWithPi()">' + escapeHtml(t("login_and_subscribe")) + '</button>') +
                          (sub.paymentsEnabled
                              ? ''
-                             : '<p class="muted small">Ödeme altyapısı yapılandırılıyor.</p>') +
+                             : '<p class="muted small">' + escapeHtml(t("payments_unconfigured")) + '</p>') +
                      '</div>';
         }
 
         const credit = movie.attribution
             ? '<p class="license">' + escapeHtml(movie.attribution) +
               (movie.license ? ' · ' + escapeHtml(movie.license) : '') +
-              ' · Blender Studio açık filmi</p>'
+              '</p>'
             : '';
 
         body.innerHTML =
@@ -419,7 +1012,7 @@ async function openMovie(id, trailerOnly) {
         }
 
     } catch (error) {
-        body.innerHTML = '<p class="muted">Hata: ' + escapeHtml(error.message) + '</p>';
+        body.innerHTML = '<p class="muted">' + escapeHtml(t("movie_load_error")) + ' ' + escapeHtml(error.message) + '</p>';
     }
 }
 
@@ -433,7 +1026,7 @@ function formatDate(value) {
     if (!value) return "-";
 
     try {
-        return new Date(value).toLocaleDateString("tr-TR", {
+        return new Date(value).toLocaleDateString(currentLocale(), {
             day: "2-digit",
             month: "long",
             year: "numeric"
@@ -451,10 +1044,11 @@ function formatPiAmount(value) {
     return String(Number(number.toFixed(7)));
 }
 
-function paymentStatusLabel(status) {    const labels = {
-        completed: "Tamamlandı",
-        approved: "Onaylandı",
-        pending: "Bekliyor"
+function paymentStatusLabel(status) {
+    const labels = {
+        completed: t("status_completed"),
+        approved: t("status_approved"),
+        pending: t("status_pending")
     };
 
     return labels[status] || status || "-";
@@ -469,11 +1063,11 @@ async function loadProfile() {
 
     if (!token) {
         body.innerHTML =
-            '<p class="muted">Profilini görmek için Pi Network ile giriş yap.</p>';
+            '<p class="muted">' + escapeHtml(t("profile_login_prompt")) + '</p>';
         return;
     }
 
-    body.innerHTML = '<p class="muted">Profil yükleniyor...</p>';
+    body.innerHTML = '<p class="muted">' + escapeHtml(t("profile_loading")) + '</p>';
 
     try {
         const response = await fetch(API_BASE + "/api/profile", {
@@ -482,30 +1076,30 @@ async function loadProfile() {
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-            throw new Error(data.error || "Profil yüklenemedi.");
+            throw new Error(data.error || t("profile_loading"));
         }
 
         const sub = data.subscription;
 
         const subscriptionValue = sub.active
-            ? '<p class="value ok">Aktif</p>'
-            : '<p class="value warn">Pasif</p>';
+            ? '<p class="value ok">' + escapeHtml(t("active")) + '</p>'
+            : '<p class="value warn">' + escapeHtml(t("passive")) + '</p>';
 
         const remainingValue = sub.active
-            ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' gün</p>'
+            ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
             : '<p class="value">-</p>';
 
         const actionButton = sub.active
-            ? '<button class="btn" onclick="startSubscription()">Aboneliği Uzat · ' +
-              escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' gün</button>'
-            : '<button class="btn gold" onclick="startSubscription()">Abone Ol · ' +
-              escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' gün</button>';
+            ? '<button class="btn" onclick="startSubscription()">' + escapeHtml(t("extend_sub")) + ' · ' +
+              escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + '</button>'
+            : '<button class="btn gold" onclick="startSubscription()">' + escapeHtml(t("subscribe")) + ' · ' +
+              escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + '</button>';
 
         const paymentsHtml = data.payments.length
             ? '<div class="payments">' +
-                  '<h3>Ödeme Geçmişi</h3>' +
+                  '<h3>' + escapeHtml(t("payment_history")) + '</h3>' +
                   '<table>' +
-                      '<thead><tr><th>Tarih</th><th>Tutar</th><th>Durum</th><th>İşlem</th></tr></thead>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_date")) + '</th><th>' + escapeHtml(t("col_amount")) + '</th><th>' + escapeHtml(t("col_status")) + '</th><th>' + escapeHtml(t("col_txid")) + '</th></tr></thead>' +
                       '<tbody>' +
                           data.payments.map(function (payment) {
                               return (
@@ -520,24 +1114,24 @@ async function loadProfile() {
                       '</tbody>' +
                   '</table>' +
               '</div>'
-            : '<p class="muted" style="margin-top:20px;">Henüz ödeme kaydın yok.</p>';
+            : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_payments")) + '</p>';
 
         body.innerHTML =
             '<div class="profile-grid">' +
                 '<div class="stat">' +
-                    '<p class="label">Kullanıcı</p>' +
+                    '<p class="label">' + escapeHtml(t("user")) + '</p>' +
                     '<p class="value">' + escapeHtml(data.user.username) + '</p>' +
                 '</div>' +
                 '<div class="stat">' +
-                    '<p class="label">Abonelik</p>' +
+                    '<p class="label">' + escapeHtml(t("subscription")) + '</p>' +
                     subscriptionValue +
                 '</div>' +
                 '<div class="stat">' +
-                    '<p class="label">Kalan Süre</p>' +
+                    '<p class="label">' + escapeHtml(t("remaining")) + '</p>' +
                     remainingValue +
                 '</div>' +
                 '<div class="stat">' +
-                    '<p class="label">Bitiş Tarihi</p>' +
+                    '<p class="label">' + escapeHtml(t("end_date")) + '</p>' +
                     '<p class="value">' + (sub.active ? escapeHtml(formatDate(sub.endsAt)) : "-") + '</p>' +
                 '</div>' +
             '</div>' +
@@ -546,7 +1140,7 @@ async function loadProfile() {
 
     } catch (error) {
         body.innerHTML =
-            '<p class="muted">Profil yüklenemedi: ' + escapeHtml(error.message) + '</p>';
+            '<p class="muted">' + escapeHtml(t("profile_loading")) + ' ' + escapeHtml(error.message) + '</p>';
     }
 }
 
@@ -555,7 +1149,7 @@ async function loadProfile() {
 function formatPiValue(value, digits) {
     const number = Number(value) || 0;
 
-    return number.toLocaleString("tr-TR", {
+    return number.toLocaleString(currentLocale(), {
         minimumFractionDigits: 0,
         maximumFractionDigits: digits === undefined ? 2 : digits
     });
@@ -578,7 +1172,7 @@ async function loadRevenue() {
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-            throw new Error(data.error || "Gelir özeti alınamadı.");
+            throw new Error(data.error || t("revenue_loading"));
         }
 
         const rows = data.movies.map(function (movie) {
@@ -597,36 +1191,35 @@ async function loadRevenue() {
         const reservePct = Math.round(data.split.reserve * 100);
 
         body.innerHTML =
-            '<p class="muted">Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır. İzlenmeler son ' +
-                escapeHtml(String(data.periodDays)) + ' günü kapsar.</p>' +
+            '<p class="muted">' + escapeHtml(t("revenue_lead", { days: data.periodDays })) + '</p>' +
             '<div class="profile-grid">' +
-                revenueStat("Aktif Abone", String(data.subscribers)) +
-                revenueStat("Aylık Havuz", formatPiValue(data.monthlyPool) + " Pi") +
-                revenueStat("Üretici Havuzu (%" + creatorsPct + ")", formatPiValue(data.amounts.creators) + " Pi") +
+                revenueStat(t("active_subs"), String(data.subscribers)) +
+                revenueStat(t("monthly_pool"), formatPiValue(data.monthlyPool) + " Pi") +
+                revenueStat(t("creators_pool") + " (" + creatorsPct + "%)", formatPiValue(data.amounts.creators) + " Pi") +
                 revenueStat(
-                    "Platform (%" + platformPct + ") + Rezerv (%" + reservePct + ")",
+                    t("platform_reserve") + " (" + platformPct + "% + " + reservePct + "%)",
                     formatPiValue(data.amounts.platform + data.amounts.reserve) + " Pi"
                 ) +
             '</div>' +
             '<div class="payments">' +
-                '<h3>Film Bazında Tahmini Üretici Kazancı</h3>' +
+                '<h3>' + escapeHtml(t("per_movie_title")) + '</h3>' +
                 (data.movies.length
                     ? '<table>' +
-                          '<thead><tr><th>Film</th><th>İzlenme</th><th>Pay</th><th>Tahmini Kazanç</th></tr></thead>' +
+                          '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_views")) + '</th><th>' + escapeHtml(t("col_share")) + '</th><th>' + escapeHtml(t("col_est")) + '</th></tr></thead>' +
                           '<tbody>' + rows + '</tbody>' +
                       '</table>'
-                    : '<p class="muted">Henüz izlenme verisi yok. Aboneler film izledikçe burada birikir.</p>') +
+                    : '<p class="muted">' + escapeHtml(t("revenue_empty")) + '</p>') +
             '</div>' +
-            '<p class="license">Dağılım: %' + creatorsPct + ' üretici havuzu · %' + platformPct +
-                ' platform · %' + reservePct + ' rezerv. Tutarlar tahminidir; kesin ödeme dönem sonunda hesaplanır.</p>';
+            '<p class="license">' + escapeHtml(t("revenue_note")) + '</p>';
 
     } catch (error) {
         body.innerHTML =
-            '<p class="muted">Gelir özeti yüklenemedi: ' + escapeHtml(error.message) + '</p>';
+            '<p class="muted">' + escapeHtml(t("revenue_loading")) + ' ' + escapeHtml(error.message) + '</p>';
     }
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    initLanguage();
     checkExistingSession();
     loadMovies();
     loadProfile();
@@ -658,19 +1251,125 @@ document.addEventListener("DOMContentLoaded", function () {
             font-family: Arial, sans-serif;
         }
         header {
-            padding: 22px 7%;
+            padding: 12px 5%;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 16px;
             background: #171225;
             border-bottom: 1px solid #332747;
+            position: sticky;
+            top: 0;
+            z-index: 40;
         }
-        .logo { font-size: 28px; font-weight: bold; color: #d9a441; }
-        nav a {
-            color: white;
+        .brand {
+            display: flex;
+            align-items: center;
             text-decoration: none;
-            margin-left: 22px;
+            flex: 0 0 auto;
         }
+        .brand-logo {
+            height: 54px;
+            width: 54px;
+            object-fit: contain;
+            display: block;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+        .lang-wrap { position: relative; }
+        .lang-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: #241b33;
+            color: #fff;
+            border: 1px solid #4a3a63;
+            border-radius: 999px;
+            padding: 9px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .lang-btn:hover { border-color: #d9a441; }
+        .lang-globe { font-size: 16px; opacity: 0.85; }
+        .lang-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 10px);
+            width: 252px;
+            max-height: 368px;
+            overflow-y: auto;
+            background: #1c1629;
+            border: 1px solid #3a2d4e;
+            border-radius: 14px;
+            padding: 8px;
+            display: none;
+            z-index: 60;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+        }
+        .lang-menu.open { display: block; }
+        .lang-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: transparent;
+            color: #fff;
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 15px;
+            font-weight: normal;
+            text-align: left;
+            cursor: pointer;
+        }
+        .lang-item:hover { background: #2a2140; }
+        .lang-item.selected {
+            background: rgba(126, 224, 160, 0.1);
+            color: #7ee0a0;
+        }
+        .lang-item .lang-native { flex: 1; text-align: left; }
+        .lang-item .lang-short {
+            color: #9c91aa;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .lang-item.selected .lang-short { color: #7ee0a0; }
+        .login-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f2b53c;
+            color: #1a1206;
+            border: 0;
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .login-btn:hover { background: #ffc857; }
+        .pi-symbol { font-size: 18px; font-weight: 900; line-height: 1; }
+        .subnav {
+            display: flex;
+            gap: 22px;
+            padding: 10px 7%;
+            background: #14101f;
+            border-bottom: 1px solid #241b33;
+            overflow-x: auto;
+        }
+        .subnav a {
+            color: #c9bfd8;
+            text-decoration: none;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .subnav a:hover { color: #f0c060; }
         .hero {
             padding: 90px 8%;
             text-align: center;
@@ -888,65 +1587,82 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         @media(max-width:600px) {
             .hero h1 { font-size: 34px; }
-            nav a { margin-left: 8px; font-size: 13px; }
+            header { padding: 10px 4%; gap: 8px; }
+            .brand-logo { height: 44px; width: 44px; }
+            .lang-btn { padding: 7px 11px; font-size: 12px; }
+            .login-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
+            .subnav { gap: 14px; padding: 8px 5%; }
         }
+        html[dir="rtl"] .lang-menu { right: auto; left: 0; }
+        html[dir="rtl"] .lang-item .lang-native { text-align: right; }
+        html[dir="rtl"] .hero h1 { direction: ltr; }
+        .movie > p, .modal-card p, .license { unicode-bidi: plaintext; }
     </style>
 </head>
 <body>
     <header>
-        <div class="logo">
-    <img src="assets/FeeFlix_Logo_1024_under_1MB.jpeg"
-         alt="FeeFlix Logo"
-         style="height:65px; width:65px; object-fit:contain; vertical-align:middle;">
-    FeeFlix
-</div>
-        <nav>
-            <a href="#">Ana Sayfa</a>
-            <a href="#movies">Filmler</a>
-            <a href="#creator">Üretici</a>
-            <a href="#gelir">Gelir</a>
-            <a href="#profil">Profil</a>
-        </nav>
-		
-		<button id="pi-login-btn" onclick="loginWithPi()">
-    Pi Network ile Giriş
-</button>
+        <a class="brand" href="#" aria-label="FeeFlix">
+            <img src="assets/FeeFlix_Logo_1024_under_1MB.jpeg" alt="FeeFlix Logo" class="brand-logo">
+        </a>
 
+        <div class="header-actions">
+            <div class="lang-wrap">
+                <button class="lang-btn" id="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLangMenu(event)">
+                    <span class="lang-globe">🌐</span>
+                    <span id="lang-flag">🇹🇷</span>
+                    <span id="lang-code">TR</span>
+                </button>
+                <div class="lang-menu" id="lang-menu"></div>
+            </div>
+
+            <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
+                <span class="pi-symbol">π</span>
+                <span id="login-label">Pi ile Giriş Yap</span>
+            </button>
+        </div>
     </header>
+
+    <nav class="subnav">
+        <a href="#" data-i18n="nav_home">Ana Sayfa</a>
+        <a href="#movies" data-i18n="nav_movies">Filmler</a>
+        <a href="#creator" data-i18n="nav_creator">Üretici</a>
+        <a href="#gelir" data-i18n="nav_revenue">Gelir</a>
+        <a href="#profil" data-i18n="nav_profile">Profil</a>
+    </nav>
 
     <section class="hero">
         <h1>Watch. Create. Earn.</h1>
-        <p>Filmleri izle, kendi filmini yükle, Pi kazan.</p>
-        <button onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})">
+        <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
+        <button onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})" data-i18n="hero_cta">
             Filmleri Keşfet
         </button>
     </section>
 
     <main>
-        <h2>Öne Çıkan Filmler</h2>
+        <h2 data-i18n="movies_title">Öne Çıkan Filmler</h2>
         <div class="movies" id="movies">
             <p class="muted">Filmler yükleniyor...</p>
         </div>
 
         <section id="creator">
-            <h2>Sen de Film Üret!</h2>
-            <p>Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
-            <button onclick="alert('Film yükleme modülü sonraki aşamada hazırlanacak.')">
+            <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
+            <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
+            <button data-i18n="creator_btn" onclick="alert(t('creator_soon'))">
                 Film Yükle
             </button>
         </section>
 
         <section id="profil" class="panel">
-            <h2>Profil</h2>
+            <h2 data-i18n="profile_title">Profil</h2>
             <div id="profile-body">
-                <p class="muted">Profilini görmek için Pi Network ile giriş yap.</p>
+                <p class="muted" data-i18n="profile_login_prompt">Profilini görmek için Pi Network ile giriş yap.</p>
             </div>
         </section>
 
         <section id="gelir" class="panel">
-            <h2>Gelir Modeli</h2>
+            <h2 data-i18n="revenue_title">Gelir Modeli</h2>
             <div id="revenue-body">
-                <p class="muted">Gelir özeti yükleniyor...</p>
+                <p class="muted" data-i18n="revenue_loading">Gelir özeti yükleniyor...</p>
             </div>
         </section>
     </main>

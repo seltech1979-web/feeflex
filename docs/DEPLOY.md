@@ -94,6 +94,13 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 - Fragmanı olmayan filmlerde buton görünmez; karta tıklanınca izleme ekranı açılır.
 - Detay ekranında tek seferde tek video gösterilir; abone "Fragmanı izle" / "Tam filmi izle" ile geçiş yapar.
 
+## Dil desteği
+- Üst bardaki 🌐 düğmesiyle 10 dil: Türkçe, İngilizce, İspanyolca, Arapça, Çince, Korece, Fransızca, Almanca, Rusça, İsveççe.
+- Seçim `localStorage` içinde `feeflixLang` olarak saklanır; sayfa yenilenince korunur.
+- Arapça seçildiğinde arayüz otomatik olarak sağdan sola (RTL) döner.
+- Menü, film kartları, fragman/tam film etiketleri, profil, ödeme geçmişi, gelir tablosu ve uyarı mesajları seçilen dile çevrilir.
+- Film adları, açıklamaları ve türleri veritabanından geldiği için çevrilmez.
+
 ## Ödeme doğrulama kaydı
 - İlk test ödemesi: `8HjEvU1cf1sbM9uT8GMZeqBnnlu5`, 1 Pi, durum `completed`.
 - Abonelik: 2026-12-05 → 2027-01-04 (30 gün).
