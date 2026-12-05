@@ -98,6 +98,12 @@ app.get("/api/config", async (req, res) => {
     });
 });
 
+function piErrorDetail(data) {
+    if (!data) return "";
+    const text = typeof data === "string" ? data : JSON.stringify(data);
+    return text.slice(0, 200);
+}
+
 // Pi ödeme API'sine sunucu tarafı istek (Server API Key ile)
 async function piFetch(apiKey, pathname, options = {}) {
     const response = await fetch(PI_API_BASE + pathname, {
@@ -239,7 +245,7 @@ app.post("/api/payments/approve", async (req, res) => {
             console.error("Pi ödeme sorgusu hatası:", lookup.status, lookup.data);
             return res.status(502).json({
                 success: false,
-                error: "Pi ödeme bilgisi alınamadı."
+                error: "Pi ödeme bilgisi alınamadı. " + piErrorDetail(lookup.data)
             });
         }
 
@@ -265,7 +271,7 @@ app.post("/api/payments/approve", async (req, res) => {
             console.error("Pi ödeme onay hatası:", approve.status, approve.data);
             return res.status(502).json({
                 success: false,
-                error: "Ödeme onaylanamadı."
+                error: "Ödeme onaylanamadı. " + piErrorDetail(approve.data)
             });
         }
 
@@ -333,7 +339,7 @@ app.post("/api/payments/complete", async (req, res) => {
             console.error("Pi ödeme sorgusu hatası:", lookup.status, lookup.data);
             return res.status(502).json({
                 success: false,
-                error: "Pi ödeme bilgisi alınamadı."
+                error: "Pi ödeme bilgisi alınamadı. " + piErrorDetail(lookup.data)
             });
         }
 
@@ -376,7 +382,7 @@ app.post("/api/payments/complete", async (req, res) => {
                 );
                 return res.status(502).json({
                     success: false,
-                    error: "Ödeme tamamlanamadı."
+                    error: "Ödeme tamamlanamadı. " + piErrorDetail(complete.data)
                 });
             }
         }
