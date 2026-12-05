@@ -139,6 +139,21 @@ async function recordPayment(paymentId, piUid, amount, status, txid) {
     memory.payments.set(paymentId, { piUid, amount, status, txid: txid || null });
 }
 
+async function listUserPayments(piUid, limit = 10) {
+    if (!piUid || !hasDb) return [];
+
+    const { rows } = await pool.query(
+        `select payment_id, amount, status, txid, created_at, completed_at
+         from payments
+         where pi_uid = $1
+         order by created_at desc
+         limit $2`,
+        [piUid, limit]
+    );
+
+    return rows;
+}
+
 async function getSetting(key) {
     if (!hasDb) return null;
 
@@ -201,6 +216,7 @@ module.exports = {
     getPaymentRecord,
     getSetting,
     setSetting,
+    listUserPayments,
     upsertUser,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE

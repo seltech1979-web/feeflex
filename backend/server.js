@@ -15,6 +15,7 @@ const {
     recordPayment,
     getPaymentRecord,
     getSetting,
+    listUserPayments,
     upsertUser,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
@@ -199,6 +200,48 @@ app.get("/api/subscription", async (req, res) => {
         return res.status(500).json({
             success: false,
             error: "Abonelik durumu alınamadı."
+        });
+    }
+});
+
+// Profil: kullanıcı, abonelik ve ödeme geçmişi
+app.get("/api/profile", async (req, res) => {
+    try {
+        const user = getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const subscription = await getSubscription(user.uid);
+        const payments = await listUserPayments(user.uid, 10);
+
+        const remainingDays = subscription.endsAt
+            ? Math.max(
+                  0,
+                  Math.ceil(
+                      (new Date(subscription.endsAt).getTime() - Date.now()) /
+                          (24 * 60 * 60 * 1000)
+                  )
+              )
+            : 0;
+
+        return res.json({
+            success: true,
+            user: { uid: user.uid, username: user.username },
+            subscription: { ...subscription, remainingDays },
+            payments,
+            price: SUBSCRIPTION_PRICE,
+            days: SUBSCRIPTION_DAYS
+        });
+    } catch (error) {
+        console.error("Profil hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Profil yüklenemedi."
         });
     }
 });
