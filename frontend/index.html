@@ -502,6 +502,10 @@ let currentLang = "en";
 
 let currentUsername = null;
 
+// Açık olan film penceresi (giriş sonrası yeniden çizmek için)
+let currentMovieId = null;
+let currentTrailerOnly = false;
+
 function t(key, vars) {
     const dict = I18N[currentLang] || I18N.en;
     let value = dict[key] !== undefined ? dict[key] : I18N.en[key];
@@ -689,6 +693,11 @@ async function loginWithPi() {
         showLoggedIn(result.user.username, result.user.language);
 
         alert(t("alert_welcome", { name: result.user.username }));
+
+        // Açık film penceresi varsa girişten sonra yenile: "Tam film izle" aktif olsun
+        if (currentMovieId) {
+            openMovie(currentMovieId, currentTrailerOnly);
+        }
 
         console.log("Doğrulanmış kullanıcı:", result.user);
 
@@ -893,6 +902,12 @@ async function openMovie(id, trailerOnly) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
+    currentMovieId = id;
+    currentTrailerOnly = trailerOnly === true;
+
+    // Önceki oynatıcı varsa sesi arkada kalmasın
+    stopMovieVideos();
+
     body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
     modal.classList.add("open");
 
@@ -1007,24 +1022,34 @@ async function openMovie(id, trailerOnly) {
     }
 }
 
+function stopMovieVideos() {
+    const body = document.getElementById("movie-modal-body");
+
+    if (!body) return;
+
+    body.querySelectorAll("video").forEach(function (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.querySelectorAll("source").forEach(function (source) {
+            source.removeAttribute("src");
+        });
+        video.load();
+    });
+}
+
 function closeMovie() {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
     // Oynatıcıyı tamamen durdur: modal kapanınca ses arkada devam etmesin
-    if (body) {
-        body.querySelectorAll("video").forEach(function (video) {
-            video.pause();
-            video.removeAttribute("src");
-            video.querySelectorAll("source").forEach(function (source) {
-                source.removeAttribute("src");
-            });
-            video.load();
-        });
-        body.innerHTML = "";
-    }
+    stopMovieVideos();
+
+    if (body) body.innerHTML = "";
 
     modal.classList.remove("open");
+
+    currentMovieId = null;
+    currentTrailerOnly = false;
 }
 
 // ---- Profil ----
