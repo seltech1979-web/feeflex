@@ -323,6 +323,9 @@ app.get("/api/revenue", async (req, res) => {
                 0
             );
 
+            // İzlenmesi olmayan gelecek ay havuzları geçmiş aylar listesinde gösterilmez
+            if (entry.month > currentMonth && monthTotalViews === 0) continue;
+
             let monthMyPi = 0;
             let monthMyCreatorPi = 0;
             let monthMyViews = 0;
