@@ -38,6 +38,8 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 - `GET /api/movies/:id` – film detayı + abonelik kapısı
 - `GET /api/subscription` – oturum sahibinin abonelik durumu (auth)
 - `GET /api/profile` – kullanıcı, abonelik ve ödeme geçmişi (auth)
+- `POST /api/movies/:id/view` – tam film izlenmesini kaydet (auth + abonelik)
+- `GET /api/revenue` – gelir havuzu ve film bazında tahmini dağılım
 - `POST /api/payments/approve` – Pi ödemesini onayla (auth)
 - `POST /api/payments/complete` – ödemeyi tamamla + aboneliği başlat (auth)
 - `POST /api/auth/verify` – Pi access token doğrulama + JWT
@@ -74,14 +76,23 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 
 ## Sıradaki adımlar
 1. **Üretici paneli:** film yükleme (0,25 Pi), başlık/açıklama/poster, moderasyon.
-2. **İzlenme ve gelir dağılımı:** doğrulanmış izlenme puanları, %60 üretici havuzu, aylık ödeme.
+2. **Ödeme dönemi:** ay sonu kesin üretici ödemeleri ve Pi transferi.
 3. **Mainnet geçişi:** portalda Mainnet uygulaması + Render'da `PI_SANDBOX=false`.
 4. **Özel alan adı (opsiyonel):** `feeflix.com` gibi bir adresi Render'a bağlamak.
 
-## Profil sayfası
-- `#profil` bölümü: kullanıcı adı, abonelik durumu, kalan gün, bitiş tarihi ve ödeme geçmişi.
-- Abonelik aktifken film detayında yalnızca **tam film** gösterilir; fragman gizlenir.
-- Aktif abonelikte "Aboneliği Uzat" butonu 30 gün daha ekler.
+## İzlenme ve gelir
+- Tam film oynatılmaya başlandığında `POST /api/movies/:id/view` çağrılır.
+- Aynı kullanıcı aynı filmi **24 saatte bir** sayılır (spam koruması).
+- İzlenme kaydı yalnızca aktif abonelere açıktır.
+- Gelir havuzu: aktif abone × 1 Pi; dağılım **%60 üretici / %25 platform / %15 rezerv**.
+- `GET /api/revenue` son 30 günün izlenmelerine göre film başına tahmini üretici kazancı verir.
+- Profil sayfası: kullanıcı adı, abonelik durumu, kalan gün, bitiş tarihi ve ödeme geçmişi.
+
+## Fragman davranışı
+- Her film kartında **▶ Fragman** butonu vardır (fragmanı olan filmlerde).
+- Fragman, abonelikten bağımsız olarak her zaman izlenebilir.
+- Fragmanı olmayan filmlerde buton görünmez; karta tıklanınca izleme ekranı açılır.
+- Detay ekranında tek seferde tek video gösterilir; abone "Fragmanı izle" / "Tam filmi izle" ile geçiş yapar.
 
 ## Ödeme doğrulama kaydı
 - İlk test ödemesi: `8HjEvU1cf1sbM9uT8GMZeqBnnlu5`, 1 Pi, durum `completed`.
