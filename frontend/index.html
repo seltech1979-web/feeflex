@@ -1008,7 +1008,23 @@ async function openMovie(id, trailerOnly) {
 }
 
 function closeMovie() {
-    document.getElementById("movie-modal").classList.remove("open");
+    const modal = document.getElementById("movie-modal");
+    const body = document.getElementById("movie-modal-body");
+
+    // Oynatıcıyı tamamen durdur: modal kapanınca ses arkada devam etmesin
+    if (body) {
+        body.querySelectorAll("video").forEach(function (video) {
+            video.pause();
+            video.removeAttribute("src");
+            video.querySelectorAll("source").forEach(function (source) {
+                source.removeAttribute("src");
+            });
+            video.load();
+        });
+        body.innerHTML = "";
+    }
+
+    modal.classList.remove("open");
 }
 
 // ---- Profil ----
