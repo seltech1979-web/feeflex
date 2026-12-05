@@ -1660,6 +1660,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .brand {
             display: flex;
             align-items: center;
+            gap: 10px;
             text-decoration: none;
             flex: 0 0 auto;
         }
@@ -1668,6 +1669,30 @@ document.addEventListener("DOMContentLoaded", function () {
             width: 54px;
             object-fit: contain;
             display: block;
+        }
+        .brand-text {
+            font-family: "Arial Black", Arial, sans-serif;
+            font-size: 27px;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: -0.5px;
+            line-height: 1;
+            white-space: nowrap;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+        }
+        .brand-fee {
+            background: linear-gradient(180deg, #ffffff 0%, #ececf4 32%, #a9a9bd 55%, #f4f4fa 78%, #8f8fa5 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-flix {
+            background: linear-gradient(180deg, #ffe98a 0%, #ffc61a 35%, #f09a00 60%, #ffd23e 82%, #b97a00 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            -webkit-text-fill-color: transparent;
         }
         .header-actions {
             display: flex;
@@ -2082,6 +2107,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .hero h1 { font-size: 34px; }
             header { padding: 10px 4%; gap: 8px; }
             .brand-logo { height: 44px; width: 44px; }
+            .brand-text { font-size: 20px; }
             .login-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
             .subnav { gap: 14px; padding: 8px 5%; }
         }
@@ -2189,6 +2215,7 @@ document.addEventListener("DOMContentLoaded", function () {
     <header>
         <a class="brand" href="#" aria-label="FeeFlix">
             <img src="assets/FeeFlix_Logo_1024_under_1MB.jpeg" alt="FeeFlix Logo" class="brand-logo">
+            <span class="brand-text" aria-hidden="true"><span class="brand-fee">Fee</span><span class="brand-flix">Flix</span></span>
         </a>
 
         <div class="header-actions">
