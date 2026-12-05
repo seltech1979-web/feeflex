@@ -31,11 +31,7 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
-                          and v.created_at >= date_trunc('month', now())) as this_month_view_count,
-                       (select count(*)::int from views v
-                        where v.movie_id = movies.id
-                          and v.created_at >= date_trunc('month', now()) - interval '1 month'
-                          and v.created_at < date_trunc('month', now())) as last_month_view_count`;
+                          and v.created_at >= date_trunc('month', now())) as this_month_view_count`;
 
 async function listMovies() {
     if (hasDb) {
