@@ -86,7 +86,10 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 - Aynı kullanıcı aynı filmi **24 saatte bir** sayılır (spam koruması).
 - İzlenme kaydı yalnızca aktif abonelere açıktır.
 - Gelir havuzu: aktif abone × 1 Pi; dağılım **%60 üretici / %25 platform / %15 rezerv**.
-- `GET /api/revenue` son 30 günün izlenmelerine göre film başına tahmini üretici kazancı verir.
+- Tüm hesaplamalar **aylık** ve **takvim ayına göre** yapılır; ay sınırı **UTC** (1. gün 00:00 UTC). Yeni ayda sayaçlar sıfırdan başlar; ham `views` kayıtları silinmez.
+- Bir kişi aynı filmden **ay içinde bir kez** kazanç sağlar; film havuzu izleyicilere eşit dağıtılır.
+- `GET /api/revenue` içinde bulunulan ayın izlenmelerine göre film başına tahmini üretici kazancı ve kişinin kendi payını verir.
+- Geçmiş aylar `monthly_pools` tablosunda tutulur; ay kapanınca havuz otomatik kaydedilir (o ay aboneliği aktif tekil kişi × 1 Pi) ve mevcut kayıtların üzerine yazılmaz.
 - Profil sayfası: kullanıcı adı, abonelik durumu, kalan gün, bitiş tarihi ve ödeme geçmişi.
 
 ## Fragman davranışı
