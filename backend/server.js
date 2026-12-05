@@ -18,6 +18,7 @@ const {
     listUserPayments,
     recordView,
     getRevenueSnapshot,
+    countUserMovieViews,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -228,8 +229,12 @@ app.post("/api/movies/:id/view", async (req, res) => {
 // Gelir modeli ve tahmini dağılım (şeffaf özet)
 app.get("/api/revenue", async (req, res) => {
     try {
+        const user = getAuthUser(req);
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
         const movies = await listMovies();
+        const myViewRows = user
+            ? await countUserMovieViews(user.uid, REVENUE_PERIOD_DAYS)
+            : [];
 
         const totalViews = snapshot.views.reduce(
             (sum, row) => sum + Number(row.views),
@@ -244,18 +249,34 @@ app.get("/api/revenue", async (req, res) => {
         const viewsByMovie = new Map(
             snapshot.views.map((row) => [row.movie_id, Number(row.views)])
         );
+        const myViewsByMovie = new Map(
+            myViewRows.map((row) => [row.movie_id, Number(row.views)])
+        );
+
+        let myTotalPi = 0;
 
         const rows = movies
             .map((movie) => {
                 const views = viewsByMovie.get(movie.id) || 0;
                 const share = totalViews > 0 ? views / totalViews : 0;
+                const estimatedCreatorPi = creatorsPool * share;
+
+                // Aynı kişi aynı filmden yalnızca bir kez kazanç sağlar
+                const myViews = Math.min(1, myViewsByMovie.get(movie.id) || 0);
+                const myShare = views > 0 ? myViews / views : 0;
+                const myEstimatedPi = estimatedCreatorPi * myShare;
+
+                myTotalPi += myEstimatedPi;
 
                 return {
                     id: movie.id,
                     title: movie.title,
                     views,
                     share,
-                    estimatedCreatorPi: creatorsPool * share
+                    estimatedCreatorPi,
+                    myViews,
+                    myShare,
+                    myEstimatedPi
                 };
             })
             .sort((a, b) => b.views - a.views);
@@ -274,6 +295,10 @@ app.get("/api/revenue", async (req, res) => {
                 reserve: reservePool
             },
             totalViews,
+            myEarnings: {
+                loggedIn: Boolean(user),
+                totalPi: myTotalPi
+            },
             movies: rows
         });
     } catch (error) {

@@ -207,6 +207,22 @@ async function getRevenueSnapshot(periodDays = 30) {
     };
 }
 
+// Bir kullanıcının dönem içindeki film bazlı izlenmeleri
+async function countUserMovieViews(piUid, periodDays = 30) {
+    if (!hasDb || !piUid) return [];
+
+    const { rows } = await pool.query(
+        `select movie_id, count(*)::int as views
+         from views
+         where pi_uid = $1
+           and created_at > now() - make_interval(days => $2)
+         group by movie_id`,
+        [piUid, periodDays]
+    );
+
+    return rows;
+}
+
 async function getSetting(key) {
     if (!hasDb) return null;
 
@@ -300,6 +316,7 @@ module.exports = {
     listUserPayments,
     recordView,
     getRevenueSnapshot,
+    countUserMovieViews,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
