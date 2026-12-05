@@ -1301,7 +1301,7 @@ async function loadProfile() {
                           films.map(function (film) {
                               return (
                                   '<tr>' +
-                                      '<td>' + escapeHtml(film.title) + '</td>' +
+                                      '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
                                       '<td>' + escapeHtml(compactNumber(film.monthViews)) + '</td>' +
                                       '<td>' + escapeHtml(compactNumber(film.totalViews)) + '</td>' +
                                       '<td>' + escapeHtml(formatPiExact(film.estimatedPi)) + ' Pi</td>' +
@@ -1994,7 +1994,18 @@ document.addEventListener("DOMContentLoaded", function () {
             font-weight: bold;
         }
         .history-picker { margin-top: 10px; }
-        .history-picker select {
+        .film-link {
+            background: transparent;
+            border: 0;
+            padding: 0;
+            color: #ffd766;
+            font-size: inherit;
+            font-family: inherit;
+            cursor: pointer;
+            text-align: left;
+            text-decoration: underline;
+        }
+        .film-link:hover { color: #fff; }        .history-picker select {
             width: 100%;
             max-width: 320px;
             padding: 10px 12px;
@@ -2150,6 +2161,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         html[dir="rtl"] .lang-item .lang-native { text-align: right; }
         html[dir="rtl"] .rank-title { text-align: right; }
+        html[dir="rtl"] .film-link { text-align: right; }
         html[dir="rtl"] .hero h1 { direction: ltr; }
         .movie > p, .modal-card p, .license { unicode-bidi: plaintext; }
     </style>
