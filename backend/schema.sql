@@ -6,6 +6,9 @@ create table if not exists users (
     created_at timestamptz not null default now()
 );
 
+-- Kullanıcının seçtiği arayüz dili (profil sayfasından kaydedilir)
+alter table users add column if not exists language text;
+
 create table if not exists movies (
     id text primary key,
     title text not null,

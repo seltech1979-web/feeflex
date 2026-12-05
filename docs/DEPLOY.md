@@ -95,15 +95,16 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 - Detay ekranında tek seferde tek video gösterilir; abone "Fragmanı izle" / "Tam filmi izle" ile geçiş yapar.
 
 ## Dil desteği
-- Üst bardaki 🌐 düğmesiyle 10 dil: Türkçe, İngilizce, İspanyolca, Arapça, Çince, Korece, Fransızca, Almanca, Rusça, İsveççe.
-- Seçim `localStorage` içinde `feeflixLang` olarak saklanır; sayfa yenilenince korunur.
+- Dil seçimi profil sayfasındadır; 10 dil: Türkçe, İngilizce, İspanyolca, Arapça, Çince, Korece, Fransızca, Almanca, Rusça, İsveççe.
+- Giriş yapılmamışken referans dil İngilizce'dir; çıkış yapınca arayüz İngilizce'ye döner.
+- Giriş yapılmışsa seçilen dil `users.language` alanına kaydedilir ve kullanıcı bir sonraki girişinde otomatik uygulanır.
 - Arapça seçildiğinde arayüz otomatik olarak sağdan sola (RTL) döner.
 - Menü, film kartları, fragman/tam film etiketleri, profil, ödeme geçmişi, gelir tablosu ve uyarı mesajları seçilen dile çevrilir.
 - Film adları, açıklamaları ve türleri veritabanından geldiği için çevrilmez.
 
 ## Alt menü (mobil)
-- Telefon genişliğinde (≤720px) ekranın altında sabit menü: **Vitrin · Keşfet · + Film Ekle · Gelir · Profil**.
-- **Vitrin** ana sayfayı (hero + film kartları), **Keşfet** film kataloğunu, **+ Film Ekle** üretici bölümünü açar.
+- Telefon genişliğinde (≤720px) ekranın altında sabit menü: **Ana Sayfa · Keşfet · + Film Ekle · Gelir · Profil**.
+- **Ana Sayfa** ana sayfayı (hero + film kartları), **Keşfet** film kataloğunu, **+ Film Ekle** üretici bölümünü açar.
 - **Gelir** ve **Profil** ayrı ekranlardır; ana sayfada kartların altında gösterilmez.
 - Masaüstünde üstteki yatay menü kullanılır, alt menü gizlenir.
 - Seçili sekme yeşil vurgu ve üst çizgiyle işaretlenir.

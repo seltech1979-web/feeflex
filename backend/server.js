@@ -19,6 +19,8 @@ const {
     recordView,
     getRevenueSnapshot,
     upsertUser,
+    getUserLanguage,
+    setUserLanguage,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
 } = require("./store");
@@ -31,6 +33,9 @@ const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 // Gelir dağılımı: %60 üretici havuzu, %25 platform, %15 rezerv
 const REVENUE_SPLIT = { creators: 0.6, platform: 0.25, reserve: 0.15 };
 const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
+
+// Arayüzde desteklenen diller (frontend/index.html ile aynı)
+const SUPPORTED_LANGUAGES = ["tr", "en", "es", "ar", "zh", "ko", "fr", "de", "ru", "sv"];
 
 // Pi Server API Key: önce ortam değişkeni, yoksa veritabanı ayarı (settings)
 let piApiKeyCache = { value: process.env.PI_API_KEY || "", at: 0 };
@@ -323,6 +328,7 @@ app.get("/api/profile", async (req, res) => {
 
         const subscription = await getSubscription(user.uid);
         const payments = await listUserPayments(user.uid, 10);
+        const language = await getUserLanguage(user.uid);
 
         const remainingDays = subscription.endsAt
             ? Math.max(
@@ -336,7 +342,7 @@ app.get("/api/profile", async (req, res) => {
 
         return res.json({
             success: true,
-            user: { uid: user.uid, username: user.username },
+            user: { uid: user.uid, username: user.username, language },
             subscription: { ...subscription, remainingDays },
             payments,
             price: SUBSCRIPTION_PRICE,
@@ -347,6 +353,39 @@ app.get("/api/profile", async (req, res) => {
         return res.status(500).json({
             success: false,
             error: "Profil yüklenemedi."
+        });
+    }
+});
+
+// Kullanıcının arayüz dil tercihini kaydet
+app.post("/api/profile/language", async (req, res) => {
+    try {
+        const user = getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const { language } = req.body || {};
+
+        if (!SUPPORTED_LANGUAGES.includes(language)) {
+            return res.status(400).json({
+                success: false,
+                error: "Desteklenmeyen dil."
+            });
+        }
+
+        await setUserLanguage(user.uid, language);
+
+        return res.json({ success: true, language });
+    } catch (error) {
+        console.error("Dil kaydetme hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Dil kaydedilemedi."
         });
     }
 });
@@ -602,6 +641,8 @@ app.post("/api/auth/verify", async (req, res) => {
 
         await upsertUser(piUser.uid, piUser.username);
 
+        const language = await getUserLanguage(piUser.uid);
+
         // FeeFlix oturum token'ı
         const sessionToken = jwt.sign(
             {
@@ -620,7 +661,8 @@ app.post("/api/auth/verify", async (req, res) => {
             sessionToken,
             user: {
                 uid: piUser.uid,
-                username: piUser.username
+                username: piUser.username,
+                language
             }
         });
 
@@ -635,7 +677,7 @@ app.post("/api/auth/verify", async (req, res) => {
 });
 
 // FeeFlix oturum kontrolü
-app.get("/api/auth/me", (req, res) => {
+app.get("/api/auth/me", async (req, res) => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -652,11 +694,14 @@ app.get("/api/auth/me", (req, res) => {
             issuer: "FeeFlix"
         });
 
+        const language = await getUserLanguage(user.uid);
+
         return res.json({
             success: true,
             user: {
                 uid: user.uid,
-                username: user.username
+                username: user.username,
+                language
             }
         });
 

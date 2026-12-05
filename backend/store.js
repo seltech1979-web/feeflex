@@ -20,6 +20,7 @@ const memory = {
     movies: readJsonMovies(),
     subscriptions: new Map(),
     users: new Map(),
+    languages: new Map(),
     payments: new Map(),
     views: new Map()
 };
@@ -258,6 +259,34 @@ async function upsertUser(piUid, username) {
     memory.users.set(piUid, username);
 }
 
+async function getUserLanguage(piUid) {
+    if (!piUid) return null;
+
+    if (hasDb) {
+        const { rows } = await pool.query(
+            "select language from users where pi_uid = $1 limit 1",
+            [piUid]
+        );
+        return rows[0] ? rows[0].language : null;
+    }
+
+    return memory.languages.get(piUid) || null;
+}
+
+async function setUserLanguage(piUid, language) {
+    if (!piUid || !language) return;
+
+    if (hasDb) {
+        await pool.query(
+            "update users set language = $2 where pi_uid = $1",
+            [piUid, language]
+        );
+        return;
+    }
+
+    memory.languages.set(piUid, language);
+}
+
 module.exports = {
     listMovies,
     getMovie,
@@ -272,6 +301,8 @@ module.exports = {
     recordView,
     getRevenueSnapshot,
     upsertUser,
+    getUserLanguage,
+    setUserLanguage,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
 };

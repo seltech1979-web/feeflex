@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
 	
@@ -57,6 +57,7 @@ const LOCALES = {
 const I18N = {
     tr: {
         nav_home: "Ana Sayfa", nav_movies: "Filmler", nav_creator: "Üretici", nav_revenue: "Gelir", nav_profile: "Profil",
+        language_title: "Dil", language_hint: "Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.",
         bn_explore: "Keşfet", bn_add: "Film Ekle", bn_revenue: "Gelir", bn_profile: "Profil",
         login_pi: "Pi ile Giriş Yap", logout: "Çıkış",
         hero_sub: "Filmleri izle, kendi filmini yükle, Pi kazan.", hero_cta: "Filmleri Keşfet",
@@ -100,6 +101,7 @@ const I18N = {
     },
     en: {
         nav_home: "Home", nav_movies: "Movies", nav_creator: "Creators", nav_revenue: "Revenue", nav_profile: "Profile",
+        language_title: "Language", language_hint: "Choose your interface language. When you log in, your choice is saved to your account.",
         bn_explore: "Explore", bn_add: "Add Film", bn_revenue: "Revenue", bn_profile: "Profile",
         login_pi: "Sign in with Pi", logout: "Log out",
         hero_sub: "Watch movies, upload your own film, earn Pi.", hero_cta: "Explore Movies",
@@ -143,6 +145,7 @@ const I18N = {
     },
     es: {
         nav_home: "Inicio", nav_movies: "Películas", nav_creator: "Creadores", nav_revenue: "Ingresos", nav_profile: "Perfil",
+        language_title: "Idioma", language_hint: "Elige el idioma de la interfaz. Al iniciar sesión, tu elección se guarda en tu cuenta.",
         bn_explore: "Explorar", bn_add: "Añadir película", bn_revenue: "Ingresos", bn_profile: "Perfil",
         login_pi: "Iniciar sesión con Pi", logout: "Salir",
         hero_sub: "Mira películas, sube tu propio film y gana Pi.", hero_cta: "Explorar películas",
@@ -186,6 +189,7 @@ const I18N = {
     },
     ar: {
         nav_home: "الرئيسية", nav_movies: "الأفلام", nav_creator: "المبدعون", nav_revenue: "الإيرادات", nav_profile: "الملف",
+        language_title: "اللغة", language_hint: "اختر لغة الواجهة. عند تسجيل الدخول يُحفظ اختيارك في حسابك.",
         bn_explore: "استكشف", bn_add: "أضف فيلمًا", bn_revenue: "الإيرادات", bn_profile: "الملف",
         login_pi: "تسجيل الدخول بـ Pi", logout: "خروج",
         hero_sub: "شاهد الأفلام، ارفع فيلمك، واكسب Pi.", hero_cta: "استكشف الأفلام",
@@ -229,6 +233,7 @@ const I18N = {
     },
     zh: {
         nav_home: "首页", nav_movies: "电影", nav_creator: "创作者", nav_revenue: "收入", nav_profile: "个人资料",
+        language_title: "语言", language_hint: "选择界面语言。登录后，你的选择会保存到账户。",
         bn_explore: "发现", bn_add: "添加影片", bn_revenue: "收入", bn_profile: "我的",
         login_pi: "使用 Pi 登录", logout: "退出",
         hero_sub: "看电影、上传你的作品、赚取 Pi。", hero_cta: "探索电影",
@@ -272,6 +277,7 @@ const I18N = {
     },
     ko: {
         nav_home: "홈", nav_movies: "영화", nav_creator: "창작자", nav_revenue: "수익", nav_profile: "프로필",
+        language_title: "언어", language_hint: "인터페이스 언어를 선택하세요. 로그인하면 선택한 언어가 계정에 저장됩니다.",
         bn_explore: "탐색", bn_add: "영화 추가", bn_revenue: "수익", bn_profile: "프로필",
         login_pi: "Pi로 로그인", logout: "로그아웃",
         hero_sub: "영화를 보고, 내 영화를 올리고, Pi를 버세요.", hero_cta: "영화 둘러보기",
@@ -315,6 +321,7 @@ const I18N = {
     },
     fr: {
         nav_home: "Accueil", nav_movies: "Films", nav_creator: "Créateurs", nav_revenue: "Revenus", nav_profile: "Profil",
+        language_title: "Langue", language_hint: "Choisissez la langue de l'interface. À la connexion, votre choix est enregistré sur votre compte.",
         bn_explore: "Explorer", bn_add: "Ajouter un film", bn_revenue: "Revenus", bn_profile: "Profil",
         login_pi: "Se connecter avec Pi", logout: "Déconnexion",
         hero_sub: "Regardez des films, publiez votre film et gagnez des Pi.", hero_cta: "Explorer les films",
@@ -358,6 +365,7 @@ const I18N = {
     },
     de: {
         nav_home: "Start", nav_movies: "Filme", nav_creator: "Creator", nav_revenue: "Einnahmen", nav_profile: "Profil",
+        language_title: "Sprache", language_hint: "Wähle die Sprache der Oberfläche. Nach der Anmeldung wird deine Auswahl in deinem Konto gespeichert.",
         bn_explore: "Entdecken", bn_add: "Film hinzufügen", bn_revenue: "Einnahmen", bn_profile: "Profil",
         login_pi: "Mit Pi anmelden", logout: "Abmelden",
         hero_sub: "Filme ansehen, eigenen Film hochladen, Pi verdienen.", hero_cta: "Filme entdecken",
@@ -401,6 +409,7 @@ const I18N = {
     },
     ru: {
         nav_home: "Главная", nav_movies: "Фильмы", nav_creator: "Авторы", nav_revenue: "Доход", nav_profile: "Профиль",
+        language_title: "Язык", language_hint: "Выберите язык интерфейса. После входа ваш выбор сохранится в аккаунте.",
         bn_explore: "Обзор", bn_add: "Добавить фильм", bn_revenue: "Доход", bn_profile: "Профиль",
         login_pi: "Войти через Pi", logout: "Выйти",
         hero_sub: "Смотрите фильмы, загружайте свои работы и зарабатывайте Pi.", hero_cta: "Смотреть фильмы",
@@ -444,6 +453,7 @@ const I18N = {
     },
     sv: {
         nav_home: "Hem", nav_movies: "Filmer", nav_creator: "Skapare", nav_revenue: "Intäkter", nav_profile: "Profil",
+        language_title: "Språk", language_hint: "Välj gränssnittsspråk. När du loggar in sparas ditt val i ditt konto.",
         bn_explore: "Utforska", bn_add: "Lägg till film", bn_revenue: "Intäkter", bn_profile: "Profil",
         login_pi: "Logga in med Pi", logout: "Logga ut",
         hero_sub: "Titta på filmer, ladda upp din egen film och tjäna Pi.", hero_cta: "Utforska filmer",
@@ -487,14 +497,8 @@ const I18N = {
     }
 };
 
-let currentLang = "tr";
-
-try {
-    const savedLang = localStorage.getItem("feeflixLang");
-    if (savedLang && I18N[savedLang]) currentLang = savedLang;
-} catch (error) {
-    // localStorage kullanılamıyorsa varsayılan dil
-}
+// Giriş yapılmamışken referans dil İngilizce; giriş yapılınca veritabanındaki dil uygulanır
+let currentLang = "en";
 
 let currentUsername = null;
 
@@ -529,48 +533,22 @@ function buildLangMenu() {
     }).join("");
 }
 
-function toggleLangMenu(event) {
-    if (event) event.stopPropagation();
-
-    const menu = document.getElementById("lang-menu");
-    const button = document.getElementById("lang-btn");
-    if (!menu) return;
-
-    const open = menu.classList.toggle("open");
-    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
-}
-
-function closeLangMenu() {
-    const menu = document.getElementById("lang-menu");
-    const button = document.getElementById("lang-btn");
-
-    if (menu) menu.classList.remove("open");
-    if (button) button.setAttribute("aria-expanded", "false");
-}
-
 function setLanguage(code) {
     applyLanguage(code);
-    closeLangMenu();
+
+    // Giriş yapılmışsa seçilen dil kullanıcının hesabına kaydedilir
+    if (!getSessionToken()) return;
+
+    apiPost("/api/profile/language", { language: code }).catch(function (error) {
+        console.error("Dil kaydedilemedi:", error.message || error);
+    });
 }
 
 function applyLanguage(lang, skipRender) {
     currentLang = I18N[lang] ? lang : "en";
 
-    try {
-        localStorage.setItem("feeflixLang", currentLang);
-    } catch (error) {
-        // yoksay
-    }
-
     document.documentElement.lang = currentLang;
     document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
-
-    const meta = LANGUAGES.find(function (item) { return item.code === currentLang; });
-    const flagEl = document.getElementById("lang-flag");
-    const codeEl = document.getElementById("lang-code");
-
-    if (flagEl && meta) flagEl.textContent = meta.flag;
-    if (codeEl && meta) codeEl.textContent = meta.short;
 
     document.querySelectorAll("[data-i18n]").forEach(function (element) {
         element.textContent = t(element.getAttribute("data-i18n"));
@@ -592,11 +570,6 @@ function applyLanguage(lang, skipRender) {
 function initLanguage() {
     buildLangMenu();
     applyLanguage(currentLang, true);
-
-    document.addEventListener("click", function (event) {
-        const wrap = document.querySelector(".lang-wrap");
-        if (wrap && !wrap.contains(event.target)) closeLangMenu();
-    });
 }
 
 function updateLoginButton() {
@@ -621,16 +594,24 @@ function escapeHtml(value) {
     });
 }
 
-function showLoggedIn(username) {
+function showLoggedIn(username, language) {
     currentUsername = username;
     updateLoginButton();
-    loadProfile();
+
+    // Kullanıcının veritabanında kayıtlı dili varsa otomatik uygula
+    if (language && I18N[language]) {
+        applyLanguage(language);
+    } else {
+        loadProfile();
+    }
 }
 
 function logoutFromFeeFlix() {
     sessionStorage.removeItem("feeflixSession");
     currentUsername = null;
-    updateLoginButton();
+
+    // Giriş yapılmamışken referans dil İngilizce
+    applyLanguage("en");
 
     const profileBody = document.getElementById("profile-body");
     if (profileBody) {
@@ -659,7 +640,7 @@ async function checkExistingSession() {
             return;
         }
 
-        showLoggedIn(result.user.username);
+        showLoggedIn(result.user.username, result.user.language);
 
     } catch (error) {
         console.error("Oturum kontrol hatası:", error);
@@ -705,7 +686,7 @@ async function loginWithPi() {
 
         sessionStorage.setItem("feeflixSession", result.sessionToken);
 
-        showLoggedIn(result.user.username);
+        showLoggedIn(result.user.username, result.user.language);
 
         alert(t("alert_welcome", { name: result.user.username }));
 
@@ -1338,38 +1319,20 @@ document.addEventListener("DOMContentLoaded", function () {
             gap: 10px;
             margin-left: auto;
         }
-        .lang-wrap { position: relative; }
-        .lang-btn {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            background: #241b33;
-            color: #fff;
-            border: 1px solid #4a3a63;
-            border-radius: 999px;
-            padding: 9px 15px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .lang-btn:hover { border-color: #d9a441; }
-        .lang-globe { font-size: 16px; opacity: 0.85; }
-        .lang-menu {
-            position: absolute;
-            right: 0;
-            top: calc(100% + 10px);
-            width: 252px;
-            max-height: min(460px, 72vh);
-            overflow-y: auto;
+        .lang-card {
+            margin-top: 22px;
+            padding: 18px;
             background: #1c1629;
             border: 1px solid #3a2d4e;
-            border-radius: 14px;
-            padding: 8px;
-            display: none;
-            z-index: 60;
-            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+            border-radius: 16px;
         }
-        .lang-menu.open { display: block; }
+        .lang-card h3 { margin: 0 0 6px; font-size: 16px; }
+        .lang-card .muted { margin: 0 0 12px; font-size: 13px; }
+        .lang-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 6px;
+        }
         .lang-item {
             width: 100%;
             display: flex;
@@ -1647,7 +1610,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .hero h1 { font-size: 34px; }
             header { padding: 10px 4%; gap: 8px; }
             .brand-logo { height: 44px; width: 44px; }
-            .lang-btn { padding: 7px 11px; font-size: 12px; }
             .login-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
             .subnav { gap: 14px; padding: 8px 5%; }
         }
@@ -1744,7 +1706,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .subnav { display: none; }
         }
 
-        html[dir="rtl"] .lang-menu { right: auto; left: 0; }
         html[dir="rtl"] .lang-item .lang-native { text-align: right; }
         html[dir="rtl"] .hero h1 { direction: ltr; }
         .movie > p, .modal-card p, .license { unicode-bidi: plaintext; }
@@ -1757,15 +1718,6 @@ document.addEventListener("DOMContentLoaded", function () {
         </a>
 
         <div class="header-actions">
-            <div class="lang-wrap">
-                <button class="lang-btn" id="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" onclick="toggleLangMenu(event)">
-                    <span class="lang-globe">🌐</span>
-                    <span id="lang-flag">🇹🇷</span>
-                    <span id="lang-code">TR</span>
-                </button>
-                <div class="lang-menu" id="lang-menu"></div>
-            </div>
-
             <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span class="pi-symbol">π</span>
                 <span id="login-label">Pi ile Giriş Yap</span>
@@ -1811,6 +1763,12 @@ document.addEventListener("DOMContentLoaded", function () {
             <h2 data-i18n="profile_title">Profil</h2>
             <div id="profile-body">
                 <p class="muted" data-i18n="profile_login_prompt">Profilini görmek için Pi Network ile giriş yap.</p>
+            </div>
+
+            <div class="lang-card">
+                <h3 data-i18n="language_title">Dil</h3>
+                <p class="muted" data-i18n="language_hint">Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.</p>
+                <div class="lang-list" id="lang-menu"></div>
             </div>
         </section>
 
