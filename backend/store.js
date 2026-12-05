@@ -31,7 +31,7 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
-                          and v.created_at >= date_trunc('month', now())) as this_month_view_count`;
+                          and v.created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')) as this_month_view_count`;
 
 async function listMovies() {
     if (hasDb) {
@@ -196,11 +196,11 @@ async function getRevenueSnapshot(periodDays = 30) {
          where ends_at > now()`
     );
 
-    // Güncel dönem: içinde bulunulan takvim ayı (geçmiş aylar ayrıca raporlanır)
+    // Güncel dönem: içinde bulunulan takvim ayı, sınır UTC (geçmiş aylar ayrıca raporlanır)
     const views = await pool.query(
         `select movie_id, count(*)::int as views
          from views
-         where created_at >= date_trunc('month', now())
+         where created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
          group by movie_id`
     );
 
@@ -224,7 +224,7 @@ async function listMonthlyPools() {
     return rows;
 }
 
-// Belirli bir ayın (YYYY-MM) film bazlı izlenmeleri ve kullanıcının izlenmeleri
+// Belirli bir ayın (YYYY-MM, UTC) film bazlı izlenmeleri ve kullanıcının izlenmeleri
 async function getMonthViewRows(month, piUid) {
     if (!hasDb) return [];
 
@@ -233,8 +233,8 @@ async function getMonthViewRows(month, piUid) {
                 count(*)::int as views,
                 count(*) filter (where pi_uid = $2)::int as my_views
          from views
-         where created_at >= $1::date
-           and created_at < $1::date + interval '1 month'
+         where created_at >= ($1::date::timestamp at time zone 'UTC')
+           and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
          group by movie_id`,
         [month + "-01", piUid || ""]
     );
@@ -242,7 +242,47 @@ async function getMonthViewRows(month, piUid) {
     return rows;
 }
 
-// Bir kullanıcının içinde bulunulan aydaki film bazlı izlenmeleri
+// Ay kapandığında o ayın havuzunu otomatik kaydeder (UTC sınırı).
+// Havuz: o ay içinde aboneliği aktif olan tekil kullanıcı sayısı × abonelik ücreti.
+async function ensurePreviousMonthPool() {
+    if (!hasDb) return;
+
+    const { rows: monthRows } = await pool.query(
+        `select to_char(
+                    date_trunc('month', now() at time zone 'UTC') - interval '1 month',
+                    'YYYY-MM'
+                ) as month`
+    );
+    const month = monthRows[0].month;
+
+    const { rows: existing } = await pool.query(
+        "select 1 from monthly_pools where month = $1",
+        [month]
+    );
+
+    if (existing.length) return;
+
+    const { rows: countRows } = await pool.query(
+        `select count(distinct pi_uid)::int as total
+         from subscriptions
+         where starts_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
+           and ends_at > ($1::date::timestamp at time zone 'UTC')`,
+        [month + "-01"]
+    );
+
+    const total = countRows[0].total;
+
+    if (!total) return;
+
+    await pool.query(
+        `insert into monthly_pools (month, pool_pi)
+         values ($1, $2)
+         on conflict (month) do nothing`,
+        [month, total * SUBSCRIPTION_PRICE]
+    );
+}
+
+// Bir kullanıcının içinde bulunulan aydaki (UTC) film bazlı izlenmeleri
 async function countUserMovieViews(piUid) {
     if (!hasDb || !piUid) return [];
 
@@ -250,7 +290,7 @@ async function countUserMovieViews(piUid) {
         `select movie_id, count(*)::int as views
          from views
          where pi_uid = $1
-           and created_at >= date_trunc('month', now())
+           and created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
          group by movie_id`,
         [piUid]
     );
@@ -354,6 +394,7 @@ module.exports = {
     countUserMovieViews,
     listMonthlyPools,
     getMonthViewRows,
+    ensurePreviousMonthPool,
     upsertUser,
     getUserLanguage,
     setUserLanguage,

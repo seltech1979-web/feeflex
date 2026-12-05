@@ -21,6 +21,7 @@ const {
     countUserMovieViews,
     listMonthlyPools,
     getMonthViewRows,
+    ensurePreviousMonthPool,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -293,6 +294,7 @@ app.get("/api/revenue", async (req, res) => {
         // ---- Geçmiş ay kazançları ----
         const titleById = new Map(movies.map((movie) => [movie.id, movie.title]));
         const currentMonth = new Date().toISOString().slice(0, 7);
+        await ensurePreviousMonthPool();
         const pools = await listMonthlyPools();
         const history = [];
 
