@@ -1220,14 +1220,20 @@ async function loadRevenue() {
             throw new Error(data.error || t("revenue_loading"));
         }
 
+        const loggedIn = data.myEarnings.loggedIn;
+
         const rows = data.movies.map(function (movie) {
+            // Giriş yoksa kişi başı dağıtım gösterilir (1 kişi / toplam izlenme)
+            const myViews = loggedIn ? movie.myViews : 1;
+            const earning = loggedIn ? movie.myEstimatedPi : movie.perViewerPi;
+
             return (
                 '<tr>' +
                     '<td>' + escapeHtml(movie.title) + '</td>' +
                     '<td>' + escapeHtml(String(movie.views)) + '</td>' +
                     '<td>' + escapeHtml(Math.round(movie.share * 100) + "%") + '</td>' +
-                    '<td>' + escapeHtml(String(movie.myViews) + "/" + String(movie.views)) + '</td>' +
-                    '<td>' + escapeHtml(formatPiValue(movie.myEstimatedPi)) + ' Pi</td>' +
+                    '<td>' + escapeHtml(String(myViews) + "/" + String(movie.views)) + '</td>' +
+                    '<td>' + escapeHtml(formatPiValue(earning)) + ' Pi</td>' +
                 '</tr>'
             );
         }).join("");
@@ -1239,7 +1245,7 @@ async function loadRevenue() {
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("revenue_lead", { days: data.periodDays })) + '</p>' +
             '<p class="revenue-total">' + escapeHtml(t("monthly_total")) + ': <strong>' + escapeHtml(formatPiValue(data.monthlyPool)) + ' Pi</strong></p>' +
-            '<p class="revenue-total">' + escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiValue(data.myEarnings.totalPi)) + ' Pi</strong></p>' +
+            '<p class="revenue-total">' + escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiValue(loggedIn ? data.myEarnings.totalPi : data.perViewerTotalPi)) + ' Pi</strong></p>' +
             '<div class="profile-grid">' +
                 revenueStat(t("active_subs"), String(data.subscribers)) +
                 revenueStat(t("monthly_pool"), formatPiValue(data.monthlyPool) + " Pi") +

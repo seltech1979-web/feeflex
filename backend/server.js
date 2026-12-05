@@ -260,6 +260,7 @@ app.get("/api/revenue", async (req, res) => {
                 const views = viewsByMovie.get(movie.id) || 0;
                 const share = totalViews > 0 ? views / totalViews : 0;
                 const estimatedCreatorPi = creatorsPool * share;
+                const perViewerPi = views > 0 ? estimatedCreatorPi / views : 0;
 
                 // Aynı kişi aynı filmden yalnızca bir kez kazanç sağlar
                 const myViews = Math.min(1, myViewsByMovie.get(movie.id) || 0);
@@ -274,12 +275,18 @@ app.get("/api/revenue", async (req, res) => {
                     views,
                     share,
                     estimatedCreatorPi,
+                    perViewerPi,
                     myViews,
                     myShare,
                     myEstimatedPi
                 };
             })
             .sort((a, b) => b.views - a.views);
+
+        const perViewerTotalPi = rows.reduce(
+            (sum, row) => sum + row.perViewerPi,
+            0
+        );
 
         return res.json({
             success: true,
@@ -299,6 +306,7 @@ app.get("/api/revenue", async (req, res) => {
                 loggedIn: Boolean(user),
                 totalPi: myTotalPi
             },
+            perViewerTotalPi,
             movies: rows
         });
     } catch (error) {
