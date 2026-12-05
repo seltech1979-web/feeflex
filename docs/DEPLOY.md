@@ -37,6 +37,7 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 - `GET /api/movies` – yayındaki filmler
 - `GET /api/movies/:id` – film detayı + abonelik kapısı
 - `GET /api/subscription` – oturum sahibinin abonelik durumu (auth)
+- `GET /api/profile` – kullanıcı, abonelik ve ödeme geçmişi (auth)
 - `POST /api/payments/approve` – Pi ödemesini onayla (auth)
 - `POST /api/payments/complete` – ödemeyi tamamla + aboneliği başlat (auth)
 - `POST /api/auth/verify` – Pi access token doğrulama + JWT
@@ -76,6 +77,11 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 2. **İzlenme ve gelir dağılımı:** doğrulanmış izlenme puanları, %60 üretici havuzu, aylık ödeme.
 3. **Mainnet geçişi:** portalda Mainnet uygulaması + Render'da `PI_SANDBOX=false`.
 4. **Özel alan adı (opsiyonel):** `feeflix.com` gibi bir adresi Render'a bağlamak.
+
+## Profil sayfası
+- `#profil` bölümü: kullanıcı adı, abonelik durumu, kalan gün, bitiş tarihi ve ödeme geçmişi.
+- Abonelik aktifken film detayında yalnızca **tam film** gösterilir; fragman gizlenir.
+- Aktif abonelikte "Aboneliği Uzat" butonu 30 gün daha ekler.
 
 ## Ödeme doğrulama kaydı
 - İlk test ödemesi: `8HjEvU1cf1sbM9uT8GMZeqBnnlu5`, 1 Pi, durum `completed`.
