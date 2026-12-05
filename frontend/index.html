@@ -57,6 +57,7 @@ const LOCALES = {
 const I18N = {
     tr: {
         nav_home: "Ana Sayfa", nav_movies: "Filmler", nav_creator: "Üretici", nav_revenue: "Gelir", nav_profile: "Profil",
+        creator_label: "Üretici",
         language_title: "Dil", language_hint: "Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.",
         bn_explore: "Keşfet", bn_add: "Film Ekle", bn_revenue: "Gelir", bn_profile: "Profil",
         login_pi: "Pi ile Giriş Yap", logout: "Çıkış",
@@ -106,6 +107,7 @@ const I18N = {
     },
     en: {
         nav_home: "Home", nav_movies: "Movies", nav_creator: "Creators", nav_revenue: "Revenue", nav_profile: "Profile",
+        creator_label: "Creator",
         language_title: "Language", language_hint: "Choose your interface language. When you log in, your choice is saved to your account.",
         bn_explore: "Explore", bn_add: "Add Film", bn_revenue: "Revenue", bn_profile: "Profile",
         login_pi: "Sign in with Pi", logout: "Log out",
@@ -155,6 +157,7 @@ const I18N = {
     },
     es: {
         nav_home: "Inicio", nav_movies: "Películas", nav_creator: "Creadores", nav_revenue: "Ingresos", nav_profile: "Perfil",
+        creator_label: "Creador",
         language_title: "Idioma", language_hint: "Elige el idioma de la interfaz. Al iniciar sesión, tu elección se guarda en tu cuenta.",
         bn_explore: "Explorar", bn_add: "Añadir película", bn_revenue: "Ingresos", bn_profile: "Perfil",
         login_pi: "Iniciar sesión con Pi", logout: "Salir",
@@ -204,6 +207,7 @@ const I18N = {
     },
     ar: {
         nav_home: "الرئيسية", nav_movies: "الأفلام", nav_creator: "المبدعون", nav_revenue: "الإيرادات", nav_profile: "الملف",
+        creator_label: "المبدع",
         language_title: "اللغة", language_hint: "اختر لغة الواجهة. عند تسجيل الدخول يُحفظ اختيارك في حسابك.",
         bn_explore: "استكشف", bn_add: "أضف فيلمًا", bn_revenue: "الإيرادات", bn_profile: "الملف",
         login_pi: "تسجيل الدخول بـ Pi", logout: "خروج",
@@ -253,6 +257,7 @@ const I18N = {
     },
     zh: {
         nav_home: "首页", nav_movies: "电影", nav_creator: "创作者", nav_revenue: "收入", nav_profile: "个人资料",
+        creator_label: "创作者",
         language_title: "语言", language_hint: "选择界面语言。登录后，你的选择会保存到账户。",
         bn_explore: "发现", bn_add: "添加影片", bn_revenue: "收入", bn_profile: "我的",
         login_pi: "使用 Pi 登录", logout: "退出",
@@ -302,6 +307,7 @@ const I18N = {
     },
     ko: {
         nav_home: "홈", nav_movies: "영화", nav_creator: "창작자", nav_revenue: "수익", nav_profile: "프로필",
+        creator_label: "창작자",
         language_title: "언어", language_hint: "인터페이스 언어를 선택하세요. 로그인하면 선택한 언어가 계정에 저장됩니다.",
         bn_explore: "탐색", bn_add: "영화 추가", bn_revenue: "수익", bn_profile: "프로필",
         login_pi: "Pi로 로그인", logout: "로그아웃",
@@ -351,6 +357,7 @@ const I18N = {
     },
     fr: {
         nav_home: "Accueil", nav_movies: "Films", nav_creator: "Créateurs", nav_revenue: "Revenus", nav_profile: "Profil",
+        creator_label: "Créateur",
         language_title: "Langue", language_hint: "Choisissez la langue de l'interface. À la connexion, votre choix est enregistré sur votre compte.",
         bn_explore: "Explorer", bn_add: "Ajouter un film", bn_revenue: "Revenus", bn_profile: "Profil",
         login_pi: "Se connecter avec Pi", logout: "Déconnexion",
@@ -400,6 +407,7 @@ const I18N = {
     },
     de: {
         nav_home: "Start", nav_movies: "Filme", nav_creator: "Creator", nav_revenue: "Einnahmen", nav_profile: "Profil",
+        creator_label: "Creator",
         language_title: "Sprache", language_hint: "Wähle die Sprache der Oberfläche. Nach der Anmeldung wird deine Auswahl in deinem Konto gespeichert.",
         bn_explore: "Entdecken", bn_add: "Film hinzufügen", bn_revenue: "Einnahmen", bn_profile: "Profil",
         login_pi: "Mit Pi anmelden", logout: "Abmelden",
@@ -449,6 +457,7 @@ const I18N = {
     },
     ru: {
         nav_home: "Главная", nav_movies: "Фильмы", nav_creator: "Авторы", nav_revenue: "Доход", nav_profile: "Профиль",
+        creator_label: "Автор",
         language_title: "Язык", language_hint: "Выберите язык интерфейса. После входа ваш выбор сохранится в аккаунте.",
         bn_explore: "Обзор", bn_add: "Добавить фильм", bn_revenue: "Доход", bn_profile: "Профиль",
         login_pi: "Войти через Pi", logout: "Выйти",
@@ -498,6 +507,7 @@ const I18N = {
     },
     sv: {
         nav_home: "Hem", nav_movies: "Filmer", nav_creator: "Skapare", nav_revenue: "Intäkter", nav_profile: "Profil",
+        creator_label: "Skapare",
         language_title: "Språk", language_hint: "Välj gränssnittsspråk. När du loggar in sparas ditt val i ditt konto.",
         bn_explore: "Utforska", bn_add: "Lägg till film", bn_revenue: "Intäkter", bn_profile: "Profil",
         login_pi: "Logga in med Pi", logout: "Logga ut",
@@ -1106,13 +1116,19 @@ async function openMovie(id, trailerOnly) {
               '</p>'
             : '';
 
+        // Üretici künyesi
+        const creatorCredit = movie.creator_username
+            ? '<p class="license">' + escapeHtml(t("creator_label")) + ': ' + escapeHtml(movie.creator_username) + '</p>'
+            : '';
+
         body.innerHTML =
             '<h2>' + escapeHtml(movie.title) + '</h2>' +
             '<p class="muted">' + escapeHtml(meta) + '</p>' +
             '<p>' + escapeHtml(movie.description || "") + '</p>' +
             mainPlayer +
             '<div class="modal-actions">' + action + '</div>' +
-            credit;
+            credit +
+            creatorCredit;
 
         // Tam film oynatılmaya başladığında izlenmeyi kaydet
         if (result.canWatchFull && !showTrailer) {

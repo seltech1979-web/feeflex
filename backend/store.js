@@ -27,7 +27,8 @@ const memory = {
 
 const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        video_url, duration_seconds, release_year, license,
-                       attribution, status, created_at,
+                       attribution, status, created_at, creator_pi_uid,
+                       (select username from users u where u.pi_uid = movies.creator_pi_uid) as creator_username,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
