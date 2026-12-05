@@ -1197,6 +1197,16 @@ function formatPiValue(value, digits) {
     });
 }
 
+// Kazanç tutarları: virgülden sonra tam 7 hane (Pi hassasiyeti)
+function formatPiExact(value) {
+    const number = Number(value) || 0;
+
+    return number.toLocaleString(currentLocale(), {
+        minimumFractionDigits: 7,
+        maximumFractionDigits: 7
+    });
+}
+
 function revenueStat(label, value) {
     return '<div class="stat">' +
                '<p class="label">' + escapeHtml(label) + '</p>' +
@@ -1232,7 +1242,7 @@ async function loadRevenue() {
                     '<td>' + escapeHtml(String(movie.views)) + '</td>' +
                     '<td>' + escapeHtml(Math.round(movie.share * 100) + "%") + '</td>' +
                     '<td>' + escapeHtml("1/" + formatPiValue(movie.estimatedCreatorPi)) + '</td>' +
-                    '<td>' + escapeHtml(formatPiValue(earning)) + ' Pi</td>' +
+                    '<td>' + escapeHtml(formatPiExact(earning)) + ' Pi</td>' +
                 '</tr>'
             );
         }).join("");
@@ -1244,7 +1254,7 @@ async function loadRevenue() {
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("revenue_lead", { days: data.periodDays })) + '</p>' +
             '<p class="revenue-total">' + escapeHtml(t("monthly_total")) + ': <strong>' + escapeHtml(formatPiValue(data.monthlyPool)) + ' Pi</strong></p>' +
-            '<p class="revenue-total">' + escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiValue(loggedIn ? data.myEarnings.totalPi : data.perViewerTotalPi)) + ' Pi</strong></p>' +
+            '<p class="revenue-total">' + escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiExact(loggedIn ? data.myEarnings.totalPi : data.perViewerTotalPi)) + ' Pi</strong></p>' +
             '<div class="profile-grid">' +
                 revenueStat(t("active_subs"), String(data.subscribers)) +
                 revenueStat(t("monthly_pool"), formatPiValue(data.monthlyPool) + " Pi") +
