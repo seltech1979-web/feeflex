@@ -425,7 +425,7 @@ app.get("/api/profile", async (req, res) => {
         const payments = await listUserPayments(user.uid, 10);
         const language = await getUserLanguage(user.uid);
 
-        // Üreticinin filmleri: bu ayki ve toplam izlenme + kişi başı paydan kazanç
+        // Üreticinin filmleri: bu ayki ve toplam izlenme + aylık kazançlar
         const creatorFilms = await listMoviesByCreator(user.uid);
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
         const myViewRows = await countUserMovieViews(user.uid);
@@ -439,6 +439,33 @@ app.get("/api/profile", async (req, res) => {
         const creatorsPool =
             snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.creators;
 
+        // Geçmiş ayların havuzları ve film izlenmeleri
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const poolEntries = await listMonthlyPools();
+        const pastMonths = [];
+
+        for (const entry of poolEntries) {
+            if (entry.month === currentMonth) continue;
+
+            const monthRows = await getMonthViewRows(entry.month, null);
+            const monthViews = monthRows.reduce(
+                (sum, row) => sum + Number(row.views),
+                0
+            );
+
+            pastMonths.push({
+                month: entry.month,
+                creatorsPool: Number(entry.pool_pi) * REVENUE_SPLIT.creators,
+                totalViews: monthViews,
+                byMovie: new Map(
+                    monthRows.map((row) => [row.movie_id, Number(row.views)])
+                )
+            });
+        }
+
+        // En yeni geçmiş ay = "son ay"
+        const lastMonth = pastMonths.length ? pastMonths[0] : null;
+
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
             const filmPool =
@@ -451,6 +478,22 @@ app.get("/api/profile", async (req, res) => {
             const estimatedPi =
                 monthViews > 0 ? filmPool * (myViews / monthViews) : 0;
 
+            // Üretici kazancı: filmin havuz payı (geçmiş aylar + bu ay)
+            let lastMonthPi = 0;
+            let allTimePi = filmPool;
+
+            for (const monthData of pastMonths) {
+                const filmMonthViews = monthData.byMovie.get(film.id) || 0;
+                const sharePi =
+                    monthData.totalViews > 0
+                        ? monthData.creatorsPool * (filmMonthViews / monthData.totalViews)
+                        : 0;
+
+                allTimePi += sharePi;
+
+                if (monthData === lastMonth) lastMonthPi = sharePi;
+            }
+
             return {
                 id: film.id,
                 title: film.title,
@@ -458,7 +501,9 @@ app.get("/api/profile", async (req, res) => {
                 totalViews: Number(film.view_count) || 0,
                 filmPool,
                 myViews,
-                estimatedPi
+                estimatedPi,
+                lastMonthPi,
+                allTimePi
             };
         });
 
