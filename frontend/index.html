@@ -57,6 +57,7 @@ const LOCALES = {
 const I18N = {
     tr: {
         nav_home: "Ana Sayfa", nav_movies: "Filmler", nav_creator: "Üretici", nav_revenue: "Gelir", nav_profile: "Profil",
+        bn_home: "Vitrin", bn_explore: "Keşfet", bn_add: "Film Ekle", bn_revenue: "Gelir", bn_profile: "Profil",
         login_pi: "Pi ile Giriş Yap", logout: "Çıkış",
         hero_sub: "Filmleri izle, kendi filmini yükle, Pi kazan.", hero_cta: "Filmleri Keşfet",
         movies_title: "Öne Çıkan Filmler",
@@ -99,6 +100,7 @@ const I18N = {
     },
     en: {
         nav_home: "Home", nav_movies: "Movies", nav_creator: "Creators", nav_revenue: "Revenue", nav_profile: "Profile",
+        bn_home: "Showcase", bn_explore: "Explore", bn_add: "Add Film", bn_revenue: "Revenue", bn_profile: "Profile",
         login_pi: "Sign in with Pi", logout: "Log out",
         hero_sub: "Watch movies, upload your own film, earn Pi.", hero_cta: "Explore Movies",
         movies_title: "Featured Movies",
@@ -141,6 +143,7 @@ const I18N = {
     },
     es: {
         nav_home: "Inicio", nav_movies: "Películas", nav_creator: "Creadores", nav_revenue: "Ingresos", nav_profile: "Perfil",
+        bn_home: "Vitrina", bn_explore: "Explorar", bn_add: "Añadir película", bn_revenue: "Ingresos", bn_profile: "Perfil",
         login_pi: "Iniciar sesión con Pi", logout: "Salir",
         hero_sub: "Mira películas, sube tu propio film y gana Pi.", hero_cta: "Explorar películas",
         movies_title: "Películas destacadas",
@@ -183,6 +186,7 @@ const I18N = {
     },
     ar: {
         nav_home: "الرئيسية", nav_movies: "الأفلام", nav_creator: "المبدعون", nav_revenue: "الإيرادات", nav_profile: "الملف",
+        bn_home: "الواجهة", bn_explore: "استكشف", bn_add: "أضف فيلمًا", bn_revenue: "الإيرادات", bn_profile: "الملف",
         login_pi: "تسجيل الدخول بـ Pi", logout: "خروج",
         hero_sub: "شاهد الأفلام، ارفع فيلمك، واكسب Pi.", hero_cta: "استكشف الأفلام",
         movies_title: "أفلام مميزة",
@@ -225,6 +229,7 @@ const I18N = {
     },
     zh: {
         nav_home: "首页", nav_movies: "电影", nav_creator: "创作者", nav_revenue: "收入", nav_profile: "个人资料",
+        bn_home: "展映", bn_explore: "发现", bn_add: "添加影片", bn_revenue: "收入", bn_profile: "我的",
         login_pi: "使用 Pi 登录", logout: "退出",
         hero_sub: "看电影、上传你的作品、赚取 Pi。", hero_cta: "探索电影",
         movies_title: "精选电影",
@@ -267,6 +272,7 @@ const I18N = {
     },
     ko: {
         nav_home: "홈", nav_movies: "영화", nav_creator: "창작자", nav_revenue: "수익", nav_profile: "프로필",
+        bn_home: "진열", bn_explore: "탐색", bn_add: "영화 추가", bn_revenue: "수익", bn_profile: "프로필",
         login_pi: "Pi로 로그인", logout: "로그아웃",
         hero_sub: "영화를 보고, 내 영화를 올리고, Pi를 버세요.", hero_cta: "영화 둘러보기",
         movies_title: "추천 영화",
@@ -309,6 +315,7 @@ const I18N = {
     },
     fr: {
         nav_home: "Accueil", nav_movies: "Films", nav_creator: "Créateurs", nav_revenue: "Revenus", nav_profile: "Profil",
+        bn_home: "Vitrine", bn_explore: "Explorer", bn_add: "Ajouter un film", bn_revenue: "Revenus", bn_profile: "Profil",
         login_pi: "Se connecter avec Pi", logout: "Déconnexion",
         hero_sub: "Regardez des films, publiez votre film et gagnez des Pi.", hero_cta: "Explorer les films",
         movies_title: "Films à la une",
@@ -351,6 +358,7 @@ const I18N = {
     },
     de: {
         nav_home: "Start", nav_movies: "Filme", nav_creator: "Creator", nav_revenue: "Einnahmen", nav_profile: "Profil",
+        bn_home: "Vitrine", bn_explore: "Entdecken", bn_add: "Film hinzufügen", bn_revenue: "Einnahmen", bn_profile: "Profil",
         login_pi: "Mit Pi anmelden", logout: "Abmelden",
         hero_sub: "Filme ansehen, eigenen Film hochladen, Pi verdienen.", hero_cta: "Filme entdecken",
         movies_title: "Empfohlene Filme",
@@ -393,6 +401,7 @@ const I18N = {
     },
     ru: {
         nav_home: "Главная", nav_movies: "Фильмы", nav_creator: "Авторы", nav_revenue: "Доход", nav_profile: "Профиль",
+        bn_home: "Витрина", bn_explore: "Обзор", bn_add: "Добавить фильм", bn_revenue: "Доход", bn_profile: "Профиль",
         login_pi: "Войти через Pi", logout: "Выйти",
         hero_sub: "Смотрите фильмы, загружайте свои работы и зарабатывайте Pi.", hero_cta: "Смотреть фильмы",
         movies_title: "Избранные фильмы",
@@ -435,6 +444,7 @@ const I18N = {
     },
     sv: {
         nav_home: "Hem", nav_movies: "Filmer", nav_creator: "Skapare", nav_revenue: "Intäkter", nav_profile: "Profil",
+        bn_home: "Utbud", bn_explore: "Utforska", bn_add: "Lägg till film", bn_revenue: "Intäkter", bn_profile: "Profil",
         login_pi: "Logga in med Pi", logout: "Logga ut",
         hero_sub: "Titta på filmer, ladda upp din egen film och tjäna Pi.", hero_cta: "Utforska filmer",
         movies_title: "Utvalda filmer",
@@ -1218,8 +1228,56 @@ async function loadRevenue() {
     }
 }
 
+// ---- Görünümler (alt menü) ----
+
+function showView(view) {
+    const views = ["home", "movies", "creator", "revenue", "profile"];
+
+    if (!views.includes(view)) view = "home";
+
+    const homeView = document.getElementById("home-view");
+    const panels = {
+        profile: document.getElementById("profil"),
+        revenue: document.getElementById("gelir")
+    };
+
+    const showHome = view === "home" || view === "movies" || view === "creator";
+
+    if (homeView) homeView.hidden = !showHome;
+
+    Object.keys(panels).forEach(function (key) {
+        if (panels[key]) panels[key].hidden = view !== key;
+    });
+
+    const activeBottomView = (view === "movies" || view === "creator") ? "home" : view;
+
+    document.querySelectorAll(".bottom-item").forEach(function (item) {
+        item.classList.toggle("active", item.getAttribute("data-view") === activeBottomView);
+    });
+
+    if (view === "movies") {
+        const movies = document.getElementById("movies");
+        if (movies) movies.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (view === "creator") {
+        const creator = document.getElementById("creator");
+        if (creator) creator.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (showHome) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    if (view === "profile") loadProfile();
+    if (view === "revenue") loadRevenue();
+}
+
+function startFilmUpload() {
+    showView("creator");
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     initLanguage();
+    showView("home");
     checkExistingSession();
     loadMovies();
     loadProfile();
@@ -1593,6 +1651,99 @@ document.addEventListener("DOMContentLoaded", function () {
             .login-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
             .subnav { gap: 14px; padding: 8px 5%; }
         }
+
+        [hidden] { display: none !important; }
+        .view-panel { margin-top: 0; padding-top: 8px; }
+        .views { padding: 10px 7% 0; }
+
+        .bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: none;
+            grid-template-columns: repeat(5, 1fr);
+            align-items: end;
+            background: rgba(20, 16, 31, 0.97);
+            border-top: 1px solid #2a2140;
+            padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+            z-index: 50;
+            backdrop-filter: blur(10px);
+        }
+        .bottom-item {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: none;
+            border: 0;
+            padding: 4px 0 3px;
+            color: #9c91aa;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .bottom-item svg {
+            width: 24px;
+            height: 24px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .bottom-item.active { color: #6ee7a0; }
+        .bottom-item.active::before {
+            content: "";
+            position: absolute;
+            top: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 55%;
+            height: 3px;
+            border-radius: 3px;
+            background: #6ee7a0;
+        }
+        .bottom-add {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: transparent;
+            border: 0;
+            padding: 0;
+            color: #f2b53c;
+            cursor: pointer;
+        }
+        .bottom-add .plus-box {
+            width: 54px;
+            height: 54px;
+            margin-top: -26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #ffd766, #f2b53c);
+            color: #1a1206;
+            font-size: 34px;
+            font-weight: 300;
+            line-height: 1;
+            box-shadow: 0 0 0 4px rgba(242, 181, 60, 0.18), 0 10px 24px rgba(0, 0, 0, 0.45);
+        }
+        .bottom-add .bottom-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #f2b53c;
+        }
+        .bottom-add:active .plus-box { transform: translateY(1px); }
+
+        @media(max-width:720px) {
+            body { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+            .bottom-nav { display: grid; }
+            .subnav { display: none; }
+        }
+
         html[dir="rtl"] .lang-menu { right: auto; left: 0; }
         html[dir="rtl"] .lang-item .lang-native { text-align: right; }
         html[dir="rtl"] .hero h1 { direction: ltr; }
@@ -1623,49 +1774,77 @@ document.addEventListener("DOMContentLoaded", function () {
     </header>
 
     <nav class="subnav">
-        <a href="#" data-i18n="nav_home">Ana Sayfa</a>
-        <a href="#movies" data-i18n="nav_movies">Filmler</a>
-        <a href="#creator" data-i18n="nav_creator">Üretici</a>
-        <a href="#gelir" data-i18n="nav_revenue">Gelir</a>
-        <a href="#profil" data-i18n="nav_profile">Profil</a>
+        <a href="#" onclick="showView('home'); return false;" data-i18n="nav_home">Ana Sayfa</a>
+        <a href="#movies" onclick="showView('movies'); return false;" data-i18n="nav_movies">Filmler</a>
+        <a href="#creator" onclick="showView('creator'); return false;" data-i18n="nav_creator">Üretici</a>
+        <a href="#gelir" onclick="showView('revenue'); return false;" data-i18n="nav_revenue">Gelir</a>
+        <a href="#profil" onclick="showView('profile'); return false;" data-i18n="nav_profile">Profil</a>
     </nav>
 
-    <section class="hero">
-        <h1>Watch. Create. Earn.</h1>
-        <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
-        <button onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})" data-i18n="hero_cta">
-            Filmleri Keşfet
-        </button>
-    </section>
-
-    <main>
-        <h2 data-i18n="movies_title">Öne Çıkan Filmler</h2>
-        <div class="movies" id="movies">
-            <p class="muted">Filmler yükleniyor...</p>
-        </div>
-
-        <section id="creator">
-            <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
-            <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
-            <button data-i18n="creator_btn" onclick="alert(t('creator_soon'))">
-                Film Yükle
+    <div id="home-view">
+        <section class="hero">
+            <h1>Watch. Create. Earn.</h1>
+            <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
+            <button onclick="document.getElementById('movies').scrollIntoView({behavior:'smooth'})" data-i18n="hero_cta">
+                Filmleri Keşfet
             </button>
         </section>
 
-        <section id="profil" class="panel">
+        <main>
+            <h2 data-i18n="movies_title">Öne Çıkan Filmler</h2>
+            <div class="movies" id="movies">
+                <p class="muted">Filmler yükleniyor...</p>
+            </div>
+
+            <section id="creator">
+                <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
+                <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
+                <button data-i18n="creator_btn" onclick="startFilmUpload()">
+                    Film Yükle
+                </button>
+            </section>
+        </main>
+    </div>
+
+    <div class="views">
+        <section id="profil" class="panel view-panel" hidden>
             <h2 data-i18n="profile_title">Profil</h2>
             <div id="profile-body">
                 <p class="muted" data-i18n="profile_login_prompt">Profilini görmek için Pi Network ile giriş yap.</p>
             </div>
         </section>
 
-        <section id="gelir" class="panel">
+        <section id="gelir" class="panel view-panel" hidden>
             <h2 data-i18n="revenue_title">Gelir Modeli</h2>
             <div id="revenue-body">
                 <p class="muted" data-i18n="revenue_loading">Gelir özeti yükleniyor...</p>
             </div>
         </section>
-    </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Uygulama menüsü">
+        <button class="bottom-item" type="button" data-view="home" onclick="showView('home')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
+            <span data-i18n="bn_home">Vitrin</span>
+        </button>
+        <button class="bottom-item" type="button" data-view="movies" onclick="showView('movies')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></svg>
+            <span data-i18n="bn_explore">Keşfet</span>
+        </button>
+        <button class="bottom-add" type="button" aria-label="Film ekle" onclick="startFilmUpload()">
+            <span class="plus-box">+</span>
+            <span class="bottom-label" data-i18n="bn_add">Film Ekle</span>
+        </button>
+        <button class="bottom-item" type="button" data-view="revenue" onclick="showView('revenue')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l4 5.5-9 11.5L3 9z"/><path d="M3 9h18"/><path d="m9 3.5 3 5.5 3-5.5"/><path d="m9 9-1.5 5.5M15 9l1.5 5.5"/></svg>
+            <span data-i18n="bn_revenue">Gelir</span>
+        </button>
+        <button class="bottom-item" type="button" data-view="profile" onclick="showView('profile')">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.4 3.5-5.2 7-5.2s6.2 1.8 7 5.2"/></svg>
+            <span data-i18n="bn_profile">Profil</span>
+        </button>
+    </nav>
+
 
     <div class="modal" id="movie-modal">
         <div class="modal-card">
@@ -1674,6 +1853,6 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
     </div>
 
-    <footer>FeeFlix © 2026 · Powered by Pi Network</footer>
+    <footer>FeeFlix © 2026 · Powered by Seltech</footer>
 </body>
 </html>

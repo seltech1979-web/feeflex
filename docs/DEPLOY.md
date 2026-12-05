@@ -101,6 +101,13 @@ Katalogdaki üç film Blender Foundation'ın **Caminandes** üçlemesidir
 - Menü, film kartları, fragman/tam film etiketleri, profil, ödeme geçmişi, gelir tablosu ve uyarı mesajları seçilen dile çevrilir.
 - Film adları, açıklamaları ve türleri veritabanından geldiği için çevrilmez.
 
+## Alt menü (mobil)
+- Telefon genişliğinde (≤720px) ekranın altında sabit menü: **Vitrin · Keşfet · + Film Ekle · Gelir · Profil**.
+- **Vitrin** ana sayfayı (hero + film kartları), **Keşfet** film kataloğunu, **+ Film Ekle** üretici bölümünü açar.
+- **Gelir** ve **Profil** ayrı ekranlardır; ana sayfada kartların altında gösterilmez.
+- Masaüstünde üstteki yatay menü kullanılır, alt menü gizlenir.
+- Seçili sekme yeşil vurgu ve üst çizgiyle işaretlenir.
+
 ## Ödeme doğrulama kaydı
 - İlk test ödemesi: `8HjEvU1cf1sbM9uT8GMZeqBnnlu5`, 1 Pi, durum `completed`.
 - Abonelik: 2026-12-05 → 2027-01-04 (30 gün).
