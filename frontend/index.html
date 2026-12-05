@@ -1223,8 +1223,7 @@ async function loadRevenue() {
         const loggedIn = data.myEarnings.loggedIn;
 
         const rows = data.movies.map(function (movie) {
-            // Giriş yoksa kişi başı dağıtım gösterilir (1 kişi / toplam izlenme)
-            const myViews = loggedIn ? movie.myViews : 1;
+            // Giriş yoksa kişi başı dağıtım gösterilir
             const earning = loggedIn ? movie.myEstimatedPi : movie.perViewerPi;
 
             return (
@@ -1232,7 +1231,7 @@ async function loadRevenue() {
                     '<td>' + escapeHtml(movie.title) + '</td>' +
                     '<td>' + escapeHtml(String(movie.views)) + '</td>' +
                     '<td>' + escapeHtml(Math.round(movie.share * 100) + "%") + '</td>' +
-                    '<td>' + escapeHtml(String(myViews) + "/" + String(movie.views)) + '</td>' +
+                    '<td>' + escapeHtml("1/" + formatPiValue(movie.estimatedCreatorPi)) + '</td>' +
                     '<td>' + escapeHtml(formatPiValue(earning)) + ' Pi</td>' +
                 '</tr>'
             );
