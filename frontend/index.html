@@ -1289,8 +1289,10 @@ async function loadProfile() {
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_payments")) + '</p>';
 
-        // Eklediğim filmler: satır satır istatistik ve kazanç
-        const films = data.films || [];
+        // Eklediğim filmler: toplam izlenmeye göre çoktan aza sıralı, satır satır istatistik ve kazanç
+        const films = (data.films || []).slice().sort(function (a, b) {
+            return Number(b.totalViews) - Number(a.totalViews);
+        });
 
         const filmsHtml = films.length
             ? '<div class="payments">' +
