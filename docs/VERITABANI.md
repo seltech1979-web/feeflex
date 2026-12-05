@@ -21,6 +21,8 @@ FeeFlix, kalıcı veriler için **Supabase (PostgreSQL)** kullanır.
 postgresql://postgres.xxxxx:SIFREN@aws-0-eu-central-1.pooler.supabase.com:5432/postgres
 ```
 
+> **Önemli:** `db.xxxxx.supabase.co` ile başlayan **Direct connection** adresi yalnızca IPv6 ile çalışır ve Render'da bağlanmaz. Mutlaka `pooler.supabase.com` içeren **Session pooler** adresini kullan.
+
 > `SIFREN` kısmı senin veritabanı şifrendir. Bu adresi kimseyle paylaşma; sadece Render'a ekle.
 
 ## 3. Render'a ekle
