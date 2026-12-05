@@ -50,6 +50,13 @@ create table if not exists payments (
 
 create index if not exists payments_pi_uid_idx on payments (pi_uid, created_at desc);
 
+-- Sunucu tarafı ayarlar (ör. Pi Server API Key). Yalnızca backend okur.
+create table if not exists settings (
+    key text primary key,
+    value text not null,
+    updated_at timestamptz not null default now()
+);
+
 create table if not exists views (
     id bigserial primary key,
     movie_id text references movies (id) on delete cascade,

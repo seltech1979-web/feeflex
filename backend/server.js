@@ -14,6 +14,7 @@ const {
     activateSubscription,
     recordPayment,
     getPaymentRecord,
+    getSetting,
     upsertUser,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
@@ -22,8 +23,26 @@ const {
 const app = express();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
-const PI_API_KEY = process.env.PI_API_KEY || "";
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
+
+// Pi Server API Key: önce ortam değişkeni, yoksa veritabanı ayarı (settings)
+let piApiKeyCache = { value: process.env.PI_API_KEY || "", at: 0 };
+
+async function getPiApiKey() {
+    if (process.env.PI_API_KEY) return process.env.PI_API_KEY;
+    if (piApiKeyCache.value && Date.now() - piApiKeyCache.at < 30000) {
+        return piApiKeyCache.value;
+    }
+
+    try {
+        const value = await getSetting("pi_api_key");
+        piApiKeyCache = { value: value || "", at: Date.now() };
+        return piApiKeyCache.value;
+    } catch (error) {
+        console.error("Pi API anahtarı okunamadı:", error.message);
+        return "";
+    }
+}
 
 if (!JWT_SECRET || JWT_SECRET.length < 32) {
     console.error("HATA: .env içindeki JWT_SECRET eksik veya çok kısa.");
@@ -58,7 +77,15 @@ app.get("/api/health", (req, res) => {
 });
 
 // Frontend için genel yapılandırma
-app.get("/api/config", (req, res) => {
+app.get("/api/config", async (req, res) => {
+    let paymentsEnabled = false;
+
+    try {
+        paymentsEnabled = Boolean(await getPiApiKey());
+    } catch (error) {
+        paymentsEnabled = false;
+    }
+
     res.json({
         success: true,
         sandbox: process.env.PI_SANDBOX !== "false",
@@ -66,18 +93,18 @@ app.get("/api/config", (req, res) => {
             price: SUBSCRIPTION_PRICE,
             days: SUBSCRIPTION_DAYS,
             currency: "Pi",
-            paymentsEnabled: Boolean(PI_API_KEY)
+            paymentsEnabled
         }
     });
 });
 
 // Pi ödeme API'sine sunucu tarafı istek (Server API Key ile)
-async function piFetch(pathname, options = {}) {
+async function piFetch(apiKey, pathname, options = {}) {
     const response = await fetch(PI_API_BASE + pathname, {
         method: options.method || "GET",
         body: options.body ? JSON.stringify(options.body) : undefined,
         headers: {
-            Authorization: `Key ${PI_API_KEY}`,
+            Authorization: `Key ${apiKey}`,
             ...(options.body ? { "Content-Type": "application/json" } : {})
         }
     });
@@ -182,7 +209,9 @@ app.post("/api/payments/approve", async (req, res) => {
             });
         }
 
-        if (!PI_API_KEY) {
+        const apiKey = await getPiApiKey();
+
+        if (!apiKey) {
             return res.status(503).json({
                 success: false,
                 error: "Ödeme yapılandırması eksik (PI_API_KEY)."
@@ -204,9 +233,7 @@ app.post("/api/payments/approve", async (req, res) => {
             return res.json({ success: true, alreadyCompleted: true });
         }
 
-        const lookup = await piFetch(
-            `/v2/payments/${encodeURIComponent(paymentId)}`
-        );
+        const lookup = await piFetch(apiKey, `/v2/payments/${encodeURIComponent(paymentId)}`);
 
         if (!lookup.ok || !lookup.data) {
             console.error("Pi ödeme sorgusu hatası:", lookup.status, lookup.data);
@@ -232,10 +259,7 @@ app.post("/api/payments/approve", async (req, res) => {
             });
         }
 
-        const approve = await piFetch(
-            `/v2/payments/${encodeURIComponent(paymentId)}/approve`,
-            { method: "POST" }
-        );
+        const approve = await piFetch(apiKey, `/v2/payments/${encodeURIComponent(paymentId)}/approve`, { method: "POST" });
 
         if (!approve.ok) {
             console.error("Pi ödeme onay hatası:", approve.status, approve.data);
@@ -274,7 +298,9 @@ app.post("/api/payments/complete", async (req, res) => {
             });
         }
 
-        if (!PI_API_KEY) {
+        const apiKey = await getPiApiKey();
+
+        if (!apiKey) {
             return res.status(503).json({
                 success: false,
                 error: "Ödeme yapılandırması eksik (PI_API_KEY)."
@@ -301,9 +327,7 @@ app.post("/api/payments/complete", async (req, res) => {
             });
         }
 
-        const lookup = await piFetch(
-            `/v2/payments/${encodeURIComponent(paymentId)}`
-        );
+        const lookup = await piFetch(apiKey, `/v2/payments/${encodeURIComponent(paymentId)}`);
 
         if (!lookup.ok || !lookup.data) {
             console.error("Pi ödeme sorgusu hatası:", lookup.status, lookup.data);
@@ -342,13 +366,7 @@ app.post("/api/payments/complete", async (req, res) => {
         }
 
         if (payment.status !== "completed") {
-            const complete = await piFetch(
-                `/v2/payments/${encodeURIComponent(paymentId)}/complete`,
-                {
-                    method: "POST",
-                    body: { txid: transactionId }
-                }
-            );
+            const complete = await piFetch(apiKey, `/v2/payments/${encodeURIComponent(paymentId)}/complete`, { method: "POST", body: { txid: transactionId } });
 
             if (!complete.ok) {
                 console.error(

@@ -139,8 +139,29 @@ async function recordPayment(paymentId, piUid, amount, status, txid) {
     memory.payments.set(paymentId, { piUid, amount, status, txid: txid || null });
 }
 
-async function getPaymentRecord(paymentId) {
-    if (hasDb) {
+async function getSetting(key) {
+    if (!hasDb) return null;
+
+    const { rows } = await pool.query(
+        `select value from settings where key = $1 limit 1`,
+        [key]
+    );
+
+    return rows[0] ? rows[0].value : null;
+}
+
+async function setSetting(key, value) {
+    if (!hasDb) return;
+
+    await pool.query(
+        `insert into settings (key, value, updated_at)
+         values ($1, $2, now())
+         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [key, value]
+    );
+}
+
+async function getPaymentRecord(paymentId) {    if (hasDb) {
         const { rows } = await pool.query(
             `select payment_id, pi_uid, amount, status, txid
              from payments
@@ -178,6 +199,8 @@ module.exports = {
     activateSubscription,
     recordPayment,
     getPaymentRecord,
+    getSetting,
+    setSetting,
     upsertUser,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
