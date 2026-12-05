@@ -502,10 +502,10 @@ app.get("/api/profile", async (req, res) => {
             const estimatedPi =
                 monthViews > 0 ? filmViewerPool * (myViews / monthViews) : 0;
 
-            // Son Ay Kazancı = içinde bulunduğumuz ay (Bu ay) kazancıdır
-            // Tüm Zamanlar Kazancı = geçmiş ayların + bu ayın toplamı
-            const lastMonthPi = filmCreatorPi;
-            let allTimePi = filmCreatorPi;
+            // Son Ay Kazancı = içinde bulunduğumuz ay (Bu ay) kazancıdır:
+            // izleyici kazancı (kişisel) + üretici kazancı (film) toplamı
+            const lastMonthPi = estimatedPi + filmCreatorPi;
+            let allTimePi = estimatedPi + filmCreatorPi;
 
             for (const monthData of pastMonths) {
                 const filmMonthViews = monthData.byMovie.get(film.id) || 0;
