@@ -1298,7 +1298,7 @@ async function loadProfile() {
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("my_films")) + '</h3>' +
                   '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_month")) + '</th><th>' + escapeHtml(t("col_total")) + '</th><th>' + escapeHtml(t("my_earnings")) + '</th></tr></thead>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_month")) + '</th><th>' + escapeHtml(t("col_total")) + '</th><th>' + escapeHtml(t("my_share")) + '</th><th>' + escapeHtml(t("my_earnings")) + '</th></tr></thead>' +
                       '<tbody>' +
                           films.map(function (film) {
                               return (
@@ -1306,6 +1306,7 @@ async function loadProfile() {
                                       '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
                                       '<td>' + escapeHtml(compactNumber(film.monthViews)) + '</td>' +
                                       '<td>' + escapeHtml(compactNumber(film.totalViews)) + '</td>' +
+                                      '<td>' + escapeHtml("1/" + formatPiValue(film.filmPool)) + '</td>' +
                                       '<td>' + escapeHtml(formatPiExact(film.estimatedPi)) + ' Pi</td>' +
                                   '</tr>'
                               );

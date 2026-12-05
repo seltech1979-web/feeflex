@@ -425,9 +425,13 @@ app.get("/api/profile", async (req, res) => {
         const payments = await listUserPayments(user.uid, 10);
         const language = await getUserLanguage(user.uid);
 
-        // Üreticinin filmleri: bu ayki ve toplam izlenme + tahmini kazanç
+        // Üreticinin filmleri: bu ayki ve toplam izlenme + kişi başı paydan kazanç
         const creatorFilms = await listMoviesByCreator(user.uid);
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
+        const myViewRows = await countUserMovieViews(user.uid);
+        const myViewsByMovie = new Map(
+            myViewRows.map((row) => [row.movie_id, Number(row.views)])
+        );
         const monthTotalViews = snapshot.views.reduce(
             (sum, row) => sum + Number(row.views),
             0
@@ -437,16 +441,24 @@ app.get("/api/profile", async (req, res) => {
 
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
+            const filmPool =
+                monthTotalViews > 0
+                    ? creatorsPool * (monthViews / monthTotalViews)
+                    : 0;
+
+            // Havuz izleyicilere eşit dağıtılır; kişi film başına en fazla 1 pay alır
+            const myViews = Math.min(1, myViewsByMovie.get(film.id) || 0);
+            const estimatedPi =
+                monthViews > 0 ? filmPool * (myViews / monthViews) : 0;
 
             return {
                 id: film.id,
                 title: film.title,
                 monthViews,
                 totalViews: Number(film.view_count) || 0,
-                estimatedPi:
-                    monthTotalViews > 0
-                        ? creatorsPool * (monthViews / monthTotalViews)
-                        : 0
+                filmPool,
+                myViews,
+                estimatedPi
             };
         });
 
