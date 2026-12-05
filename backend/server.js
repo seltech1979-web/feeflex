@@ -35,8 +35,8 @@ const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 
-// Gelir dağılımı: %60 üretici havuzu, %25 platform, %15 rezerv
-const REVENUE_SPLIT = { creators: 0.6, platform: 0.25, reserve: 0.15 };
+// Gelir dağılımı: %50 izleyici havuzu, %10 üretici havuzu, %25 platform, %15 rezerv
+const REVENUE_SPLIT = { viewers: 0.5, creators: 0.1, platform: 0.25, reserve: 0.15 };
 const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
 
 // Arayüzde desteklenen diller (frontend/index.html ile aynı)
@@ -246,6 +246,7 @@ app.get("/api/revenue", async (req, res) => {
         );
 
         const monthlyPool = snapshot.subscribers * SUBSCRIPTION_PRICE;
+        const viewersPool = monthlyPool * REVENUE_SPLIT.viewers;
         const creatorsPool = monthlyPool * REVENUE_SPLIT.creators;
         const platformPool = monthlyPool * REVENUE_SPLIT.platform;
         const reservePool = monthlyPool * REVENUE_SPLIT.reserve;
@@ -263,13 +264,16 @@ app.get("/api/revenue", async (req, res) => {
             .map((movie) => {
                 const views = viewsByMovie.get(movie.id) || 0;
                 const share = totalViews > 0 ? views / totalViews : 0;
-                const estimatedCreatorPi = creatorsPool * share;
-                const perViewerPi = views > 0 ? estimatedCreatorPi / views : 0;
+
+                // İzleyici havuzu izleyicilere, üretici havuzu filmin üreticisine gider
+                const viewerPoolPi = viewersPool * share;
+                const creatorPi = creatorsPool * share;
+                const perViewerPi = views > 0 ? viewerPoolPi / views : 0;
 
                 // Aynı kişi aynı filmden yalnızca bir kez kazanç sağlar
                 const myViews = Math.min(1, myViewsByMovie.get(movie.id) || 0);
                 const myShare = views > 0 ? myViews / views : 0;
-                const myEstimatedPi = estimatedCreatorPi * myShare;
+                const myEstimatedPi = viewerPoolPi * myShare;
 
                 myTotalPi += myEstimatedPi;
 
@@ -278,7 +282,8 @@ app.get("/api/revenue", async (req, res) => {
                     title: movie.title,
                     views,
                     share,
-                    estimatedCreatorPi,
+                    viewerPoolPi,
+                    creatorPi,
                     perViewerPi,
                     myViews,
                     myShare,
@@ -297,12 +302,19 @@ app.get("/api/revenue", async (req, res) => {
         const currentMonth = new Date().toISOString().slice(0, 7);
         await ensurePreviousMonthPool();
         const pools = await listMonthlyPools();
+
+        // Kullanıcının filmleri: üretici havuzundan pay alır
+        const myFilmIds = new Set(
+            (user ? await listMoviesByCreator(user.uid) : []).map((film) => film.id)
+        );
+
         const history = [];
 
         for (const entry of pools) {
             if (entry.month === currentMonth) continue;
 
             const monthPool = Number(entry.pool_pi);
+            const monthViewers = monthPool * REVENUE_SPLIT.viewers;
             const monthCreators = monthPool * REVENUE_SPLIT.creators;
             const monthRows = await getMonthViewRows(entry.month, user ? user.uid : null);
 
@@ -312,25 +324,31 @@ app.get("/api/revenue", async (req, res) => {
             );
 
             let monthMyPi = 0;
+            let monthMyCreatorPi = 0;
             let monthMyViews = 0;
 
             const films = monthRows
                 .map((row) => {
                     const views = Number(row.views);
-                    const filmPool = monthTotalViews > 0
+                    const viewerPool = monthTotalViews > 0
+                        ? monthViewers * (views / monthTotalViews)
+                        : 0;
+                    const creatorPool = monthTotalViews > 0
                         ? monthCreators * (views / monthTotalViews)
                         : 0;
                     const myViews = Math.min(1, Number(row.my_views) || 0);
-                    const myPi = views > 0 ? filmPool * (myViews / views) : 0;
+                    const myPi = views > 0 ? viewerPool * (myViews / views) : 0;
 
                     monthMyPi += myPi;
                     monthMyViews += myViews;
+
+                    if (myFilmIds.has(row.movie_id)) monthMyCreatorPi += creatorPool;
 
                     return {
                         id: row.movie_id,
                         title: titleById.get(row.movie_id) || row.movie_id,
                         views,
-                        filmPool,
+                        viewerPool,
                         myViews,
                         myPi
                     };
@@ -341,10 +359,12 @@ app.get("/api/revenue", async (req, res) => {
             history.push({
                 month: entry.month,
                 poolPi: monthPool,
+                viewersPoolPi: monthViewers,
                 creatorsPoolPi: monthCreators,
                 totalViews: monthTotalViews,
                 myViews: monthMyViews,
                 myPi: monthMyPi,
+                myCreatorPi: monthMyCreatorPi,
                 films
             });
         }
@@ -358,6 +378,7 @@ app.get("/api/revenue", async (req, res) => {
             monthlyPool,
             split: REVENUE_SPLIT,
             amounts: {
+                viewers: viewersPool,
                 creators: creatorsPool,
                 platform: platformPool,
                 reserve: reservePool
@@ -436,6 +457,8 @@ app.get("/api/profile", async (req, res) => {
             (sum, row) => sum + Number(row.views),
             0
         );
+        const viewersPool =
+            snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.viewers;
         const creatorsPool =
             snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.creators;
 
@@ -468,19 +491,23 @@ app.get("/api/profile", async (req, res) => {
 
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
-            const filmPool =
+            const filmViewerPool =
+                monthTotalViews > 0
+                    ? viewersPool * (monthViews / monthTotalViews)
+                    : 0;
+            const filmCreatorPi =
                 monthTotalViews > 0
                     ? creatorsPool * (monthViews / monthTotalViews)
                     : 0;
 
-            // Havuz izleyicilere eşit dağıtılır; kişi film başına en fazla 1 pay alır
+            // İzleyici havuzu izleyicilere eşit dağıtılır; kişi film başına en fazla 1 pay alır
             const myViews = Math.min(1, myViewsByMovie.get(film.id) || 0);
             const estimatedPi =
-                monthViews > 0 ? filmPool * (myViews / monthViews) : 0;
+                monthViews > 0 ? filmViewerPool * (myViews / monthViews) : 0;
 
-            // Üretici kazancı: filmin havuz payı (geçmiş aylar + bu ay)
+            // Üretici kazancı: üretici havuzundan filmin payı (geçmiş aylar + bu ay)
             let lastMonthPi = 0;
-            let allTimePi = filmPool;
+            let allTimePi = filmCreatorPi;
 
             for (const monthData of pastMonths) {
                 const filmMonthViews = monthData.byMovie.get(film.id) || 0;
@@ -499,7 +526,7 @@ app.get("/api/profile", async (req, res) => {
                 title: film.title,
                 monthViews,
                 totalViews: Number(film.view_count) || 0,
-                filmPool,
+                filmPool: filmViewerPool,
                 myViews,
                 estimatedPi,
                 lastMonthPi,

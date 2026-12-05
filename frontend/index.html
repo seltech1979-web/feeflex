@@ -77,14 +77,14 @@ const I18N = {
         status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
         no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
-        monthly_total: "Aylık Toplam Kazanç", active_subs: "Aktif Abone", monthly_pool: "Aylık Havuz", creators_pool: "Üretici Havuzu", platform_reserve: "Platform + Rezerv",
+        monthly_total: "Aylık Toplam Kazanç", active_subs: "Aktif Abone", monthly_pool: "Aylık Havuz", viewers_pool: "İzleyici Havuzu", creators_pool: "Üretici Havuzu", creator_earnings: "Üretici Kazancın", platform_reserve: "Platform + Rezerv",
         per_movie_title: "Film Bazında Tahmini Üretici Kazancı", col_movie: "Film", col_views: "İzlenme",
         col_month: "Bu Ay", col_total: "Toplam", my_films: "Filmlerim", no_films: "Henüz film eklemedin.",
         col_last_month: "Son Ay Kazancı", col_all_time: "Tüm Zamanlar Kazancı",
         col_share: "Pay", col_est: "Tahmini Kazanç",
         my_share: "Senin Payın", my_earnings: "Senin Kazancın",
         revenue_empty: "Henüz izlenme verisi yok. Aboneler film izledikçe burada birikir.",
-        revenue_note: "Dağılım: %60 üretici havuzu · %25 platform · %15 rezerv. Tutarlar tahminidir; kesin ödeme dönem sonunda hesaplanır.",
+        revenue_note: "Dağılım: %50 izleyici havuzu · %10 üretici havuzu · %25 platform · %15 rezerv. Tutarlar tahminidir; kesin ödeme dönem sonunda hesaplanır.",
         trailer: "Fragman", free: "ücretsiz", full_movie: "Tam film", sub_active: "aboneliğin aktif",
         lock_note: "Tam filmi izlemek için aylık {price} Pi abonelik gerekiyor.",
         login_and_subscribe: "Giriş Yap ve Abone Ol", watch_trailer: "Fragmanı izle", watch_full: "Tam filmi izle",
@@ -129,14 +129,14 @@ const I18N = {
         status_completed: "Completed", status_approved: "Approved", status_pending: "Pending",
         no_payments: "You have no payments yet.", extend_sub: "Extend Subscription", subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
-        monthly_total: "Monthly Total Earnings", active_subs: "Active Subscribers", monthly_pool: "Monthly Pool", creators_pool: "Creator Pool", platform_reserve: "Platform + Reserve",
+        monthly_total: "Monthly Total Earnings", active_subs: "Active Subscribers", monthly_pool: "Monthly Pool", viewers_pool: "Viewer Pool", creators_pool: "Creator Pool", creator_earnings: "Creator Earnings", platform_reserve: "Platform + Reserve",
         per_movie_title: "Estimated Creator Earnings by Film", col_movie: "Film", col_views: "Views",
         col_month: "This Month", col_total: "Total", my_films: "My Films", no_films: "You haven't added any films yet.",
         col_last_month: "Last Month Earnings", col_all_time: "All-time Earnings",
         col_share: "Share", col_est: "Est. Earnings",
         my_share: "Your Share", my_earnings: "Your Earnings",
         revenue_empty: "No view data yet. It builds up as subscribers watch films.",
-        revenue_note: "Split: 60% creator pool · 25% platform · 15% reserve. Amounts are estimates; final payouts are settled at period end.",
+        revenue_note: "Split: 50% viewer pool · 10% creator pool · 25% platform · 15% reserve. Amounts are estimates; final payouts are settled at period end.",
         trailer: "Trailer", free: "free", full_movie: "Full film", sub_active: "subscription active",
         lock_note: "An active {price} Pi monthly subscription is required to watch the full film.",
         login_and_subscribe: "Sign In and Subscribe", watch_trailer: "Watch trailer", watch_full: "Watch full film",
@@ -181,14 +181,14 @@ const I18N = {
         status_completed: "Completado", status_approved: "Aprobado", status_pending: "Pendiente",
         no_payments: "Aún no tienes pagos.", extend_sub: "Extender suscripción", subscribe: "Suscribirse",
         revenue_lead: "El fondo mensual se calcula con los suscriptores activos.",
-        monthly_total: "Ingresos totales mensuales", active_subs: "Suscriptores activos", monthly_pool: "Fondo mensual", creators_pool: "Fondo de creadores", platform_reserve: "Plataforma + Reserva",
+        monthly_total: "Ingresos totales mensuales", active_subs: "Suscriptores activos", monthly_pool: "Fondo mensual", viewers_pool: "Fondo de espectadores", creators_pool: "Fondo de creadores", creator_earnings: "Ganancias como creador", platform_reserve: "Plataforma + Reserva",
         per_movie_title: "Ganancias estimadas de creadores por película", col_movie: "Película", col_views: "Reproducciones",
         col_month: "Este mes", col_total: "Total", my_films: "Mis películas", no_films: "Aún no has añadido películas.",
         col_last_month: "Ganancias del mes pasado", col_all_time: "Ganancias totales",
         col_share: "Parte", col_est: "Ganancia est.",
         my_share: "Tu parte", my_earnings: "Tus ingresos",
         revenue_empty: "Aún no hay datos de reproducciones. Se acumulan cuando los suscriptores ven películas.",
-        revenue_note: "Reparto: 60% fondo de creadores · 25% plataforma · 15% reserva. Los importes son estimados; el pago final se liquida al cierre del período.",
+        revenue_note: "Reparto: 50% fondo de espectadores · 10% fondo de creadores · 25% plataforma · 15% reserva. Los importes son estimados; el pago final se liquida al cierre del período.",
         trailer: "Tráiler", free: "gratis", full_movie: "Película completa", sub_active: "suscripción activa",
         lock_note: "Se requiere una suscripción mensual activa de {price} Pi para ver la película completa.",
         login_and_subscribe: "Iniciar sesión y suscribirse", watch_trailer: "Ver tráiler", watch_full: "Ver película completa",
@@ -233,14 +233,14 @@ const I18N = {
         status_completed: "مكتمل", status_approved: "تمت الموافقة", status_pending: "قيد الانتظار",
         no_payments: "لا توجد مدفوعات بعد.", extend_sub: "تمديد الاشتراك", subscribe: "اشترك",
         revenue_lead: "يُحسب الصندوق الشهري من عدد المشتركين النشطين.",
-        monthly_total: "إجمالي الأرباح الشهرية", active_subs: "المشتركون النشطون", monthly_pool: "الصندوق الشهري", creators_pool: "صندوق المبدعين", platform_reserve: "المنصة + الاحتياطي",
+        monthly_total: "إجمالي الأرباح الشهرية", active_subs: "المشتركون النشطون", monthly_pool: "الصندوق الشهري", viewers_pool: "صندوق المشاهدين", creators_pool: "صندوق المبدعين", creator_earnings: "أرباحك كمبدع", platform_reserve: "المنصة + الاحتياطي",
         per_movie_title: "الأرباح التقديرية للمبدعين حسب الفيلم", col_movie: "الفيلم", col_views: "المشاهدات",
         col_month: "هذا الشهر", col_total: "الإجمالي", my_films: "أفلامي", no_films: "لم تضف أي أفلام بعد.",
         col_last_month: "أرباح الشهر الماضي", col_all_time: "أرباح كل الوقت",
         col_share: "الحصة", col_est: "الأرباح التقديرية",
         my_share: "حصتك", my_earnings: "أرباحك",
         revenue_empty: "لا توجد بيانات مشاهدات بعد. تتراكم عندما يشاهد المشتركون الأفلام.",
-        revenue_note: "التوزيع: 60% صندوق المبدعين · 25% المنصة · 15% الاحتياطي. المبالغ تقديرية؛ تُسوَّى الدفعة النهائية في نهاية الفترة.",
+        revenue_note: "التوزيع: 50% صندوق المشاهدين · 10% صندوق المبدعين · 25% المنصة · 15% الاحتياطي. المبالغ تقديرية؛ تُسوَّى الدفعة النهائية في نهاية الفترة.",
         trailer: "الإعلان", free: "مجاني", full_movie: "الفيلم الكامل", sub_active: "الاشتراك نشط",
         lock_note: "يلزم اشتراك شهري نشط بقيمة {price} Pi لمشاهدة الفيلم الكامل.",
         login_and_subscribe: "سجّل الدخول واشترك", watch_trailer: "شاهد الإعلان", watch_full: "شاهد الفيلم الكامل",
@@ -285,14 +285,14 @@ const I18N = {
         status_completed: "已完成", status_approved: "已批准", status_pending: "待处理",
         no_payments: "暂无付款记录。", extend_sub: "延长订阅", subscribe: "订阅",
         revenue_lead: "每月资金池根据有效订阅用户数计算。",
-        monthly_total: "每月总收益", active_subs: "有效订阅者", monthly_pool: "每月资金池", creators_pool: "创作者资金池", platform_reserve: "平台 + 储备",
+        monthly_total: "每月总收益", active_subs: "有效订阅者", monthly_pool: "每月资金池", viewers_pool: "观众资金池", creators_pool: "创作者资金池", creator_earnings: "创作者收益", platform_reserve: "平台 + 储备",
         per_movie_title: "各部电影的创作者预估收益", col_movie: "电影", col_views: "观看",
         col_month: "本月", col_total: "总计", my_films: "我的电影", no_films: "你还没有添加电影。",
         col_last_month: "上月收益", col_all_time: "历史总收益",
         col_share: "份额", col_est: "预估收益",
         my_share: "你的份额", my_earnings: "你的收益",
         revenue_empty: "暂无观看数据。随着订阅者观看，这里会累积。",
-        revenue_note: "分配：60% 创作者资金池 · 25% 平台 · 15% 储备。金额为预估，最终付款在周期末结算。",
+        revenue_note: "分配：50% 观众资金池 · 10% 创作者资金池 · 25% 平台 · 15% 储备。金额为预估，最终付款在周期末结算。",
         trailer: "预告片", free: "免费", full_movie: "完整电影", sub_active: "订阅有效",
         lock_note: "观看完整电影需要有效的每月 {price} Pi 订阅。",
         login_and_subscribe: "登录并订阅", watch_trailer: "观看预告片", watch_full: "观看完整电影",
@@ -337,14 +337,14 @@ const I18N = {
         status_completed: "완료", status_approved: "승인됨", status_pending: "대기 중",
         no_payments: "아직 결제 내역이 없습니다.", extend_sub: "구독 연장", subscribe: "구독하기",
         revenue_lead: "월간 풀은 활성 구독자 수로 계산됩니다.",
-        monthly_total: "월간 총 수익", active_subs: "활성 구독자", monthly_pool: "월간 풀", creators_pool: "창작자 풀", platform_reserve: "플랫폼 + 예비",
+        monthly_total: "월간 총 수익", active_subs: "활성 구독자", monthly_pool: "월간 풀", viewers_pool: "시청자 풀", creators_pool: "창작자 풀", creator_earnings: "창작자 수익", platform_reserve: "플랫폼 + 예비",
         per_movie_title: "영화별 창작자 예상 수익", col_movie: "영화", col_views: "시청",
         col_month: "이번 달", col_total: "전체", my_films: "내 영화", no_films: "아직 영화를 추가하지 않았습니다.",
         col_last_month: "지난달 수익", col_all_time: "전체 수익",
         col_share: "비중", col_est: "예상 수익",
         my_share: "내 몫", my_earnings: "내 수익",
         revenue_empty: "아직 시청 데이터가 없습니다. 구독자가 영화를 볼수록 쌓입니다.",
-        revenue_note: "분배: 창작자 풀 60% · 플랫폼 25% · 예비 15%. 금액은 예상치이며 최종 지급은 기간 종료 시 정산됩니다.",
+        revenue_note: "분배: 시청자 풀 50% · 창작자 풀 10% · 플랫폼 25% · 예비 15%. 금액은 예상치이며 최종 지급은 기간 종료 시 정산됩니다.",
         trailer: "예고편", free: "무료", full_movie: "전체 영화", sub_active: "구독 활성",
         lock_note: "전체 영화를 보려면 월 {price} Pi 구독이 필요합니다.",
         login_and_subscribe: "로그인 후 구독", watch_trailer: "예고편 보기", watch_full: "전체 영화 보기",
@@ -389,14 +389,14 @@ const I18N = {
         status_completed: "Terminé", status_approved: "Approuvé", status_pending: "En attente",
         no_payments: "Aucun paiement pour l'instant.", extend_sub: "Prolonger l'abonnement", subscribe: "S'abonner",
         revenue_lead: "Le fonds mensuel est calculé à partir des abonnés actifs.",
-        monthly_total: "Revenu total mensuel", active_subs: "Abonnés actifs", monthly_pool: "Fonds mensuel", creators_pool: "Fonds créateurs", platform_reserve: "Plateforme + Réserve",
+        monthly_total: "Revenu total mensuel", active_subs: "Abonnés actifs", monthly_pool: "Fonds mensuel", viewers_pool: "Fonds spectateurs", creators_pool: "Fonds créateurs", creator_earnings: "Revenus créateur", platform_reserve: "Plateforme + Réserve",
         per_movie_title: "Revenus estimés des créateurs par film", col_movie: "Film", col_views: "Vues",
         col_month: "Ce mois", col_total: "Total", my_films: "Mes films", no_films: "Vous n'avez pas encore ajouté de film.",
         col_last_month: "Revenus du mois dernier", col_all_time: "Revenus totaux",
         col_share: "Part", col_est: "Revenu est.",
         my_share: "Votre part", my_earnings: "Vos revenus",
         revenue_empty: "Pas encore de données de vues. Elles s'accumulent quand les abonnés regardent des films.",
-        revenue_note: "Répartition : 60 % fonds créateurs · 25 % plateforme · 15 % réserve. Les montants sont estimés ; le paiement final est réglé en fin de période.",
+        revenue_note: "Répartition : 50 % fonds spectateurs · 10 % fonds créateurs · 25 % plateforme · 15 % réserve. Les montants sont estimés ; le paiement final est réglé en fin de période.",
         trailer: "Bande-annonce", free: "gratuit", full_movie: "Film complet", sub_active: "abonnement actif",
         lock_note: "Un abonnement mensuel actif de {price} Pi est requis pour voir le film complet.",
         login_and_subscribe: "Se connecter et s'abonner", watch_trailer: "Voir la bande-annonce", watch_full: "Voir le film complet",
@@ -441,14 +441,14 @@ const I18N = {
         status_completed: "Abgeschlossen", status_approved: "Genehmigt", status_pending: "Ausstehend",
         no_payments: "Noch keine Zahlungen.", extend_sub: "Abo verlängern", subscribe: "Abonnieren",
         revenue_lead: "Der monatliche Pool wird aus den aktiven Abonnenten berechnet.",
-        monthly_total: "Monatliche Gesamteinnahmen", active_subs: "Aktive Abonnenten", monthly_pool: "Monatlicher Pool", creators_pool: "Creator-Pool", platform_reserve: "Plattform + Reserve",
+        monthly_total: "Monatliche Gesamteinnahmen", active_subs: "Aktive Abonnenten", monthly_pool: "Monatlicher Pool", viewers_pool: "Zuschauer-Pool", creators_pool: "Creator-Pool", creator_earnings: "Creator-Einnahmen", platform_reserve: "Plattform + Reserve",
         per_movie_title: "Geschätzte Creator-Einnahmen pro Film", col_movie: "Film", col_views: "Aufrufe",
         col_month: "Dieser Monat", col_total: "Gesamt", my_films: "Meine Filme", no_films: "Du hast noch keine Filme hinzugefügt.",
         col_last_month: "Einnahmen letzter Monat", col_all_time: "Gesamteinnahmen",
         col_share: "Anteil", col_est: "Gesch. Einnahmen",
         my_share: "Dein Anteil", my_earnings: "Deine Einnahmen",
         revenue_empty: "Noch keine Aufrufdaten. Sie sammeln sich, wenn Abonnenten Filme ansehen.",
-        revenue_note: "Verteilung: 60 % Creator-Pool · 25 % Plattform · 15 % Reserve. Beträge sind Schätzungen; die Auszahlung erfolgt am Periodenende.",
+        revenue_note: "Verteilung: 50 % Zuschauer-Pool · 10 % Creator-Pool · 25 % Plattform · 15 % Reserve. Beträge sind Schätzungen; die Auszahlung erfolgt am Periodenende.",
         trailer: "Trailer", free: "kostenlos", full_movie: "Ganzer Film", sub_active: "Abo aktiv",
         lock_note: "Für den ganzen Film ist ein aktives Monatsabo für {price} Pi erforderlich.",
         login_and_subscribe: "Anmelden und abonnieren", watch_trailer: "Trailer ansehen", watch_full: "Ganzen Film ansehen",
@@ -493,14 +493,14 @@ const I18N = {
         status_completed: "Завершён", status_approved: "Одобрен", status_pending: "В ожидании",
         no_payments: "Платежей пока нет.", extend_sub: "Продлить подписку", subscribe: "Подписаться",
         revenue_lead: "Месячный фонд рассчитывается по активным подписчикам.",
-        monthly_total: "Общий доход за месяц", active_subs: "Активные подписчики", monthly_pool: "Месячный фонд", creators_pool: "Фонд авторов", platform_reserve: "Платформа + резерв",
+        monthly_total: "Общий доход за месяц", active_subs: "Активные подписчики", monthly_pool: "Месячный фонд", viewers_pool: "Фонд зрителей", creators_pool: "Фонд авторов", creator_earnings: "Доход автора", platform_reserve: "Платформа + резерв",
         per_movie_title: "Оценка дохода авторов по фильмам", col_movie: "Фильм", col_views: "Просмотры",
         col_month: "Этот месяц", col_total: "Всего", my_films: "Мои фильмы", no_films: "Вы ещё не добавили фильмы.",
         col_last_month: "Доход за прошлый месяц", col_all_time: "Доход за всё время",
         col_share: "Доля", col_est: "Оценка дохода",
         my_share: "Ваша доля", my_earnings: "Ваш доход",
         revenue_empty: "Пока нет данных о просмотрах. Они появятся, когда подписчики начнут смотреть фильмы.",
-        revenue_note: "Распределение: 60% фонд авторов · 25% платформа · 15% резерв. Суммы приблизительные; окончательный расчёт в конце периода.",
+        revenue_note: "Распределение: 50% фонд зрителей · 10% фонд авторов · 25% платформа · 15% резерв. Суммы приблизительные; окончательный расчёт в конце периода.",
         trailer: "Трейлер", free: "бесплатно", full_movie: "Полный фильм", sub_active: "подписка активна",
         lock_note: "Для просмотра полного фильма нужна активная подписка за {price} Pi в месяц.",
         login_and_subscribe: "Войти и подписаться", watch_trailer: "Смотреть трейлер", watch_full: "Смотреть фильм",
@@ -545,14 +545,14 @@ const I18N = {
         status_completed: "Slutförd", status_approved: "Godkänd", status_pending: "Väntar",
         no_payments: "Du har inga betalningar än.", extend_sub: "Förläng prenumeration", subscribe: "Prenumerera",
         revenue_lead: "Den månatliga poolen beräknas från aktiva prenumeranter.",
-        monthly_total: "Totala månadsintäkter", active_subs: "Aktiva prenumeranter", monthly_pool: "Månatlig pool", creators_pool: "Skapar pool", platform_reserve: "Plattform + reserv",
+        monthly_total: "Totala månadsintäkter", active_subs: "Aktiva prenumeranter", monthly_pool: "Månatlig pool", viewers_pool: "Tittarpool", creators_pool: "Skapar pool", creator_earnings: "Skaparintäkter", platform_reserve: "Plattform + reserv",
         per_movie_title: "Uppskattad skaparintäkt per film", col_movie: "Film", col_views: "Visningar",
         col_month: "Denna månad", col_total: "Totalt", my_films: "Mina filmer", no_films: "Du har inte lagt till några filmer än.",
         col_last_month: "Förra månadens intäkter", col_all_time: "Totala intäkter",
         col_share: "Andel", col_est: "Uppskattad intäkt",
         my_share: "Din andel", my_earnings: "Dina intäkter",
         revenue_empty: "Inga visningsdata än. De samlas när prenumeranter tittar på filmer.",
-        revenue_note: "Fördelning: 60 % skapar pool · 25 % plattform · 15 % reserv. Beloppen är uppskattningar; slutlig utbetalning görs vid periodens slut.",
+        revenue_note: "Fördelning: 50 % tittarpool · 10 % skapar pool · 25 % plattform · 15 % reserv. Beloppen är uppskattningar; slutlig utbetalning görs vid periodens slut.",
         trailer: "Trailer", free: "gratis", full_movie: "Hela filmen", sub_active: "prenumeration aktiv",
         lock_note: "En aktiv månadsprenumeration på {price} Pi krävs för att se hela filmen.",
         login_and_subscribe: "Logga in och prenumerera", watch_trailer: "Se trailern", watch_full: "Se hela filmen",
@@ -1438,7 +1438,7 @@ function openHistoryMonth(month) {
                           '<tr>' +
                               '<td>' + escapeHtml(film.title) + '</td>' +
                               '<td>' + escapeHtml(String(film.views)) + '</td>' +
-                              '<td>' + escapeHtml("1/" + formatPiValue(film.filmPool)) + '</td>' +
+                              '<td>' + escapeHtml("1/" + formatPiValue(film.viewerPool)) + '</td>' +
                               '<td>' + escapeHtml(formatPiExact(film.myPi)) + ' Pi</td>' +
                           '</tr>'
                       );
@@ -1455,10 +1455,13 @@ function openHistoryMonth(month) {
         '<p class="revenue-total">' +
             escapeHtml(t("monthly_pool")) + ': <strong>' + escapeHtml(formatPiValue(entry.poolPi)) + ' Pi</strong>' +
             ' · ' + escapeHtml(t("total_views")) + ': <strong>' + escapeHtml(compactNumber(entry.totalViews)) + '</strong>' +
-            (historyLoggedIn
-                ? ' · ' + escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiExact(entry.myPi)) + ' Pi</strong>'
-                : '') +
         '</p>' +
+        (historyLoggedIn
+            ? '<p class="revenue-total">' +
+                  escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiExact(entry.myPi)) + ' Pi</strong>' +
+                  ' · ' + escapeHtml(t("creator_earnings")) + ': <strong>' + escapeHtml(formatPiExact(entry.myCreatorPi)) + ' Pi</strong>' +
+              '</p>'
+            : '') +
         films;
 
     modal.classList.add("open");
@@ -1513,12 +1516,14 @@ async function loadRevenue() {
                     '<td>' + escapeHtml(movie.title) + '</td>' +
                     '<td>' + escapeHtml(String(movie.views)) + '</td>' +
                     '<td>' + escapeHtml(Math.round(movie.share * 100) + "%") + '</td>' +
-                    '<td>' + escapeHtml("1/" + formatPiValue(movie.estimatedCreatorPi)) + '</td>' +
+                    '<td>' + escapeHtml("1/" + formatPiValue(movie.viewerPoolPi)) + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(earning)) + ' Pi</td>' +
+                    '<td>' + escapeHtml(formatPiExact(movie.creatorPi)) + ' Pi</td>' +
                 '</tr>'
             );
         }).join("");
 
+        const viewersPct = Math.round(data.split.viewers * 100);
         const creatorsPct = Math.round(data.split.creators * 100);
         const platformPct = Math.round(data.split.platform * 100);
         const reservePct = Math.round(data.split.reserve * 100);
@@ -1530,6 +1535,7 @@ async function loadRevenue() {
                 revenueStat(t("active_subs"), String(data.subscribers)) +
                 revenueStat(t("monthly_pool"), formatPiValue(data.monthlyPool) + " Pi") +
                 revenueStat(t("total_views"), compactNumber(data.totalViews)) +
+                revenueStat(t("viewers_pool") + " (" + viewersPct + "%)", formatPiValue(data.amounts.viewers) + " Pi") +
                 revenueStat(t("creators_pool") + " (" + creatorsPct + "%)", formatPiValue(data.amounts.creators) + " Pi") +
                 revenueStat(
                     t("platform_reserve") + " (" + platformPct + "% + " + reservePct + "%)",
@@ -1540,7 +1546,7 @@ async function loadRevenue() {
                 '<h3>' + escapeHtml(t("per_movie_title")) + '</h3>' +
                 (listed.length
                     ? '<table>' +
-                          '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_views")) + '</th><th>' + escapeHtml(t("col_share")) + '</th><th>' + escapeHtml(t("my_share")) + '</th><th>' + escapeHtml(t("my_earnings")) + '</th></tr></thead>' +
+                          '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_views")) + '</th><th>' + escapeHtml(t("col_share")) + '</th><th>' + escapeHtml(t("my_share")) + '</th><th>' + escapeHtml(t("my_earnings")) + '</th><th>' + escapeHtml(t("creators_pool")) + '</th></tr></thead>' +
                           '<tbody>' + rows + '</tbody>' +
                       '</table>'
                     : '<p class="muted">' + escapeHtml(loggedIn ? t("revenue_empty") : t("profile_login_prompt")) + '</p>') +
