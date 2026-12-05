@@ -479,11 +479,20 @@ app.get("/api/profile", async (req, res) => {
             pastMonths.push({
                 month: entry.month,
                 creatorsPool: Number(entry.pool_pi) * REVENUE_SPLIT.creators,
+                viewersPool: Number(entry.pool_pi) * REVENUE_SPLIT.viewers,
                 totalViews: monthViews,
                 byMovie: new Map(
                     monthRows.map((row) => [row.movie_id, Number(row.views)])
                 )
             });
+        }
+
+        const userMonthViews = new Map();
+        for (const monthData of pastMonths) {
+            userMonthViews.set(
+                monthData.month,
+                await getMonthViewRows(monthData.month, user.uid)
+            );
         }
 
         const films = creatorFilms.map((film) => {
@@ -509,12 +518,23 @@ app.get("/api/profile", async (req, res) => {
 
             for (const monthData of pastMonths) {
                 const filmMonthViews = monthData.byMovie.get(film.id) || 0;
-                const sharePi =
+                const creatorSharePi =
                     monthData.totalViews > 0
                         ? monthData.creatorsPool * (filmMonthViews / monthData.totalViews)
                         : 0;
 
-                allTimePi += sharePi;
+                const monthUserRows = userMonthViews.get(monthData.month) || [];
+                const monthUserRow =
+                    monthUserRows.find((row) => row.movie_id === film.id) || null;
+                const monthMyViews = monthUserRow
+                    ? Math.min(1, Number(monthUserRow.my_views) || 0)
+                    : 0;
+                const monthViewerPi =
+                    monthData.totalViews > 0
+                        ? monthData.viewersPool * (monthMyViews / monthData.totalViews)
+                        : 0;
+
+                allTimePi += creatorSharePi + monthViewerPi;
             }
 
             return {
