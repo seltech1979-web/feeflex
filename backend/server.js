@@ -9,6 +9,7 @@ const fs = require("fs");
 const {
     listMovies,
     getMovie,
+    listMoviesByCreator,
     getSubscription,
     isSubscribed,
     activateSubscription,
@@ -424,6 +425,31 @@ app.get("/api/profile", async (req, res) => {
         const payments = await listUserPayments(user.uid, 10);
         const language = await getUserLanguage(user.uid);
 
+        // Üreticinin filmleri: bu ayki ve toplam izlenme + tahmini kazanç
+        const creatorFilms = await listMoviesByCreator(user.uid);
+        const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
+        const monthTotalViews = snapshot.views.reduce(
+            (sum, row) => sum + Number(row.views),
+            0
+        );
+        const creatorsPool =
+            snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.creators;
+
+        const films = creatorFilms.map((film) => {
+            const monthViews = Number(film.this_month_view_count) || 0;
+
+            return {
+                id: film.id,
+                title: film.title,
+                monthViews,
+                totalViews: Number(film.view_count) || 0,
+                estimatedPi:
+                    monthTotalViews > 0
+                        ? creatorsPool * (monthViews / monthTotalViews)
+                        : 0
+            };
+        });
+
         const remainingDays = subscription.endsAt
             ? Math.max(
                   0,
@@ -439,6 +465,7 @@ app.get("/api/profile", async (req, res) => {
             user: { uid: user.uid, username: user.username, language },
             subscription: { ...subscription, remainingDays },
             payments,
+            films,
             price: SUBSCRIPTION_PRICE,
             days: SUBSCRIPTION_DAYS
         });

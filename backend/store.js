@@ -63,6 +63,22 @@ async function getMovie(id) {
     return memory.movies.find((movie) => movie.id === id) || null;
 }
 
+// Bir üreticinin yayınlanmış filmleri (istatistik sütunlarıyla)
+async function listMoviesByCreator(piUid) {
+    if (!hasDb || !piUid) return [];
+
+    const { rows } = await pool.query(
+        `select ${MOVIE_COLUMNS}
+         from movies
+         where creator_pi_uid = $1
+           and status = 'published'
+         order by created_at asc`,
+        [piUid]
+    );
+
+    return rows;
+}
+
 async function getSubscription(piUid) {
     if (!piUid) return { active: false, endsAt: null };
 
@@ -382,6 +398,7 @@ async function setUserLanguage(piUid, language) {
 module.exports = {
     listMovies,
     getMovie,
+    listMoviesByCreator,
     getSubscription,
     isSubscribed,
     activateSubscription,
