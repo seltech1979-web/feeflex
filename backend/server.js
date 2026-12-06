@@ -1566,7 +1566,8 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         const signData = await signRes.json().catch(() => ({}));
         if (!signRes.ok || !signData.url) {
             console.error('Supabase sign error:', signRes.status, signData);
-            return res.status(502).json({ success: false, error: 'Upload URL alınamadı.' });
+            const detail = (signData && (signData.error || signData.message || signData.statusCode)) ? String(signData.error || signData.message || signData.statusCode) : ('HTTP ' + signRes.status);
+            return res.status(502).json({ success: false, error: 'Upload URL alınamadı: ' + detail });
         }
 
         const signedUrl = signData.url.startsWith('http')
