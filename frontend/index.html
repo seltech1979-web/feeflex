@@ -2761,8 +2761,8 @@ document.addEventListener("DOMContentLoaded", function () {
         #comment-send-btn:disabled, #inline-comment-send:disabled { opacity: 0.5; cursor: default; }
         .inline-comments { margin-top: 22px; border-top: 1px solid #2a2140; padding-top: 14px; }
         .inline-comments-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #f5f5f5; }
-        .inline-comments-list { padding-right: 4px; }
-        .inline-comments-list.scrolling { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+        .inline-comments-list { padding-right: 4px; overflow-y: visible; }
+        .inline-comments-list.scrolling { max-height: 240px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
         .inline-comments-composer { margin-top: 10px; }
         .player-block { margin-top: 16px; }
         .player-label {
