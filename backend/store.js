@@ -228,19 +228,17 @@ async function getRevenueSnapshot(periodDays = 30) {
          group by movie_id`
     );
 
-    // Havuz: bu ay içinde tamamlanan abonelik ödemeleri (gerçek tahsilat)
-    const poolRows = await pool.query(
-        `select coalesce(sum(amount), 0) as total
-         from payments
-         where status = 'completed'
-           and coalesce(completed_at, created_at) >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
-           and coalesce(completed_at, created_at) < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')`
+    // Havuz: bu ayda kapsanan günlere göre prorata (1 Pi = 30 gün)
+    const { rows: monthRow } = await pool.query(
+        `select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`
     );
+    const currentMonth = monthRow[0].month;
+    const paymentPool = await getProratedMonthPool(currentMonth);
 
     return {
         subscribers: subscribers.rows[0].total,
         views: views.rows,
-        paymentPool: Number(poolRows.rows[0].total) || 0
+        paymentPool: Number(paymentPool) || 0
     };
 }
 
@@ -535,8 +533,64 @@ async function listUserFavorites(piUid, limit = 50) {
     return rows;
 }
 
+function monthBoundsUtc(month) {
+    // month: YYYY-MM
+    const start = new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5,7)) - 1, 1, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(Number(month.slice(0,4)), Number(month.slice(5,7)), 1, 0, 0, 0, 0));
+    return { start, end };
+}
+
+function proratedPoolForMonth(payments, month, subscriptionDays, subscriptionPrice) {
+    const { start, end } = monthBoundsUtc(month);
+    const dayMs = 24 * 60 * 60 * 1000;
+    let total = 0;
+
+    for (const p of payments) {
+        const amount = Number(p.amount) || 0;
+        if (!(amount > 0)) continue;
+        const daysBought = (amount / subscriptionPrice) * subscriptionDays;
+        if (!(daysBought > 0)) continue;
+        const coverageStart = new Date(p.completed_at || p.created_at);
+        if (isNaN(coverageStart.getTime())) continue;
+        const coverageEnd = new Date(coverageStart.getTime() + daysBought * dayMs);
+
+        const overlapStart = coverageStart > start ? coverageStart : start;
+        const overlapEnd = coverageEnd < end ? coverageEnd : end;
+        const overlapDays = Math.max(0, (overlapEnd.getTime() - overlapStart.getTime()) / dayMs);
+        if (overlapDays <= 0) continue;
+
+        total += overlapDays * (subscriptionPrice / subscriptionDays);
+    }
+
+    return total;
+}
+
+async function getProratedMonthPool(month) {
+    if (!hasDb) return 0;
+    const { start, end } = monthBoundsUtc(month);
+    // fetch payments that may overlap this month
+    const { rows } = await pool.query(
+        `select amount, status, created_at, completed_at
+         from payments
+         where status = 'completed'`
+    );
+    return proratedPoolForMonth(rows, month, SUBSCRIPTION_DAYS, SUBSCRIPTION_PRICE);
+}
+
+async function recomputeMonthlyPools() {
+    if (!hasDb) return;
+    const { rows: poolMonths } = await pool.query(`select month from monthly_pools`);
+    for (const row of poolMonths) {
+        const total = await getProratedMonthPool(row.month);
+        await pool.query(
+            `update monthly_pools set pool_pi = $2 where month = $1`,
+            [row.month, total]
+        );
+    }
+}
+
 // Ay kapandığında o ayın havuzunu otomatik kaydeder (UTC sınırı).
-// Havuz: o ay içinde tamamlanan abonelik ödemelerinin toplamı (gerçek tahsilat).
+// Havuz: tamamlanan ödemelerin, kapsadığı günlere göre bu aya düşen prorata toplamı.
 async function ensurePreviousMonthPool() {
     if (!hasDb) return;
 
@@ -555,18 +609,9 @@ async function ensurePreviousMonthPool() {
 
     if (existing.length) return;
 
-    const { rows: sumRows } = await pool.query(
-        `select coalesce(sum(amount), 0) as total
-         from payments
-         where status = 'completed'
-           and coalesce(completed_at, created_at) >= ($1::date::timestamp at time zone 'UTC')
-           and coalesce(completed_at, created_at) < (($1::date + interval '1 month')::timestamp at time zone 'UTC')`,
-        [month + "-01"]
-    );
+    const total = await getProratedMonthPool(month);
 
-    const total = Number((sumRows[0] && sumRows[0].total) || 0);
-
-    if (!total) return;
+    if (!(total > 0)) return;
 
     await pool.query(
         `insert into monthly_pools (month, pool_pi)
@@ -752,6 +797,8 @@ module.exports = {
     listMonthlyPools,
     getMonthViewRows,
     ensurePreviousMonthPool,
+    recomputeMonthlyPools,
+    getProratedMonthPool,
     listComments,
     createComment,
     toggleMovieLike,
