@@ -29,6 +29,9 @@ const {
     toggleMovieLike,
     isMovieLiked,
     listLikedMovieIds,
+    toggleMovieFavorite,
+    listFavoritedMovieIds,
+    listUserFavorites,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -265,13 +268,18 @@ app.get("/api/movies", async (req, res) => {
         const movies = await listMovies();
         const user = await getAuthUser(req);
         let likedSet = new Set();
+        let favoritedSet = new Set();
 
         if (user) {
-            const likedIds = await listLikedMovieIds(user.uid);
+            const [likedIds, favoritedIds] = await Promise.all([
+                listLikedMovieIds(user.uid),
+                listFavoritedMovieIds(user.uid)
+            ]);
             likedSet = new Set(likedIds);
+            favoritedSet = new Set(favoritedIds);
         }
 
-        const enriched = movies.map((m) => ({ ...m, liked_by_me: likedSet.has(m.id) }));
+        const enriched = movies.map((m) => ({ ...m, liked_by_me: likedSet.has(m.id), favorited_by_me: favoritedSet.has(m.id) }));
         return res.json({ success: true, movies: enriched });
     } catch (error) {
         console.error("Film listesi hatası:", error);
@@ -297,9 +305,14 @@ app.get("/api/movies/:id", async (req, res) => {
         const user = await getAuthUser(req);
         const canWatchFull = user ? await isSubscribed(user.uid) : false;
         let likedByMe = false;
+        let favoritedByMe = false;
         if (user) {
-            const likedIds = await listLikedMovieIds(user.uid);
+            const [likedIds, favoritedIds] = await Promise.all([
+                listLikedMovieIds(user.uid),
+                listFavoritedMovieIds(user.uid)
+            ]);
             likedByMe = likedIds.includes(movie.id);
+            favoritedByMe = favoritedIds.includes(movie.id);
         }
 
         return res.json({
@@ -308,6 +321,7 @@ app.get("/api/movies/:id", async (req, res) => {
             movie: {
                 ...movie,
                 liked_by_me: likedByMe,
+                favorited_by_me: favoritedByMe,
                 video_url: canWatchFull ? movie.video_url : null
             }
         });
@@ -363,6 +377,31 @@ app.post("/api/movies/:id/like", async (req, res) => {
         return res.status(500).json({
             success: false,
             error: "Beğeni alınamadı."
+        });
+    }
+});
+
+
+// Favori (izleme listesi) toggle
+app.post("/api/movies/:id/favorite", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const result = await toggleMovieFavorite(req.params.id, user.uid);
+
+        return res.json({ success: true, favorited: result.favorited });
+    } catch (error) {
+        console.error("Favori hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Favori güncellenemedi."
         });
     }
 });
@@ -698,6 +737,7 @@ app.get("/api/profile", async (req, res) => {
         const payments = await listUserPayments(user.uid, 10);
         const language = await getUserLanguage(user.uid);
         const watchHistory = await listUserWatchHistory(user.uid, 50);
+        const favorites = await listUserFavorites(user.uid, 50);
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
         const creatorFilms = await listMoviesByCreator(user.uid);
@@ -789,6 +829,7 @@ app.get("/api/profile", async (req, res) => {
             payments,
             films,
                         watchHistory,
+            favorites,
             price: SUBSCRIPTION_PRICE,
             days: SUBSCRIPTION_DAYS
         });

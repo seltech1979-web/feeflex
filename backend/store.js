@@ -347,6 +347,64 @@ async function listLikedMovieIds(piUid) {
     return rows.map((r) => r.movie_id);
 }
 
+async function toggleMovieFavorite(movieId, piUid) {
+    if (!hasDb) {
+        return { favorited: false };
+    }
+
+    const { rows } = await pool.query(
+        `select 1 from movie_favorites
+         where movie_id = $1 and pi_uid = $2
+         limit 1`,
+        [movieId, piUid]
+    );
+
+    if (rows.length > 0) {
+        await pool.query(
+            `delete from movie_favorites
+             where movie_id = $1 and pi_uid = $2`,
+            [movieId, piUid]
+        );
+        return { favorited: false };
+    }
+
+    await pool.query(
+        `insert into movie_favorites (movie_id, pi_uid)
+         values ($1, $2)
+         on conflict do nothing`,
+        [movieId, piUid]
+    );
+
+    return { favorited: true };
+}
+
+async function listFavoritedMovieIds(piUid) {
+    if (!hasDb || !piUid) return [];
+
+    const { rows } = await pool.query(
+        `select movie_id from movie_favorites where pi_uid = $1`,
+        [piUid]
+    );
+
+    return rows.map((r) => r.movie_id);
+}
+
+async function listUserFavorites(piUid, limit = 50) {
+    if (!hasDb || !piUid) return [];
+
+    const { rows } = await pool.query(
+        `select f.movie_id, f.created_at as favorited_at, m.title, m.poster_url
+         from movie_favorites f
+         left join movies m on m.id = f.movie_id
+         where f.pi_uid = $1
+         order by f.created_at desc
+         limit $2`,
+        [piUid, limit]
+    );
+
+    return rows;
+}
+
 // Ay kapandığında o ayın havuzunu otomatik kaydeder (UTC sınırı).
 // Havuz: o ay içinde aboneliği aktif olan tekil kullanıcı sayısı × abonelik ücreti.
 async function ensurePreviousMonthPool() {
@@ -568,6 +626,9 @@ module.exports = {
     toggleMovieLike,
     isMovieLiked,
     listLikedMovieIds,
+    toggleMovieFavorite,
+    listFavoritedMovieIds,
+    listUserFavorites,
     upsertUser,
     getUserLanguage,
     setUserLanguage,

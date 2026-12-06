@@ -95,6 +95,16 @@ create table if not exists movie_likes (
     primary key (movie_id, pi_uid)
 );
 
+-- Favoriler / izleme listesi
+create table if not exists movie_favorites (
+    movie_id text not null references movies (id) on delete cascade,
+    pi_uid text not null,
+    created_at timestamptz not null default now(),
+    primary key (movie_id, pi_uid)
+);
+
+create index if not exists movie_favorites_user_idx on movie_favorites (pi_uid, created_at desc);
+
 -- Geçmiş ayların gelir havuzu (ay: YYYY-MM)
 create table if not exists monthly_pools (
     month text primary key,

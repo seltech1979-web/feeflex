@@ -161,6 +161,7 @@ const I18N = {
         payment_history: "Ödeme Geçmişi", col_date: "Tarih", col_amount: "Tutar", col_status: "Durum", col_txid: "İşlem",
         watch_history: "İzlediklerim", no_watch_history: "Henüz izleme geçmişin yok.", col_last_watched: "Son İzleme", col_watch_count: "İzleme",
         search_placeholder: "Film veya üretici ara...", all_genres: "Tüm türler", load_more: "Daha fazla göster", no_results: "Sonuç bulunamadı.",
+        favorites_title: "Favorilerim", no_favorites: "Henüz favori filmin yok.", favorite_add: "Favorilere ekle", favorite_remove: "Favorilerden çıkar",
         status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
         no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
@@ -218,6 +219,7 @@ const I18N = {
         payment_history: "Payment History", col_date: "Date", col_amount: "Amount", col_status: "Status", col_txid: "Transaction",
         watch_history: "Watch History", no_watch_history: "No watch history yet.", col_last_watched: "Last Watched", col_watch_count: "Watches",
         search_placeholder: "Search movies or creators...", all_genres: "All genres", load_more: "Load more", no_results: "No results found.",
+        favorites_title: "My Favorites", no_favorites: "No favorite movies yet.", favorite_add: "Add to favorites", favorite_remove: "Remove from favorites",
         status_completed: "Completed", status_approved: "Approved", status_pending: "Pending",
         no_payments: "You have no payments yet.", extend_sub: "Extend Subscription", subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
@@ -1161,6 +1163,7 @@ let movieGenre = "";
 let movieVisibleCount = 12;
 const MOVIE_PAGE_SIZE = 12;
 const likedMovieIds = {};
+const favoritedMovieIds = {};
 
 function sortedHomeMovies() {
     const list = Array.isArray(homeMovies) ? homeMovies.slice() : [];
@@ -1281,10 +1284,14 @@ function renderHomeMovies() {
             : "";
 
         const liked = Object.prototype.hasOwnProperty.call(likedMovieIds, movie.id) && likedMovieIds[movie.id];
+        const favorited = Object.prototype.hasOwnProperty.call(favoritedMovieIds, movie.id) && favoritedMovieIds[movie.id];
         const likeIcon = liked
             ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#ed4956" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
             : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.1 8.64l-.1.1-.11-.11C10.14 6.9 7.28 6.9 5.53 8.64c-1.75 1.74-1.75 4.57 0 6.31L12 21.35l6.47-6.4c1.75-1.74 1.75-4.57 0-6.31-1.75-1.74-4.61-1.74-6.37 0z"/></svg>';
         const commentIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+        const favIcon = favorited
+            ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1304,6 +1311,7 @@ function renderHomeMovies() {
                 '<div class="movie-actions">' +
                     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                     '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
+                    '<button type="button" class="movie-action fav-btn' + (favorited ? ' favorited' : '') + '" aria-label="' + escapeHtml(favorited ? t("favorite_remove") : t("favorite_add")) + '" onclick="event.stopPropagation(); toggleFavoriteMovie(\'' + escapeHtml(movie.id) + '\')">' + favIcon + '</button>' +
                     '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + '</span></span>' +
                     creatorHtml +
                 '</div>' +
@@ -1343,7 +1351,10 @@ async function loadMovies() {
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
 
         homeMovies.forEach(function (movie) {
-            if (movie && movie.id) likedMovieIds[movie.id] = Boolean(movie.liked_by_me);
+            if (movie && movie.id) {
+                likedMovieIds[movie.id] = Boolean(movie.liked_by_me);
+                favoritedMovieIds[movie.id] = Boolean(movie.favorited_by_me);
+            }
         });
 
         renderPopularity(homeMovies);
@@ -1513,10 +1524,15 @@ async function openMovie(id, trailerOnly, focusComments) {
 
         const liked = Boolean(movie.liked_by_me);
         likedMovieIds[movie.id] = liked;
+        const favorited = Boolean(movie.favorited_by_me);
+        favoritedMovieIds[movie.id] = favorited;
         const likeIcon = liked
             ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#ed4956" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
             : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.1 8.64l-.1.1-.11-.11C10.14 6.9 7.28 6.9 5.53 8.64c-1.75 1.74-1.75 4.57 0 6.31L12 21.35l6.47-6.4c1.75-1.74 1.75-4.57 0-6.31-1.75-1.74-4.61-1.74-6.37 0z"/></svg>';
         const commentIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+        const favIcon = favorited
+            ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
         const safeTitle = escapeHtml(movie.title).replace(/'/g, "\\'");
@@ -1531,6 +1547,7 @@ async function openMovie(id, trailerOnly, focusComments) {
             '<div class="movie-actions modal-movie-actions">' +
                 '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="toggleLikeMovie(\'' + escapeHtml(movie.id) + '\', true)">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                 '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="focusInlineComments()">' + commentIcon + '<span class="action-count" id="modal-comment-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
+                '<button type="button" class="movie-action fav-btn' + (favorited ? ' favorited' : '') + '" aria-label="' + escapeHtml(favorited ? t("favorite_remove") : t("favorite_add")) + '" onclick="toggleFavoriteMovie(\'' + escapeHtml(movie.id) + '\', true)">' + favIcon + '</button>' +
                 '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + '</span></span>' +
                 creatorHtml +
             '</div>';
@@ -1790,6 +1807,26 @@ async function loadProfile() {
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_watch_history")) + '</p>';
 
+        const favorites = Array.isArray(data.favorites) ? data.favorites : [];
+        const favoritesHtml = favorites.length
+            ? '<div class="payments">' +
+                  '<h3>' + escapeHtml(t("favorites_title")) + '</h3>' +
+                  '<table>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_date")) + '</th></tr></thead>' +
+                      '<tbody>' +
+                          favorites.map(function (item) {
+                              return (
+                                  '<tr>' +
+                                      '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(item.movie_id) + '\')">' + escapeHtml(item.title || item.movie_id) + '</button></td>' +
+                                      '<td>' + escapeHtml(formatDate(item.favorited_at)) + '</td>' +
+                                  '</tr>'
+                              );
+                          }).join("") +
+                      '</tbody>' +
+                  '</table>' +
+              '</div>'
+            : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_favorites")) + '</p>';
+
         body.innerHTML =
             '<div class="profile-grid">' +
                 '<div class="stat">' +
@@ -1810,6 +1847,7 @@ async function loadProfile() {
                 '</div>' +
             '</div>' +
             '<div class="profile-actions">' + actionButton + '</div>' +
+            favoritesHtml +
             watchHistoryHtml +
             filmsHtml +
             paymentsHtml;
@@ -2216,6 +2254,45 @@ async function sendInlineComment(content, parentId) {
     } catch (error) {
         console.error("Yorum gönderilemedi:", error);
         alert(t("alert_login_error", { error: error.message || error }));
+    }
+}
+
+async function toggleFavoriteMovie(movieId, fromModal) {
+    if (!getSessionToken()) {
+        alert(t("comment_login"));
+        return;
+    }
+
+    try {
+        const result = await apiPost("/api/movies/" + encodeURIComponent(movieId) + "/favorite", {});
+        const favorited = Boolean(result.favorited);
+        favoritedMovieIds[movieId] = favorited;
+
+        const movie = homeMovies.find(function (m) { return m.id === movieId; });
+        if (movie) movie.favorited_by_me = favorited;
+
+        renderHomeMovies();
+
+        if (fromModal && currentMovieId === movieId) {
+            const modal = document.getElementById("movie-modal");
+            const btn = modal ? modal.querySelector(".fav-btn") : null;
+            if (btn) {
+                btn.classList.toggle("favorited", favorited);
+                btn.setAttribute("aria-label", favorited ? t("favorite_remove") : t("favorite_add"));
+                btn.innerHTML = favorited
+                    ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+            }
+        }
+
+        // profile favorites section may need refresh
+        if (document.getElementById("profile-body") && getSessionToken()) {
+            // lightweight: just reload profile when visible
+            const profilePanel = document.getElementById("profil");
+            if (profilePanel && !profilePanel.hidden) loadProfile();
+        }
+    } catch (error) {
+        console.error("Favori güncellenemedi:", error);
     }
 }
 
@@ -2891,6 +2968,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .movie-action .action-count { color: #ddd; font-size: 14px; font-weight: 600; min-width: 10px; }
         .movie-action.like-btn.liked { color: #ed4956; }
         .movie-action:active { transform: scale(0.96); }
+        .movie-action.fav-btn.favorited { color: #e3b341; }
         .creator-indicator { max-width: 45%; }
         .creator-indicator .creator-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; max-width: 140px; vertical-align: bottom; }
         .comments-card { display: flex; flex-direction: column; max-width: 520px; }
