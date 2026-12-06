@@ -1464,6 +1464,69 @@ document.addEventListener('click', function (e) {
     if (!wrap.contains(e.target)) panel.setAttribute('hidden', '');
 });
 
+async function uploadToSignedUrl(kind, file) {
+    const token = getSessionToken();
+    const res = await fetch(API_BASE + '/api/uploads/signed-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ kind: kind, fileName: file.name, contentType: file.type || (kind === 'poster' ? 'image/jpeg' : 'video/mp4') })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Upload URL alınamadı.');
+    const put = await fetch(data.signedUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
+        body: file
+    });
+    if (!put.ok) {
+        const t = await put.text().catch(() => '');
+        throw new Error('Dosya yüklenemedi (' + put.status + '). ' + t.slice(0, 120));
+    }
+    return data.publicUrl;
+}
+
+async function submitFilmUpload(event) {
+    event.preventDefault();
+    const status = document.getElementById('up-status');
+    const btn = document.getElementById('up-submit');
+    const token = getSessionToken();
+    if (!token) { alert(t('alert_login_required')); return; }
+    const videoFile = document.getElementById('up-video').files[0];
+    if (!videoFile) { alert('Video seç.'); return; }
+    const posterFile = document.getElementById('up-poster').files[0];
+    const title = document.getElementById('up-title').value.trim();
+    const genre = document.getElementById('up-genre').value.trim();
+    const description = document.getElementById('up-desc').value.trim();
+    const yearVal = document.getElementById('up-year').value;
+
+    btn.disabled = true;
+    try {
+        status.textContent = 'Video yükleniyor...';
+        const videoUrl = await uploadToSignedUrl('video', videoFile);
+        let posterUrl = null;
+        if (posterFile) {
+            status.textContent = 'Poster yükleniyor...';
+            posterUrl = await uploadToSignedUrl('poster', posterFile);
+        }
+        status.textContent = 'Film kaydediliyor...';
+        const res = await fetch(API_BASE + '/api/movies', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ title, genre, description, video_url: videoUrl, poster_url: posterUrl, release_year: yearVal ? Number(yearVal) : null })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Film kaydedilemedi.');
+        status.textContent = 'Film yüklendi ✅';
+        document.getElementById('upload-form').reset();
+        loadMovies();
+    } catch (err) {
+        console.error(err);
+        status.textContent = 'Hata: ' + (err.message || 'Yükleme başarısız.');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 async function loadMovies() {
     const container = document.getElementById("movies");
 
@@ -3414,6 +3477,10 @@ document.addEventListener("DOMContentLoaded", function () {
         .profile-avatar-name { margin:0 0 8px; font-size:18px; font-weight:700; color:#f3ecdf; }
         .profile-avatar-btn { display:inline-block; cursor:pointer; }
         .btn.small { padding:8px 12px; font-size:13px; }
+        .upload-form { display:grid; gap:10px; max-width:640px; margin-top:14px; }
+        .upload-form label { display:grid; gap:6px; font-size:14px; color:#e7d9a8; }
+        .upload-form input[type="text"], .upload-form input[type="number"], .upload-form textarea, .upload-form input[type="file"] { background:#1a1426; color:#f3ecdf; border:1px solid #3a2d4e; border-radius:8px; padding:10px; font:inherit; }
+        .upload-form textarea { resize:vertical; }
         .profile-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -3682,9 +3749,16 @@ document.addEventListener("DOMContentLoaded", function () {
             <section id="creator">
                 <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
                 <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
-                <button data-i18n="creator_btn" onclick="startFilmUpload()">
-                    Film Yükle
-                </button>
+                <form id="upload-form" class="upload-form" onsubmit="submitFilmUpload(event)">
+                    <label>Film adı<input id="up-title" type="text" maxlength="120" required></label>
+                    <label>Tür<input id="up-genre" type="text" maxlength="60" placeholder="Kısa Film"></label>
+                    <label>Açıklama<textarea id="up-desc" maxlength="2000" rows="3" placeholder="Film hakkında kısa açıklama"></textarea></label>
+                    <label>Yıl<input id="up-year" type="number" min="1900" max="2100" placeholder="2026"></label>
+                    <label>Poster (jpg/png/webp)<input id="up-poster" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                    <label>Video (mp4/webm/mov)<input id="up-video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>
+                    <button id="up-submit" class="btn" type="submit">Filmi Yükle</button>
+                    <p id="up-status" class="muted" style="margin-top:10px;"></p>
+                </form>
             </section>
         </main>
     </div>

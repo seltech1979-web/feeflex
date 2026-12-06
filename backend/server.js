@@ -10,6 +10,7 @@ const {
     listMovies,
     getMovie,
     listMoviesByCreator,
+    createMovie,
     getSubscription,
     isSubscribed,
     activateSubscription,
@@ -366,6 +367,45 @@ app.get("/api/movies", async (req, res) => {
 });
 
 // Film detayı (tam film yalnızca aktif aboneye açılır)
+app.post("/api/movies", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
+        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
+        const video_url = String((req.body && req.body.video_url) || '').trim();
+        const poster_url = String((req.body && req.body.poster_url) || '').trim();
+        const trailer_url = String((req.body && req.body.trailer_url) || '').trim();
+        const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
+
+        if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
+        if (!video_url) return res.status(400).json({ success: false, error: "Video gerekli." });
+
+        const base = title.toLowerCase()
+            .replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c')
+            .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0, 60) || 'film';
+        const id = base + '-' + Date.now().toString(36).slice(-6);
+
+        const movie = await createMovie({
+            id, title, genre, description,
+            poster_url: poster_url || null,
+            trailer_url: trailer_url || null,
+            video_url,
+            creator_pi_uid: user.uid,
+            duration_seconds: null,
+            release_year
+        });
+
+        if (!movie) return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
+        return res.json({ success: true, movie });
+    } catch (error) {
+        console.error("Film oluşturma hatası:", error);
+        return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
+    }
+});
+
 app.get("/api/movies/:id", async (req, res) => {
     try {
         const movie = await getMovie(req.params.id);
@@ -1480,6 +1520,64 @@ app.post("/api/notifications/read-all", async (req, res) => {
         return res.json({ success: true });
     } catch (error) {
         return res.status(500).json({ success: false, error: "Bildirimler güncellenemedi." });
+    }
+});
+
+// Supabase Storage signed upload (Film ekle)
+function getSupabaseStorageConfig() {
+    const url = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+    const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
+    const bucket = (process.env.SUPABASE_STORAGE_BUCKET || 'movies').trim();
+    return { url, key, bucket };
+}
+
+app.post("/api/uploads/signed-url", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const { url, key, bucket } = getSupabaseStorageConfig();
+        if (!url || !key) return res.status(500).json({ success: false, error: "Storage yapılandırılmadı (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." });
+
+        const kind = String((req.body && req.body.kind) || 'video');
+        const fileName = String((req.body && req.body.fileName) || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+        const contentType = String((req.body && req.body.contentType) || '').toLowerCase();
+
+        const allowedVideo = ['video/mp4', 'video/webm', 'video/quicktime'];
+        const allowedPoster = ['image/jpeg', 'image/png', 'image/webp'];
+        const isPoster = kind === 'poster';
+        const allowed = isPoster ? allowedPoster : allowedVideo;
+        if (!allowed.includes(contentType)) {
+            return res.status(400).json({ success: false, error: "Desteklenmeyen dosya türü." });
+        }
+
+        const safeUid = String(user.uid).replace(/[^a-zA-Z0-9_-]/g, '');
+        const objectPath = (isPoster ? 'posters/' : 'videos/') + safeUid + '/' + Date.now() + '-' + fileName;
+
+        const signRes = await fetch(url + '/storage/v1/object/upload/sign/' + encodeURIComponent(bucket) + '/' + objectPath.split('/').map(encodeURIComponent).join('/'), {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + key,
+                'apikey': key,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({})
+        });
+        const signData = await signRes.json().catch(() => ({}));
+        if (!signRes.ok || !signData.url) {
+            console.error('Supabase sign error:', signRes.status, signData);
+            return res.status(502).json({ success: false, error: 'Upload URL alınamadı.' });
+        }
+
+        const signedUrl = signData.url.startsWith('http')
+            ? signData.url
+            : (url + (signData.url.startsWith('/storage/v1') ? '' : '/storage/v1') + signData.url);
+        const publicUrl = url + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + objectPath.split('/').map(encodeURIComponent).join('/');
+
+        return res.json({ success: true, signedUrl, publicUrl, path: objectPath, bucket });
+    } catch (error) {
+        console.error('Signed upload error:', error);
+        return res.status(500).json({ success: false, error: 'Upload hazırlanamadı.' });
     }
 });
 

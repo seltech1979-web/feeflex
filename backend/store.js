@@ -70,6 +70,19 @@ async function getMovie(id) {
 }
 
 // Bir üreticinin yayınlanmış filmleri (istatistik sütunlarıyla)
+async function createMovie(movie) {
+    if (!hasDb) return null;
+    const id = movie.id;
+    const { rows } = await pool.query(
+        `insert into movies (id, title, genre, description, poster_url, trailer_url, video_url, creator_pi_uid, status, duration_seconds, release_year)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,'published',$9,$10)
+         on conflict (id) do nothing
+         returning *`,
+        [id, movie.title, movie.genre || null, movie.description || null, movie.poster_url || null, movie.trailer_url || null, movie.video_url || null, movie.creator_pi_uid || null, movie.duration_seconds || null, movie.release_year || null]
+    );
+    return rows[0] || null;
+}
+
 async function listMoviesByCreator(piUid) {
     if (!hasDb || !piUid) return [];
 
@@ -851,6 +864,7 @@ module.exports = {
     listMovies,
     getMovie,
     listMoviesByCreator,
+    createMovie,
     getSubscription,
     isSubscribed,
     activateSubscription,
