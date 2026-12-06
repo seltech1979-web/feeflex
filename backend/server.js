@@ -187,7 +187,7 @@ const paymentLimiter = createRateLimiter("payment", 60 * 1000, 20);
 const viewLimiter = createRateLimiter("view", 60 * 1000, 30);
 
 app.use("/api", apiLimiter);
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "300kb" }));
 
 async function getAuthUser(req) {
     const authHeader = req.headers.authorization;
