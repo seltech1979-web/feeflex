@@ -473,6 +473,14 @@ app.post("/api/movies/:id/comments", async (req, res) => {
                 }
             } catch (e) { console.error("Reply notification error:", e.message); }
         }
+
+        // Film sahibine yeni yorum bildirimi
+        try {
+            const movie = await getMovie(req.params.id);
+            if (movie && movie.creator_pi_uid && movie.creator_pi_uid !== user.uid) {
+                await createNotification(movie.creator_pi_uid, 'movie_comment', 'Filminde yeni yorum', (user.username || 'Bir kullanıcı') + ' "' + (movie.title || 'filmine') + '" filmine yorum yaptı.', { movieId: req.params.id, commentId: comment.id });
+            }
+        } catch (e) { console.error("Movie comment notification error:", e.message); }
 return res.json({ success: true, comment });
     } catch (error) {
         console.error("Film yorumu hatası:", error);
@@ -1147,6 +1155,10 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             transactionId
         );
 
+        try {
+            await createNotification(user.uid, 'subscription_activated', 'Aboneliğin aktif', 'Ödemen alındı ve aboneliğin aktif edildi.', { paymentId, endsAt });
+        } catch (e) { console.error('Sub notif error:', e.message); }
+
         return res.json({
             success: true,
             subscription: { active: true, endsAt }
@@ -1333,6 +1345,19 @@ app.get("/api/notifications", async (req, res) => {
                 }
             }
         } catch (e) { console.error("Expiry notification error:", e.message); }
+
+        // Abonelik bitti bildirimi (lazy)
+        try {
+            const sub2 = await getSubscription(user.uid);
+            if (sub2 && !sub2.active && sub2.endsAt) {
+                const key = "sub-expired-" + String(sub2.endsAt).slice(0,10);
+                const existing = await listNotifications(user.uid, 50);
+                const already = existing.some(n => n.type === 'subscription_expired' && n.data && n.data.key === key);
+                if (!already) {
+                    await createNotification(user.uid, 'subscription_expired', 'Aboneliğin sona erdi', 'Aboneliğin sona erdi. İzlemeye devam etmek için yeniden abone ol.', { key, endsAt: sub2.endsAt });
+                }
+            }
+        } catch (e) { console.error("Expired notification error:", e.message); }
 
         const [items, unreadCount] = await Promise.all([
             listNotifications(user.uid, 30),
