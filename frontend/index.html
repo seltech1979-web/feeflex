@@ -147,7 +147,7 @@ const I18N = {
         login_pi: "Pi ile Giriş Yap", logout: "Çıkış",
         hero_sub: "Filmleri izle, kendi filmini yükle, Pi kazan.", hero_cta: "Filmleri Keşfet",
         movies_title: "Öne Çıkan Filmler",
-        explore_title: "Keşfet", pop_monthly: "Aylık Popülerlik", pop_all: "Genel Popülerlik",
+        explore_title: "Keşfet", pop_monthly: "Aylık Popüler", pop_all: "Genel Popüler",
         sort_newest: "Son Eklenenler",
         
                 history_title: "Geçmiş Ay Kazançları", total_views: "Toplam İzlenme",
@@ -202,7 +202,7 @@ const I18N = {
         login_pi: "Sign in with Pi", logout: "Log out",
         hero_sub: "Watch movies, upload your own film, earn Pi.", hero_cta: "Explore Movies",
         movies_title: "Featured Movies",
-        explore_title: "Explore", pop_monthly: "Monthly Popularity", pop_all: "All-time Popularity",
+        explore_title: "Explore", pop_monthly: "Monthly Popular", pop_all: "All-time Popular",
         sort_newest: "Newest",
         
                 history_title: "Past Month Earnings", total_views: "Total Views",
@@ -257,7 +257,7 @@ const I18N = {
         login_pi: "Iniciar sesión con Pi", logout: "Salir",
         hero_sub: "Mira películas, sube tu propio film y gana Pi.", hero_cta: "Explorar películas",
         movies_title: "Películas destacadas",
-        explore_title: "Explorar", pop_monthly: "Popularidad mensual", pop_all: "Popularidad total",
+        explore_title: "Explorar", pop_monthly: "Popular mensual", pop_all: "Popular total",
         sort_newest: "Recientes",
         
                 history_title: "Ganancias de meses anteriores", total_views: "Reproducciones totales",
@@ -473,7 +473,7 @@ const I18N = {
         login_pi: "Se connecter avec Pi", logout: "Déconnexion",
         hero_sub: "Regardez des films, publiez votre film et gagnez des Pi.", hero_cta: "Explorer les films",
         movies_title: "Films à la une",
-        explore_title: "Explorer", pop_monthly: "Popularité mensuelle", pop_all: "Popularité globale",
+        explore_title: "Explorer", pop_monthly: "Populaire du mois", pop_all: "Populaire (global)",
         sort_newest: "Récents",
         
                 history_title: "Revenus des mois précédents", total_views: "Vues totales",
@@ -527,7 +527,7 @@ const I18N = {
         login_pi: "Mit Pi anmelden", logout: "Abmelden",
         hero_sub: "Filme ansehen, eigenen Film hochladen, Pi verdienen.", hero_cta: "Filme entdecken",
         movies_title: "Empfohlene Filme",
-        explore_title: "Entdecken", pop_monthly: "Monatliche Beliebtheit", pop_all: "Gesamtbeliebtheit",
+        explore_title: "Entdecken", pop_monthly: "Monatlich beliebt", pop_all: "Beliebt insgesamt",
         sort_newest: "Neueste",
         
                 history_title: "Einnahmen vergangener Monate", total_views: "Aufrufe gesamt",
@@ -635,7 +635,7 @@ const I18N = {
         login_pi: "Logga in med Pi", logout: "Logga ut",
         hero_sub: "Titta på filmer, ladda upp din egen film och tjäna Pi.", hero_cta: "Utforska filmer",
         movies_title: "Utvalda filmer",
-        explore_title: "Utforska", pop_monthly: "Månadspopuläritet", pop_all: "Total popularitet",
+        explore_title: "Utforska", pop_monthly: "Månadspopuläritet", pop_all: "Totalt populära",
         sort_newest: "Senaste",
         
                 history_title: "Intäkter föregående månader", total_views: "Totala visningar",
@@ -3066,8 +3066,8 @@ document.addEventListener("DOMContentLoaded", function () {
             <h2 data-i18n="movies_title">Öne Çıkan Filmler</h2>
             <div class="sort-bar" role="group" aria-label="Film sıralaması">
                 <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
-                <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popülerlik</button>
-                <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popülerlik</button>
+                <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
+                <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popüler</button>
             </div>
             <div class="movies" id="movies">
                 <p class="muted">Filmler yükleniyor...</p>
