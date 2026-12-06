@@ -269,10 +269,12 @@ async function listComments(movieId) {
     if (!hasDb) return [];
 
     const { rows } = await pool.query(
-        `select id, movie_id, pi_uid, parent_id, content, created_at
-         from comments
-         where movie_id = $1
-         order by created_at asc`,
+        `select c.id, c.movie_id, c.pi_uid, c.parent_id, c.content, c.created_at,
+                coalesce(u.username, c.pi_uid) as username
+         from comments c
+         left join users u on u.pi_uid = c.pi_uid
+         where c.movie_id = $1
+         order by c.created_at asc`,
         [movieId]
     );
 

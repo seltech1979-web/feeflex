@@ -1914,11 +1914,6 @@ function renderComments() {
     const listEl = document.getElementById("comments-list");
     if (!listEl) return;
 
-    if (!getSessionToken()) {
-        listEl.innerHTML = '<p class="muted">' + escapeHtml(t("comments_login_prompt")) + '</p>';
-        return;
-    }
-
     const comments = (commentsData || []).slice().sort(function (a, b) { return new Date(a.created_at || 0) - new Date(b.created_at || 0); });
 
     if (!comments.length) {
