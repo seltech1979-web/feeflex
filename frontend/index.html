@@ -160,6 +160,7 @@ const I18N = {
         active: "Aktif", passive: "Pasif", days: "gün",
         payment_history: "Ödeme Geçmişi", col_date: "Tarih", col_amount: "Tutar", col_status: "Durum", col_txid: "İşlem",
         watch_history: "İzlediklerim", no_watch_history: "Henüz izleme geçmişin yok.", col_last_watched: "Son İzleme", col_watch_count: "İzleme",
+        search_placeholder: "Film veya üretici ara...", all_genres: "Tüm türler", load_more: "Daha fazla göster", no_results: "Sonuç bulunamadı.",
         status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
         no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
@@ -216,6 +217,7 @@ const I18N = {
         active: "Active", passive: "Inactive", days: "days",
         payment_history: "Payment History", col_date: "Date", col_amount: "Amount", col_status: "Status", col_txid: "Transaction",
         watch_history: "Watch History", no_watch_history: "No watch history yet.", col_last_watched: "Last Watched", col_watch_count: "Watches",
+        search_placeholder: "Search movies or creators...", all_genres: "All genres", load_more: "Load more", no_results: "No results found.",
         status_completed: "Completed", status_approved: "Approved", status_pending: "Pending",
         no_payments: "You have no payments yet.", extend_sub: "Extend Subscription", subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
@@ -752,6 +754,19 @@ function applyLanguage(lang, skipRender) {
         });
     }
 
+    const searchEl = document.getElementById("movie-search");
+    if (searchEl) searchEl.placeholder = t("search_placeholder");
+    const loadMoreBtn = document.getElementById("load-more-btn");
+    if (loadMoreBtn) loadMoreBtn.textContent = t("load_more");
+    if (homeMovies && homeMovies.length) {
+        refreshGenreFilter();
+    } else {
+        const genreEl = document.getElementById("genre-filter");
+        if (genreEl && genreEl.options.length <= 1) {
+            genreEl.innerHTML = '<option value="">' + escapeHtml(t("all_genres")) + '</option>';
+        }
+    }
+
     updateLoginButton();
 
     if (!skipRender) {
@@ -1141,51 +1156,91 @@ function renderPopularity(movies) {
 // Ana sayfa film sıralaması: newest | monthly | all
 let homeMovies = [];
 let homeSort = "newest";
+let movieSearch = "";
+let movieGenre = "";
+let movieVisibleCount = 12;
+const MOVIE_PAGE_SIZE = 12;
 const likedMovieIds = {};
 
 function sortedHomeMovies() {
-    const list = homeMovies.slice();
+    const list = Array.isArray(homeMovies) ? homeMovies.slice() : [];
 
     if (homeSort === "monthly") {
         return list.sort(function (a, b) {
-            return Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0) ||
-                   Number(b.view_count || 0) - Number(a.view_count || 0) ||
-                   a.title.localeCompare(b.title);
+            const diff = Number(b.this_month_view_count) - Number(a.this_month_view_count);
+            if (diff !== 0) return diff;
+            return Number(b.view_count) - Number(a.view_count);
         });
     }
 
     if (homeSort === "all") {
         return list.sort(function (a, b) {
-            return Number(b.view_count || 0) - Number(a.view_count || 0) ||
-                   Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0) ||
-                   a.title.localeCompare(b.title);
+            const diff = Number(b.view_count) - Number(a.view_count);
+            if (diff !== 0) return diff;
+            return Number(b.this_month_view_count) - Number(a.this_month_view_count);
         });
     }
 
-    // Son eklenenler
     return list.sort(function (a, b) {
-        return (new Date(b.created_at || 0) - new Date(a.created_at || 0)) ||
-               String(b.id).localeCompare(String(a.id));
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
 }
 
-// Poster yüklenemezse kırık görsel yerine mor-altın FeeFlix yedeği gösterilir
-const POSTER_PLACEHOLDER = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400' preserveAspectRatio='xMidYMid slice'>" +
-    "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>" +
-    "<stop offset='0' stop-color='#2a1650'/><stop offset='1' stop-color='#120d1b'/>" +
-    "</linearGradient></defs>" +
-    "<rect width='640' height='400' fill='url(#g)'/>" +
-    "<circle cx='320' cy='185' r='52' fill='none' stroke='#e3b341' stroke-width='6'/>" +
-    "<path d='M302 158 L352 185 L302 212 Z' fill='#e3b341'/>" +
-    "<text x='320' y='300' text-anchor='middle' font-family='Arial, sans-serif' font-size='34' font-weight='700' fill='#e3b341'>FeeFlix</text>" +
-    "</svg>"
-);
+function getFilteredHomeMovies() {
+    const q = movieSearch.trim().toLowerCase();
+    const genre = movieGenre.trim().toLowerCase();
 
-function posterFallback(img) {
-    if (!img) return;
-    img.onerror = null;
-    img.src = POSTER_PLACEHOLDER;
+    return sortedHomeMovies().filter(function (movie) {
+        if (genre && String(movie.genre || "").toLowerCase() !== genre) return false;
+        if (!q) return true;
+
+        const hay = [
+            movie.title || "",
+            movie.description || "",
+            movie.genre || "",
+            movie.creator_username || ""
+        ].join(" ").toLowerCase();
+
+        return hay.indexOf(q) !== -1;
+    });
+}
+
+function refreshGenreFilter() {
+    const select = document.getElementById("genre-filter");
+    if (!select) return;
+
+    const genres = [];
+    (homeMovies || []).forEach(function (movie) {
+        const g = String(movie.genre || "").trim();
+        if (g && genres.indexOf(g) === -1) genres.push(g);
+    });
+    genres.sort(function (a, b) { return a.localeCompare(b, currentLocale()); });
+
+    const current = movieGenre;
+    select.innerHTML = '<option value="">' + escapeHtml(t("all_genres")) + '</option>' +
+        genres.map(function (g) {
+            const sel = g.toLowerCase() === current.toLowerCase() ? ' selected' : '';
+            return '<option value="' + escapeHtml(g) + '"' + sel + '>' + escapeHtml(g) + '</option>';
+        }).join("");
+
+    if (current && !genres.some(function (g) { return g.toLowerCase() === current.toLowerCase(); })) {
+        movieGenre = "";
+        select.value = "";
+    }
+}
+
+function onMovieFilterChange() {
+    const searchEl = document.getElementById("movie-search");
+    const genreEl = document.getElementById("genre-filter");
+    movieSearch = searchEl ? searchEl.value : "";
+    movieGenre = genreEl ? genreEl.value : "";
+    movieVisibleCount = MOVIE_PAGE_SIZE;
+    renderHomeMovies();
+}
+
+function loadMoreMovies() {
+    movieVisibleCount += MOVIE_PAGE_SIZE;
+    renderHomeMovies();
 }
 
 function renderHomeMovies() {
@@ -1193,12 +1248,24 @@ function renderHomeMovies() {
 
     if (!container) return;
 
-    if (!homeMovies.length) {
-        container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
+    refreshGenreFilter();
+
+    const filtered = getFilteredHomeMovies();
+    const visible = filtered.slice(0, movieVisibleCount);
+
+    const loadMoreBtn = document.getElementById("load-more-btn");
+    if (loadMoreBtn) {
+        loadMoreBtn.style.display = filtered.length > movieVisibleCount ? "inline-block" : "none";
+        loadMoreBtn.textContent = t("load_more");
+    }
+
+    if (!filtered.length) {
+        container.innerHTML = '<p class="muted">' + escapeHtml((homeMovies && homeMovies.length) ? t("no_results") : t("movies_empty")) + '</p>';
         return;
     }
 
-    container.innerHTML = sortedHomeMovies().map(function (movie) {
+    container.innerHTML = visible.map(function (movie) {
+
         const poster = movie.poster_url
             ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '" loading="lazy" onerror="posterFallback(this)">' 
             : '<div class="poster"></div>';
@@ -1251,6 +1318,7 @@ function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
 
     homeSort = sort;
+    movieVisibleCount = MOVIE_PAGE_SIZE;
 
     document.querySelectorAll(".sort-btn").forEach(function (button) {
         button.classList.toggle("active", button.getAttribute("data-sort") === sort);
@@ -2630,6 +2698,37 @@ document.addEventListener("DOMContentLoaded", function () {
             padding: 0 16px;
             max-width: 760px;
         }
+        .movie-filters {
+            display: flex;
+            gap: 10px;
+            margin: 4px 0 18px;
+            flex-wrap: wrap;
+        }
+        .movie-search, .genre-filter {
+            background: #241c33;
+            color: #fff;
+            border: 1px solid #3a2d4e;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 14px;
+            outline: none;
+        }
+        .movie-search { flex: 1 1 220px; min-width: 0; }
+        .genre-filter { flex: 0 0 180px; cursor: pointer; }
+        .movie-search:focus, .genre-filter:focus { border-color: #e3b341; }
+        .load-more-wrap { text-align: center; margin: 18px 0 6px; }
+        .load-more-btn {
+            background: transparent;
+            color: #e3b341;
+            border: 1px solid #6a558a;
+            border-radius: 999px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .load-more-btn:hover { border-color: #e3b341; background: rgba(227,179,65,0.08); }
+        @media(max-width:600px) { .genre-filter { flex: 1 1 160px; } }
         .sort-btn {
             background: #211a30;
             color: #c9bfd8;
@@ -3103,8 +3202,17 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
 
         <main>
+            <div class="movie-filters">
+                <input type="search" id="movie-search" class="movie-search" placeholder="Film veya üretici ara..." oninput="onMovieFilterChange()" />
+                <select id="genre-filter" class="genre-filter" onchange="onMovieFilterChange()">
+                    <option value="">Tüm türler</option>
+                </select>
+            </div>
             <div class="movies" id="movies">
                 <p class="muted">Filmler yükleniyor...</p>
+            </div>
+            <div class="load-more-wrap" id="load-more-wrap">
+                <button type="button" id="load-more-btn" class="load-more-btn" onclick="loadMoreMovies()" style="display:none;">Daha fazla göster</button>
             </div>
 
             <section id="creator">
