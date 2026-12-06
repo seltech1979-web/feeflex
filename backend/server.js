@@ -822,6 +822,7 @@ app.get("/api/profile", async (req, res) => {
         const language = await getUserLanguage(user.uid);
         const watchHistory = await listUserWatchHistory(user.uid, 50);
         const favorites = await listUserFavorites(user.uid, 50);
+        const avatarUrl = await getUserAvatar(user.uid);
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
         const creatorFilms = await listMoviesByCreator(user.uid);
