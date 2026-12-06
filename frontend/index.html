@@ -51,6 +51,34 @@
             });
         }
 
+        // Geçici tanı paneli: yalnızca sandbox/debug adresinde görünür.
+        const ffDebugEnabled = (function () {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                return params.has("sandbox") || params.has("debug");
+            } catch (e) { return false; }
+        })();
+
+        function ffDebug(msg) {
+            if (!ffDebugEnabled) return;
+            try {
+                window.__ffDebugLines = window.__ffDebugLines || [];
+                window.__ffDebugLines.push(msg);
+                const render = function () {
+                    let el = document.getElementById("ff-debug");
+                    if (!el && document.body) {
+                        el = document.createElement("div");
+                        el.id = "ff-debug";
+                        el.style.cssText = "position:fixed;left:8px;bottom:76px;z-index:9999;max-width:80vw;background:rgba(0,0,0,.85);color:#7CFC9A;font:10px/1.5 monospace;padding:8px;border-radius:8px;pointer-events:none;white-space:pre-wrap;word-break:break-word;";
+                        document.body.appendChild(el);
+                    }
+                    if (el) el.textContent = window.__ffDebugLines.slice(-7).join("\n");
+                };
+                if (document.body) render();
+                else document.addEventListener("DOMContentLoaded", render);
+            } catch (e) { /* yok say */ }
+        }
+
         async function initPi() {
             if (piInitPromise) return piInitPromise;
 
@@ -82,11 +110,14 @@
                             sandbox: sandboxFlag
                         });
                         piReady = true;
+                        ffDebug("SDK hazır sandbox=" + sandboxFlag);
                         console.log("FeeFlix Pi SDK hazır. Sandbox:", sandboxFlag);
                     } else {
+                        ffDebug("SDK YOK (window.Pi undefined)");
                         console.error("Pi SDK yüklenemedi.");
                     }
                 } catch (error) {
+                    ffDebug("SDK INIT HATA: " + ((error && error.message) || error));
                     console.error("FeeFlix Pi SDK başlatılamadı:", error);
                 }
 
@@ -860,10 +891,28 @@ async function loginWithPi() {
     }
 
     try {
+        ffDebug("AUTH başlıyor... piReady=" + piReady);
+
+        if (window.Pi && typeof window.Pi.getPiHostAppInfo === "function") {
+            try {
+                const hostInfo = await Promise.race([
+                    window.Pi.getPiHostAppInfo(),
+                    new Promise(function (resolve) { setTimeout(function () { resolve("timeout"); }, 3000); })
+                ]);
+                ffDebug("HOST: " + JSON.stringify(hostInfo).slice(0, 160));
+            } catch (hostError) {
+                ffDebug("HOST HATA: " + ((hostError && hostError.message) || hostError));
+            }
+        } else {
+            ffDebug("HOST: getPiHostAppInfo yok");
+        }
+
         const auth = await Pi.authenticate(
             ["username", "payments"],
             handleIncompletePayment
         );
+
+        ffDebug("AUTH OK user=" + (auth && auth.user && auth.user.username));
 
         const response = await fetch(API_BASE + "/api/auth/verify", {
             method: "POST",
@@ -895,6 +944,9 @@ async function loginWithPi() {
         console.log("Doğrulanmış kullanıcı:", result.user);
 
     } catch (error) {
+        let detail = (error && error.message) || error;
+        try { detail += " | " + JSON.stringify(error).slice(0, 180); } catch (e) { /* yok say */ }
+        ffDebug("AUTH HATA: " + detail);
         alert(t("alert_login_error", { error: error.message || error }));
         console.error(error);
     }
