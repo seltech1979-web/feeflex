@@ -714,6 +714,7 @@ const I18N = {
 let currentLang = "en";
 
 let currentUsername = null;
+let currentUserId = null;
 
 // Açık olan film penceresi (giriş sonrası yeniden çizmek için)
 let currentMovieId = null;
@@ -853,6 +854,7 @@ function logoutFromFeeFlix() {
 
     sessionStorage.removeItem("feeflixSession");
     currentUsername = null;
+    currentUserId = null;
     for (const k in likedMovieIds) delete likedMovieIds[k];
     for (const k in favoritedMovieIds) delete favoritedMovieIds[k];
 
@@ -947,6 +949,7 @@ async function loginWithPi() {
         }
 
         sessionStorage.setItem("feeflixSession", result.sessionToken);
+        currentUserId = result.user.uid || result.user.pi_uid || null;
 
         showLoggedIn(result.user.username, result.user.language);
 
@@ -1764,6 +1767,7 @@ async function loadProfile() {
         }
 
         const sub = data.subscription;
+        if (data.user && data.user.uid) currentUserId = data.user.uid;
 
         const subscriptionValue = sub.active
             ? '<p class="value ok">' + escapeHtml(t("active")) + '</p>'
@@ -2147,9 +2151,9 @@ function buildCommentHtml(comment, depth, options) {
                    '<div class="comment-meta">' +
                        (when ? '<span class="comment-time">' + escapeHtml(when) + '</span>' : '') +
                        '<button type="button" class="comment-reply-btn" onclick="' + startReplyFn + '(' + comment.id + ')">' + escapeHtml(t("comment_reply")) + '</button>' +
-                       ((currentUser && (currentUser.uid === comment.pi_uid || currentUser.pi_uid === comment.pi_uid))
+                       ((currentUserId && String(currentUserId) === String(comment.pi_uid))
                            ? '<button type="button" class="comment-reply-btn comment-delete-btn" onclick="deleteOwnComment(' + comment.id + ')">' + escapeHtml(t("comment_delete")) + '</button>'
-                           : (currentUser ? '<button type="button" class="comment-reply-btn comment-report-btn" onclick="reportCommentAction(' + comment.id + ')">' + escapeHtml(t("comment_report")) + '</button>' : '')) +
+                           : (getSessionToken() ? '<button type="button" class="comment-reply-btn comment-report-btn" onclick="reportCommentAction(' + comment.id + ')">' + escapeHtml(t("comment_report")) + '</button>' : '')) +
                    '</div>' +
                    replyBox +
                    childHtml +
