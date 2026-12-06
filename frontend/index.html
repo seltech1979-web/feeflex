@@ -64,6 +64,7 @@ const I18N = {
         hero_sub: "Filmleri izle, kendi filmini yükle, Pi kazan.", hero_cta: "Filmleri Keşfet",
         movies_title: "Öne Çıkan Filmler",
         explore_title: "Keşfet", pop_monthly: "Aylık Popülerlik", pop_all: "Genel Popülerlik",
+        sort_newest: "Son Eklenenler",
         
                 history_title: "Geçmiş Ay Kazançları", total_views: "Toplam İzlenme",
                 history_empty: "Bu ay izleme kaydın yok.",
@@ -117,6 +118,7 @@ const I18N = {
         hero_sub: "Watch movies, upload your own film, earn Pi.", hero_cta: "Explore Movies",
         movies_title: "Featured Movies",
         explore_title: "Explore", pop_monthly: "Monthly Popularity", pop_all: "All-time Popularity",
+        sort_newest: "Newest",
         
                 history_title: "Past Month Earnings", total_views: "Total Views",
                 history_empty: "You have no views this month.",
@@ -170,6 +172,7 @@ const I18N = {
         hero_sub: "Mira películas, sube tu propio film y gana Pi.", hero_cta: "Explorar películas",
         movies_title: "Películas destacadas",
         explore_title: "Explorar", pop_monthly: "Popularidad mensual", pop_all: "Popularidad total",
+        sort_newest: "Recientes",
         
                 history_title: "Ganancias de meses anteriores", total_views: "Reproducciones totales",
                 history_empty: "No tienes reproducciones este mes.",
@@ -223,6 +226,7 @@ const I18N = {
         hero_sub: "شاهد الأفلام، ارفع فيلمك، واكسب Pi.", hero_cta: "استكشف الأفلام",
         movies_title: "أفلام مميزة",
         explore_title: "استكشف", pop_monthly: "الشعبية الشهرية", pop_all: "الشعبية الإجمالية",
+        sort_newest: "الأحدث",
         
                 history_title: "أرباح الأشهر السابقة", total_views: "إجمالي المشاهدات",
                 history_empty: "لا توجد مشاهدات لك هذا الشهر.",
@@ -276,6 +280,7 @@ const I18N = {
         hero_sub: "看电影、上传你的作品、赚取 Pi。", hero_cta: "探索电影",
         movies_title: "精选电影",
         explore_title: "发现", pop_monthly: "本月热门", pop_all: "总热门",
+        sort_newest: "最新",
         
                 history_title: "历史月份收益", total_views: "总观看量",
                 history_empty: "本月没有观看记录。",
@@ -329,6 +334,7 @@ const I18N = {
         hero_sub: "영화를 보고, 내 영화를 올리고, Pi를 버세요.", hero_cta: "영화 둘러보기",
         movies_title: "추천 영화",
         explore_title: "탐색", pop_monthly: "월간 인기", pop_all: "전체 인기",
+        sort_newest: "최신",
         
                 history_title: "지난달 수익", total_views: "전체 시청",
                 history_empty: "이번 달 시청 기록이 없습니다.",
@@ -382,6 +388,7 @@ const I18N = {
         hero_sub: "Regardez des films, publiez votre film et gagnez des Pi.", hero_cta: "Explorer les films",
         movies_title: "Films à la une",
         explore_title: "Explorer", pop_monthly: "Popularité mensuelle", pop_all: "Popularité globale",
+        sort_newest: "Récents",
         
                 history_title: "Revenus des mois précédents", total_views: "Vues totales",
                 history_empty: "Aucune vue ce mois-ci.",
@@ -435,6 +442,7 @@ const I18N = {
         hero_sub: "Filme ansehen, eigenen Film hochladen, Pi verdienen.", hero_cta: "Filme entdecken",
         movies_title: "Empfohlene Filme",
         explore_title: "Entdecken", pop_monthly: "Monatliche Beliebtheit", pop_all: "Gesamtbeliebtheit",
+        sort_newest: "Neueste",
         
                 history_title: "Einnahmen vergangener Monate", total_views: "Aufrufe gesamt",
                 history_empty: "Keine Aufrufe in diesem Monat.",
@@ -488,6 +496,7 @@ const I18N = {
         hero_sub: "Смотрите фильмы, загружайте свои работы и зарабатывайте Pi.", hero_cta: "Смотреть фильмы",
         movies_title: "Избранные фильмы",
         explore_title: "Обзор", pop_monthly: "Популярность за месяц", pop_all: "Общая популярность",
+        sort_newest: "Новые",
         
                 history_title: "Доход за прошлые месяцы", total_views: "Всего просмотров",
                 history_empty: "В этом месяце просмотров нет.",
@@ -541,6 +550,7 @@ const I18N = {
         hero_sub: "Titta på filmer, ladda upp din egen film och tjäna Pi.", hero_cta: "Utforska filmer",
         movies_title: "Utvalda filmer",
         explore_title: "Utforska", pop_monthly: "Månadspopuläritet", pop_all: "Total popularitet",
+        sort_newest: "Senaste",
         
                 history_title: "Intäkter föregående månader", total_views: "Totala visningar",
                 history_empty: "Du har inga visningar denna månad.",
@@ -1001,6 +1011,89 @@ function renderPopularity(movies) {
         '</div>';
 }
 
+// Ana sayfa film sıralaması: newest | monthly | all
+let homeMovies = [];
+let homeSort = "newest";
+
+function sortedHomeMovies() {
+    const list = homeMovies.slice();
+
+    if (homeSort === "monthly") {
+        return list.sort(function (a, b) {
+            return Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0) ||
+                   Number(b.view_count || 0) - Number(a.view_count || 0) ||
+                   a.title.localeCompare(b.title);
+        });
+    }
+
+    if (homeSort === "all") {
+        return list.sort(function (a, b) {
+            return Number(b.view_count || 0) - Number(a.view_count || 0) ||
+                   Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0) ||
+                   a.title.localeCompare(b.title);
+        });
+    }
+
+    // Son eklenenler
+    return list.sort(function (a, b) {
+        return (new Date(b.created_at || 0) - new Date(a.created_at || 0)) ||
+               String(b.id).localeCompare(String(a.id));
+    });
+}
+
+function renderHomeMovies() {
+    const container = document.getElementById("movies");
+
+    if (!container) return;
+
+    if (!homeMovies.length) {
+        container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
+        return;
+    }
+
+    container.innerHTML = sortedHomeMovies().map(function (movie) {
+        const poster = movie.poster_url
+            ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '" loading="lazy">'
+            : '<div class="poster"></div>';
+
+        const metaParts = [
+            movie.genre || t("movie_word"),
+            movie.release_year ? String(movie.release_year) : "",
+            formatDuration(movie.duration_seconds),
+            movie.view_count
+                ? popularityText(movie.this_month_view_count || 0, movie.view_count)
+                : ""
+        ].filter(Boolean);
+
+        const trailerButton = movie.trailer_url
+            ? '<button class="trailer-btn" type="button" aria-label="' + escapeHtml(t("watch_trailer")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', true)">▶ ' + escapeHtml(t("trailer")) + '</button>'
+            : "";
+
+        return (
+            '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' +
+                '<div class="movie-poster">' +
+                    poster +
+                    trailerButton +
+                '</div>' +
+                '<h3>' + escapeHtml(movie.title) + '</h3>' +
+                '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
+            '</article>'
+        );
+    }).join("");
+}
+
+function setHomeSort(sort) {
+    if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
+
+    homeSort = sort;
+
+    document.querySelectorAll(".sort-btn").forEach(function (button) {
+        button.classList.toggle("active", button.getAttribute("data-sort") === sort);
+    });
+
+    renderHomeMovies();
+}
+
 async function loadMovies() {
     const container = document.getElementById("movies");
 
@@ -1014,45 +1107,13 @@ async function loadMovies() {
             throw new Error(result.error || t("movies_error", { error: "" }));
         }
 
-        if (!result.movies.length) {
-            container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
-            renderPopularity([]);
-            return;
-        }
+        homeMovies = Array.isArray(result.movies) ? result.movies : [];
 
-        renderPopularity(result.movies);
-
-        container.innerHTML = result.movies.map(function (movie) {
-            const poster = movie.poster_url
-                ? '<img class="poster-img" src="' + escapeHtml(movie.poster_url) + '" alt="' + escapeHtml(movie.title) + '" loading="lazy">'
-                : '<div class="poster"></div>';
-
-            const metaParts = [
-                movie.genre || t("movie_word"),
-                movie.release_year ? String(movie.release_year) : "",
-                formatDuration(movie.duration_seconds),
-                movie.view_count
-                    ? popularityText(movie.this_month_view_count || 0, movie.view_count)
-                    : ""
-            ].filter(Boolean);
-
-            const trailerButton = movie.trailer_url
-                ? '<button class="trailer-btn" type="button" aria-label="' + escapeHtml(t("watch_trailer")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', true)">▶ ' + escapeHtml(t("trailer")) + '</button>'
-                : "";
-
-            return (
-                '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' +
-                    '<div class="movie-poster">' +
-                        poster +
-                        trailerButton +
-                    '</div>' +
-                    '<h3>' + escapeHtml(movie.title) + '</h3>' +
-                    '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
-                '</article>'
-            );
-        }).join("");
+        renderPopularity(homeMovies);
+        renderHomeMovies();
 
     } catch (error) {
+        homeMovies = [];
         container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_error", { error: error.message })) + '</p>';
     }
 }
@@ -1897,6 +1958,36 @@ document.addEventListener("DOMContentLoaded", function () {
             font-size: 13px;
             font-weight: bold;
         }
+        .sort-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 2px 0 18px;
+        }
+        .sort-btn {
+            background: #211a30;
+            color: #c9bfd8;
+            border: 1px solid #382b4b;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .sort-btn:hover {
+            border-color: #6a558a;
+            color: #ffd766;
+        }
+        .sort-btn.active {
+            background: #d9a441;
+            border-color: #d9a441;
+            color: #160f20;
+        }
+        .sort-btn:focus-visible {
+            outline: 2px solid #ffd766;
+            outline-offset: 2px;
+        }
         .movies {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -2287,6 +2378,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <main>
             <h2 data-i18n="movies_title">Öne Çıkan Filmler</h2>
+            <div class="sort-bar" role="group" aria-label="Film sıralaması">
+                <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
+                <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popülerlik</button>
+                <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popülerlik</button>
+            </div>
             <div class="movies" id="movies">
                 <p class="muted">Filmler yükleniyor...</p>
             </div>
