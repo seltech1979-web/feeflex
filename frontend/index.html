@@ -715,11 +715,8 @@ function buildLangMenu() {
     if (!menu) return;
 
     menu.innerHTML = LANGUAGES.map(function (lang) {
-        return '<button type="button" class="lang-item' + (lang.code === currentLang ? " selected" : "") + '" data-lang="' + lang.code + '" onclick="setLanguage(\'' + lang.code + '\')">' +
-                   '<span class="lang-flag">' + lang.flag + '</span>' +
-                   '<span class="lang-native">' + lang.name + '</span>' +
-                   '<span class="lang-short">' + lang.short + '</span>' +
-               '</button>';
+        const selected = lang.code === currentLang ? " selected" : "";
+        return '<option value="' + lang.code + '"' + selected + '>' + lang.flag + ' ' + lang.name + ' (' + lang.short + ')</option>';
     }).join("");
 }
 
@@ -744,9 +741,14 @@ function applyLanguage(lang, skipRender) {
         element.textContent = t(element.getAttribute("data-i18n"));
     });
 
-    document.querySelectorAll("#lang-menu .lang-item").forEach(function (item) {
-        item.classList.toggle("selected", item.getAttribute("data-lang") === currentLang);
-    });
+    const langMenu = document.getElementById("lang-menu");
+    if (langMenu && langMenu.tagName === "SELECT") {
+        langMenu.value = currentLang;
+    } else {
+        document.querySelectorAll("#lang-menu .lang-item").forEach(function (item) {
+            item.classList.toggle("selected", item.getAttribute("data-lang") === currentLang);
+        });
+    }
 
     updateLoginButton();
 
@@ -2414,6 +2416,19 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         .lang-card h3 { margin: 0 0 6px; font-size: 16px; }
         .lang-card .muted { margin: 0 0 12px; font-size: 13px; }
+        .lang-select {
+            width: 100%;
+            max-width: 360px;
+            background: #241c33;
+            color: #fff;
+            border: 1px solid #3a2d4e;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+        }
+        .lang-select:focus { border-color: #e3b341; }
         .lang-list {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -3082,7 +3097,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="lang-card">
                 <h3 data-i18n="language_title">Dil</h3>
                 <p class="muted" data-i18n="language_hint">Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.</p>
-                <div class="lang-list" id="lang-menu"></div>
+                <select id="lang-menu" class="lang-select" onchange="setLanguage(this.value)"></select>
             </div>
         </section>
 
