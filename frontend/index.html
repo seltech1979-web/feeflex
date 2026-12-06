@@ -853,6 +853,8 @@ function logoutFromFeeFlix() {
 
     sessionStorage.removeItem("feeflixSession");
     currentUsername = null;
+    for (const k in likedMovieIds) delete likedMovieIds[k];
+    for (const k in favoritedMovieIds) delete favoritedMovieIds[k];
 
     // Giriş yapılmamışken referans dil İngilizce
     applyLanguage("en");
@@ -1362,7 +1364,9 @@ async function loadMovies() {
     if (!container) return;
 
     try {
-        const response = await fetch(API_BASE + "/api/movies");
+        const token = getSessionToken();
+        const headers = token ? { "Authorization": "Bearer " + token } : {};
+        const response = await fetch(API_BASE + "/api/movies", { headers });
         const result = await response.json();
 
         if (!response.ok || !result.success) {
