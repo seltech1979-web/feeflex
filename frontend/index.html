@@ -159,6 +159,7 @@ const I18N = {
         user: "Kullanıcı", subscription: "Abonelik", remaining: "Kalan Süre", end_date: "Bitiş Tarihi",
         active: "Aktif", passive: "Pasif", days: "gün",
         payment_history: "Ödeme Geçmişi", col_date: "Tarih", col_amount: "Tutar", col_status: "Durum", col_txid: "İşlem",
+        watch_history: "İzlediklerim", no_watch_history: "Henüz izleme geçmişin yok.", col_last_watched: "Son İzleme", col_watch_count: "İzleme",
         status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
         no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
@@ -214,6 +215,7 @@ const I18N = {
         user: "User", subscription: "Subscription", remaining: "Time Left", end_date: "End Date",
         active: "Active", passive: "Inactive", days: "days",
         payment_history: "Payment History", col_date: "Date", col_amount: "Amount", col_status: "Status", col_txid: "Transaction",
+        watch_history: "Watch History", no_watch_history: "No watch history yet.", col_last_watched: "Last Watched", col_watch_count: "Watches",
         status_completed: "Completed", status_approved: "Approved", status_pending: "Pending",
         no_payments: "You have no payments yet.", extend_sub: "Extend Subscription", subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
@@ -1699,6 +1701,27 @@ async function loadProfile() {
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_films")) + '</p>';
 
+        const watchHistory = Array.isArray(data.watchHistory) ? data.watchHistory : [];
+        const watchHistoryHtml = watchHistory.length
+            ? '<div class="payments">' +
+                  '<h3>' + escapeHtml(t("watch_history")) + '</h3>' +
+                  '<table>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_last_watched")) + '</th><th>' + escapeHtml(t("col_watch_count")) + '</th></tr></thead>' +
+                      '<tbody>' +
+                          watchHistory.map(function (item) {
+                              return (
+                                  '<tr>' +
+                                      '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(item.movie_id) + '\')">' + escapeHtml(item.title || item.movie_id) + '</button></td>' +
+                                      '<td>' + escapeHtml(formatDate(item.last_watched_at)) + '</td>' +
+                                      '<td>' + escapeHtml(String(item.watch_count || 0)) + '</td>' +
+                                  '</tr>'
+                              );
+                          }).join("") +
+                      '</tbody>' +
+                  '</table>' +
+              '</div>'
+            : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_watch_history")) + '</p>';
+
         body.innerHTML =
             '<div class="profile-grid">' +
                 '<div class="stat">' +
@@ -1719,6 +1742,7 @@ async function loadProfile() {
                 '</div>' +
             '</div>' +
             '<div class="profile-actions">' + actionButton + '</div>' +
+            watchHistoryHtml +
             filmsHtml +
             paymentsHtml;
 

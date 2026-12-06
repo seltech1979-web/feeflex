@@ -20,6 +20,7 @@ const {
     recordView,
     getRevenueSnapshot,
     countUserMovieViews,
+    listUserWatchHistory,
     listMonthlyPools,
     getMonthViewRows,
     ensurePreviousMonthPool,
@@ -295,12 +296,18 @@ app.get("/api/movies/:id", async (req, res) => {
 
         const user = await getAuthUser(req);
         const canWatchFull = user ? await isSubscribed(user.uid) : false;
+        let likedByMe = false;
+        if (user) {
+            const likedIds = await listLikedMovieIds(user.uid);
+            likedByMe = likedIds.includes(movie.id);
+        }
 
         return res.json({
             success: true,
             canWatchFull,
             movie: {
                 ...movie,
+                liked_by_me: likedByMe,
                 video_url: canWatchFull ? movie.video_url : null
             }
         });
@@ -780,6 +787,7 @@ app.get("/api/profile", async (req, res) => {
             subscription: { ...subscription, remainingDays },
             payments,
             films,
+                        watchHistory,
             price: SUBSCRIPTION_PRICE,
             days: SUBSCRIPTION_DAYS
         });

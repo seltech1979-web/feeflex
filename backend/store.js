@@ -404,6 +404,27 @@ async function countUserMovieViews(piUid) {
     return rows;
 }
 
+async function listUserWatchHistory(piUid, limit = 50) {
+    if (!hasDb || !piUid) return [];
+
+    const { rows } = await pool.query(
+        `select v.movie_id,
+                max(v.created_at) as last_watched_at,
+                count(*)::int as watch_count,
+                m.title,
+                m.poster_url
+         from views v
+         left join movies m on m.id = v.movie_id
+         where v.pi_uid = $1
+         group by v.movie_id, m.title, m.poster_url
+         order by max(v.created_at) desc
+         limit $2`,
+        [piUid, limit]
+    );
+
+    return rows;
+}
+
 async function getSetting(key) {
     if (!hasDb) return null;
 
@@ -538,6 +559,7 @@ module.exports = {
     recordView,
     getRevenueSnapshot,
     countUserMovieViews,
+    listUserWatchHistory,
     listMonthlyPools,
     getMonthViewRows,
     ensurePreviousMonthPool,
