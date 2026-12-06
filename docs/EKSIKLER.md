@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 9 tamamlandı · 1 devam ediyor · 22 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 10 tamamlandı · 0 devam ediyor · 22 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -37,7 +37,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U9 | İçerik | Film başlık/açıklama/tür çevirisi yok | Orta | Bekliyor | Arayüz 10 dil, içerik tek dil |
 | U10 | Keşif | PWA/SEO eksik: meta description, OG, manifest, sitemap, robots | Orta | Bekliyor | Paylaşım ve arama görünürlüğü |
 | U11 | Altyapı | 404 sayfası yok; bilinmeyen yollar 200 ile ana sayfayı döndürüyor | Düşük | Bekliyor | Gerçek 404 yanıtı |
-| U12 | Erişilebilirlik | Kartlarda Enter/Space yok, modallarda focus trap yok | Orta | Devam ediyor | Enter/Space eklendi; modal focus trap kaldı |
+| U12 | Erişilebilirlik | Kartlarda Enter/Space yok, modallarda focus trap yok | Orta | Tamamlandı | Enter/Space, odak tuzağı ve kapanınca odağın geri dönmesi eklendi |
 | U13 | Video | MP4 doğrudan sunuluyor; CDN/HLS/transcode yok | Yüksek | Bekliyor | Mobil performans ve bant genişliği |
 | U14 | Altyapı | Render free plan 15 dk sonra uyuyor; ilk açılış 30–60 sn | Orta | Bekliyor | Ücretli plan veya keep-alive |
 | U15 | Doküman | `docs/DEPLOY.md` güncel değil (%50/%10 split, eksik tablolar) | Düşük | Tamamlandı | %40/%20 ve güncel tablo listesi yapıldı |
@@ -58,3 +58,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Tablo oluşturuldu.
 - 2026-12-06: İzlenme doğrulaması (K6/H2), kendi filmini izleme engeli (K7/H3), kart klavye erişimi (H4) tamamlandı. CORS allowlist + rate limit + güvenlik başlıkları eklendi (K10/H5 devam ediyor). `DEPLOY.md` split ve tablo listesi güncellendi (U15/H6).
 - 2026-12-06: CSP başlığı ve sunucu taraflı JWT iptali (çıkışta `token_version` artışı) eklendi; K10/H5 tamamlandı. `users.token_version` kolonu Supabase'e uygulandı.
+- 2026-12-06: Modal odak tuzağı ve kapanınca odağın geri dönmesi eklendi; U12 tamamlandı.
