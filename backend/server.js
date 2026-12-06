@@ -107,7 +107,7 @@ app.use(function (req, res, next) {
             "img-src 'self' data: blob: https:",
             "media-src 'self' blob: https:",
             "font-src 'self' data:",
-            "connect-src 'self' https://*.minepi.com https://minepi.com wss://*.minepi.com wss://minepi.com https://*.pinet.com https://pinet.com wss://*.pinet.com wss://pinet.com",
+            "connect-src 'self' https://*.minepi.com https://minepi.com wss://*.minepi.com wss://minepi.com https://*.pinet.com https://pinet.com wss://*.pinet.com wss://pinet.com https://socialchain.app https://*.socialchain.app wss://socialchain.app wss://*.socialchain.app",
             "frame-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "child-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "frame-ancestors 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
