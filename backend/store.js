@@ -280,7 +280,8 @@ async function listComments(movieId) {
 
     const { rows } = await pool.query(
         `select c.id, c.movie_id, c.pi_uid, c.parent_id, c.content, c.created_at,
-                coalesce(u.username, c.pi_uid) as username
+                coalesce(u.username, c.pi_uid) as username,
+                u.avatar_url
          from comments c
          left join users u on u.pi_uid = c.pi_uid
          where c.movie_id = $1
