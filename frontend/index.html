@@ -894,15 +894,18 @@ async function loginWithPi() {
         ffDebug("AUTH başlıyor... piReady=" + piReady);
 
         if (window.Pi && typeof window.Pi.getPiHostAppInfo === "function") {
-            try {
-                const hostInfo = await Promise.race([
-                    window.Pi.getPiHostAppInfo(),
-                    new Promise(function (resolve) { setTimeout(function () { resolve("timeout"); }, 3000); })
-                ]);
-                ffDebug("HOST: " + JSON.stringify(hostInfo).slice(0, 160));
-            } catch (hostError) {
-                ffDebug("HOST HATA: " + ((hostError && hostError.message) || hostError));
+            let hostInfo = null;
+            let attempts = 0;
+            for (attempts = 0; attempts < 12; attempts++) {
+                try {
+                    hostInfo = await window.Pi.getPiHostAppInfo();
+                } catch (hostError) {
+                    hostInfo = null;
+                }
+                if (hostInfo && Object.keys(hostInfo).length) break;
+                await new Promise(function (resolve) { setTimeout(resolve, 500); });
             }
+            ffDebug("HOST(" + attempts + "): " + JSON.stringify(hostInfo || {}).slice(0, 160));
         } else {
             ffDebug("HOST: getPiHostAppInfo yok");
         }
