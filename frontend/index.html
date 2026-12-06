@@ -1228,7 +1228,7 @@ function renderHomeMovies() {
                 '</div>' +
                 '<div class="movie-actions">' +
                     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
-                    '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openCommentsModal(\'' + escapeHtml(movie.id) + '\', \'' + escapeHtml(movie.title).replace(/'/g, "\\'") + '\')">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
+                    '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
                 '</div>' +
                 '<h3>' + escapeHtml(movie.title) + '</h3>' +
                 '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
@@ -1331,7 +1331,7 @@ function trapModalFocus(event) {
     }
 }
 
-async function openMovie(id, trailerOnly) {
+async function openMovie(id, trailerOnly, focusComments) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
@@ -1436,14 +1436,42 @@ async function openMovie(id, trailerOnly) {
             ? '<p class="license">' + escapeHtml(t("creator_label")) + ': ' + escapeHtml(movie.creator_username) + '</p>'
             : '';
 
+        const liked = Boolean(movie.liked_by_me);
+        likedMovieIds[movie.id] = liked;
+        const likeIcon = liked
+            ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#ed4956" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.1 8.64l-.1.1-.11-.11C10.14 6.9 7.28 6.9 5.53 8.64c-1.75 1.74-1.75 4.57 0 6.31L12 21.35l6.47-6.4c1.75-1.74 1.75-4.57 0-6.31-1.75-1.74-4.61-1.74-6.37 0z"/></svg>';
+        const commentIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+        const likeCount = Number(movie.like_count || 0);
+        const commentCount = Number(movie.comment_count || 0);
+        const safeTitle = escapeHtml(movie.title).replace(/'/g, "\\'");
+        const actionsHtml =
+            '<div class="movie-actions modal-movie-actions">' +
+                '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="toggleLikeMovie(\'' + escapeHtml(movie.id) + '\', true)">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
+                '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="focusInlineComments()">' + commentIcon + '<span class="action-count" id="modal-comment-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
+            '</div>';
+
         body.innerHTML =
             '<h2>' + escapeHtml(movie.title) + '</h2>' +
             '<p class="muted">' + escapeHtml(meta) + '</p>' +
             '<p>' + escapeHtml(movie.description || "") + '</p>' +
             mainPlayer +
+            actionsHtml +
             '<div class="modal-actions">' + action + '</div>' +
             credit +
-            creatorCredit;
+            creatorCredit +
+            '<div class="inline-comments" id="inline-comments">' +
+                '<h3 class="inline-comments-title">' + escapeHtml(t("comments_title")) + '</h3>' +
+                '<div id="inline-comments-list" class="inline-comments-list"><p class="muted">' + escapeHtml(t("comment_empty")) + '</p></div>' +
+                '<div class="comments-composer inline-comments-composer">' +
+                    '<input type="text" id="inline-comment-input" placeholder="' + escapeHtml(t("comment_write")) + '" autocomplete="off" />' +
+                    '<button type="button" id="inline-comment-send" onclick="sendInlineComment()">' + escapeHtml(t("comment_post")) + '</button>' +
+                '</div>' +
+            '</div>';
+
+        loadInlineComments(movie.id).then(function () {
+            if (focusComments) focusInlineComments();
+        });
 
         // Tam film gerçekten izlendiğinde kaydet:
         // en az 30 sn veya filmin yarısı (kısa filmlerde alt sınır 5 sn).
@@ -1824,6 +1852,8 @@ let commentsMovieId = null;
 let commentsMovieTitle = "";
 let commentsData = [];
 let commentReplyTo = null;
+let inlineCommentsData = [];
+let inlineReplyTo = null;
 
 function openCommentsModal(movieId, movieTitle) {
     commentsMovieId = movieId;
@@ -1898,17 +1928,24 @@ function timeAgo(value) {
     } catch (e) { return ""; }
 }
 
-function buildCommentHtml(comment, depth) {
-    const children = (commentsData || [])
+function buildCommentHtml(comment, depth, options) {
+    const opts = options || {};
+    const data = opts.data || commentsData || [];
+    const activeReplyTo = Object.prototype.hasOwnProperty.call(opts, "replyTo") ? opts.replyTo : commentReplyTo;
+    const replyFn = opts.replyFn || "sendComment";
+    const startReplyFn = opts.startReplyFn || "startCommentReply";
+    const inputPrefix = opts.inputPrefix || "comment-reply-input-";
+
+    const children = data
         .filter(function (child) { return child.parent_id === comment.id; })
         .sort(function (a, b) { return new Date(a.created_at || 0) - new Date(b.created_at || 0); });
-    const childHtml = children.map(function (child) { return buildCommentHtml(child, depth + 1); }).join("");
+    const childHtml = children.map(function (child) { return buildCommentHtml(child, depth + 1, opts); }).join("");
 
     const isReply = depth > 0;
-    const replyInputId = "comment-reply-input-" + comment.id;
-    const replySendFn = "sendComment(document.getElementById('" + replyInputId + "').value, " + comment.id + ")";
+    const replyInputId = inputPrefix + comment.id;
+    const replySendFn = replyFn + "(document.getElementById('" + replyInputId + "').value, " + comment.id + ")";
     const replyBtn = '<button type="button" class="comment-reply-send" onclick="' + replySendFn + '">' + escapeHtml(t("comment_post")) + '</button>';
-    const replyBox = commentReplyTo === comment.id
+    const replyBox = activeReplyTo === comment.id
         ? '<div class="comment-reply-box">' +
               '<input type="text" id="' + replyInputId + '" placeholder="' + escapeHtml(t("comment_write")) + '" />' +
               replyBtn +
@@ -1925,7 +1962,7 @@ function buildCommentHtml(comment, depth) {
                    '<div class="comment-line"><span class="comment-author">' + escapeHtml(name) + '</span> <span class="comment-text">' + escapeHtml(comment.content) + '</span></div>' +
                    '<div class="comment-meta">' +
                        (when ? '<span class="comment-time">' + escapeHtml(when) + '</span>' : '') +
-                       '<button type="button" class="comment-reply-btn" onclick="startCommentReply(' + comment.id + ')">' + escapeHtml(t("comment_reply")) + '</button>' +
+                       '<button type="button" class="comment-reply-btn" onclick="' + startReplyFn + '(' + comment.id + ')">' + escapeHtml(t("comment_reply")) + '</button>' +
                    '</div>' +
                    replyBox +
                    childHtml +
@@ -1988,7 +2025,88 @@ function startCommentReply(commentId) {
     renderComments();
 }
 
-async function toggleLikeMovie(movieId) {
+function focusInlineComments() {
+    const el = document.getElementById("inline-comments");
+    if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        const input = document.getElementById("inline-comment-input");
+        if (input) input.focus();
+    }
+}
+
+async function loadInlineComments(movieId) {
+    const listEl = document.getElementById("inline-comments-list");
+    if (!listEl) return;
+
+    try {
+        const response = await fetch(API_BASE + "/api/movies/" + encodeURIComponent(movieId) + "/comments");
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            listEl.innerHTML = '<p class="muted">' + escapeHtml(t("comment_empty")) + '</p>';
+            return;
+        }
+        inlineCommentsData = Array.isArray(data.comments) ? data.comments : [];
+        renderInlineComments();
+    } catch (error) {
+        listEl.innerHTML = '<p class="muted">' + escapeHtml(t("comment_empty")) + '</p>';
+    }
+}
+
+function renderInlineComments() {
+    const listEl = document.getElementById("inline-comments-list");
+    if (!listEl) return;
+
+    const comments = (inlineCommentsData || []).slice().sort(function (a, b) { return new Date(a.created_at || 0) - new Date(b.created_at || 0); });
+    if (!comments.length) {
+        listEl.innerHTML = '<p class="muted">' + escapeHtml(t("comment_empty")) + '</p>';
+        return;
+    }
+
+    const tops = comments.filter(function (comment) { return !comment.parent_id; });
+    listEl.innerHTML = tops.map(function (comment) {
+        return buildCommentHtml(comment, 0, { data: inlineCommentsData, replyTo: inlineReplyTo, replyFn: "sendInlineComment", startReplyFn: "startInlineReply", inputPrefix: "inline-reply-input-" });
+    }).join("");
+}
+
+function startInlineReply(commentId) {
+    inlineReplyTo = commentId;
+    renderInlineComments();
+}
+
+async function sendInlineComment(content, parentId) {
+    const inputEl = document.getElementById(parentId ? ("inline-reply-input-" + parentId) : "inline-comment-input");
+    const raw = (typeof content === "string" && content.length > 0) ? content : (inputEl ? inputEl.value : "");
+    const value = String(raw || "").trim();
+
+    if (!value || !currentMovieId) return;
+    if (!getSessionToken()) {
+        alert(t("comment_login"));
+        return;
+    }
+
+    const payload = { content: value };
+    if (parentId) payload.parentId = parentId;
+
+    try {
+        await apiPost("/api/movies/" + encodeURIComponent(currentMovieId) + "/comments", payload);
+        if (inputEl) inputEl.value = "";
+        if (parentId) inlineReplyTo = null;
+
+        const movie = homeMovies.find(function (m) { return m.id === currentMovieId; });
+        if (movie) movie.comment_count = Number(movie.comment_count || 0) + 1;
+
+        const countEl = document.getElementById("modal-comment-count");
+        if (countEl && movie) countEl.textContent = String(movie.comment_count || 0);
+
+        await loadInlineComments(currentMovieId);
+        renderHomeMovies();
+    } catch (error) {
+        console.error("Yorum gönderilemedi:", error);
+        alert(t("alert_login_error", { error: error.message || error }));
+    }
+}
+
+async function toggleLikeMovie(movieId, fromModal) {
     if (!getSessionToken()) {
         alert(t("comment_login"));
         return;
@@ -2006,6 +2124,19 @@ async function toggleLikeMovie(movieId) {
         }
 
         renderHomeMovies();
+
+        if (fromModal && currentMovieId === movieId) {
+            const modal = document.getElementById("movie-modal");
+            const btn = modal ? modal.querySelector(".like-btn") : null;
+            const countEl = modal ? modal.querySelector(".like-btn .action-count") : null;
+            if (btn) {
+                btn.classList.toggle("liked", liked);
+                btn.innerHTML = (liked
+                    ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#ed4956" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.1 8.64l-.1.1-.11-.11C10.14 6.9 7.28 6.9 5.53 8.64c-1.75 1.74-1.75 4.57 0 6.31L12 21.35l6.47-6.4c1.75-1.74 1.75-4.57 0-6.31-1.75-1.74-4.61-1.74-6.37 0z"/></svg>')
+                    + '<span class="action-count">' + escapeHtml(String(movie ? (movie.like_count || 0) : (countEl ? countEl.textContent : "0"))) + '</span>';
+            }
+        }
     } catch (error) {
         console.error("Beğeni alınamadı:", error);
     }
@@ -2611,8 +2742,12 @@ document.addEventListener("DOMContentLoaded", function () {
         .comments-composer { display: flex; gap: 10px; margin-top: 10px; border-top: 1px solid #2a2140; padding-top: 12px; align-items: center; }
         .comments-composer input { flex: 1; background: transparent; border: none; color: white; font-size: 14px; outline: none; padding: 8px 0; }
         .comments-composer input::placeholder { color: #9a8fb0; }
-        #comment-send-btn { background: transparent; border: 0; color: #e3b341; font-weight: 700; font-size: 14px; cursor: pointer; padding: 8px 0; }
-        #comment-send-btn:disabled { opacity: 0.5; cursor: default; }
+        #comment-send-btn, #inline-comment-send { background: transparent; border: 0; color: #e3b341; font-weight: 700; font-size: 14px; cursor: pointer; padding: 8px 0; }
+        #comment-send-btn:disabled, #inline-comment-send:disabled { opacity: 0.5; cursor: default; }
+        .inline-comments { margin-top: 22px; border-top: 1px solid #2a2140; padding-top: 14px; }
+        .inline-comments-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #f5f5f5; }
+        .inline-comments-list { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+        .inline-comments-composer { margin-top: 10px; }
         .player-block { margin-top: 16px; }
         .player-label {
             margin: 0 0 6px;
