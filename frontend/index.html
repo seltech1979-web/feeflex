@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preconnect" href="https://sdk.minepi.com" crossorigin>
+    <script async src="https://sdk.minepi.com/pi-sdk.js"></script>
 
     <script>
         // Pi SDK (1,1 MB) açılışı kilitlemesin diye arka planda yüklenir;
@@ -17,23 +18,35 @@
             if (window.Pi) return Promise.resolve();
 
             return new Promise(function (resolve, reject) {
-                const script = document.createElement("script");
-                script.src = "https://sdk.minepi.com/pi-sdk.js";
-                script.async = true;
-
                 const timer = setTimeout(function () {
                     reject(new Error("Pi SDK zaman aşımı"));
                 }, 20000);
 
-                script.onload = function () {
+                function done() {
                     clearTimeout(timer);
                     resolve();
-                };
-                script.onerror = function () {
+                }
+
+                function fail() {
                     clearTimeout(timer);
                     reject(new Error("Pi SDK yüklenemedi"));
-                };
+                }
 
+                // Sayfadaki statik async script etiketini yeniden kullan
+                const existing = document.querySelector('script[src="https://sdk.minepi.com/pi-sdk.js"]');
+
+                if (existing) {
+                    if (window.Pi) { done(); return; }
+                    existing.addEventListener("load", done);
+                    existing.addEventListener("error", fail);
+                    return;
+                }
+
+                const script = document.createElement("script");
+                script.src = "https://sdk.minepi.com/pi-sdk.js";
+                script.async = true;
+                script.onload = done;
+                script.onerror = fail;
                 document.head.appendChild(script);
             });
         }

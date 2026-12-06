@@ -51,7 +51,7 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 ## Güvenlik
 - CORS yalnızca izinli kaynaklara açıktır (`ALLOWED_ORIGINS` ile genişletilebilir).
 - IP başına dakikalık istek limitleri: genel API 300, giriş 10, ödeme 20, izlenme 30.
-- Güvenlik başlıkları: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`.
+- Güvenlik başlıkları: `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` (çerçeve koruması `frame-ancestors` ile; Pi Browser uyumu için `X-Frame-Options: DENY` kullanılmaz).
 - JWT 7 gün geçerlidir; çıkışta `users.token_version` artırılır ve eski token sunucuda reddedilir.
 - İzlenme yalnızca 30 sn / filmin yarısı gerçekten izlendikten sonra sayılır; üretici kendi filminden izleyici kazancı alamaz.
 

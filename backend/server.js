@@ -91,22 +91,26 @@ app.use(cors({
 }));
 
 // Temel güvenlik başlıkları
+// Not: X-Frame-Options bilerek göndermiyoruz; Pi Browser bazı sürümlerde
+// uygulamayı çerçeveye aldığı için DENY açılışı engelliyor. Koruma CSP
+// frame-ancestors ile sağlanır (yalnızca kendimiz ve Pi kökeni gömebilir).
 app.use(function (req, res, next) {
     res.set("X-Content-Type-Options", "nosniff");
-    res.set("X-Frame-Options", "DENY");
     res.set("Referrer-Policy", "strict-origin-when-cross-origin");
     res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.set(
         "Content-Security-Policy",
         [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://*.minepi.com",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.minepi.com",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https:",
-            "media-src 'self' https:",
+            "img-src 'self' data: blob: https:",
+            "media-src 'self' blob: https:",
             "font-src 'self' data:",
-            "connect-src 'self' https://*.minepi.com",
+            "connect-src 'self' https://*.minepi.com wss://*.minepi.com",
             "frame-src 'self' https://*.minepi.com",
+            "child-src 'self' https://*.minepi.com",
+            "frame-ancestors 'self' https://*.minepi.com",
             "worker-src 'self' blob:",
             "object-src 'none'",
             "base-uri 'self'",

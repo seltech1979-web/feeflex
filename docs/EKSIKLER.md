@@ -61,3 +61,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Modal odak tuzağı ve kapanınca odağın geri dönmesi eklendi; U12 tamamlandı.
 - 2026-12-06: Demo temizliği yapıldı (K1/K2): önce tam `pg_dump` yedeği (`FeeFlix_backups/feeflix-before-demo-cleanup-2026-12-06-10-16-19.dump`) ve demo alt kümesi JSON'u alındı. 20 demo film, 1.999 demo abonelik, 11 demo kullanıcı ve 1.433 demo izlenmesi silindi; sahte aylık havuzlar (3 × 2.000 Pi) kaldırıldı. Canlıda 4 gerçek film, 1 gerçek abone, 1 Pi havuz kaldı. Kart posterlerine placeholder yedeği eklendi (H1).
 - 2026-12-06: Telefonda açılmama şikâyeti üzerine Pi SDK arka planda yüklenmeye alındı ve gündüz canlı tutma pingi kuruldu (U14 devam ediyor).
+- 2026-12-06: Pi Browser'da açılmama üzerine SDK statik (async) etikete geri alındı, CSP Pi SDK için genişletildi (`unsafe-eval`, `wss:`, `child-src`) ve `X-Frame-Options: DENY` yerine CSP `frame-ancestors` kullanıldı.
