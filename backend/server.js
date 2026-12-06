@@ -35,7 +35,7 @@ const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 
-// Gelir dağılımı: %50 izleyici havuzu, %10 üretici havuzu, %25 platform, %15 rezerv
+// Gelir dağılımı: %40 izleyici havuzu, %20 üretici havuzu, %25 platform, %15 rezerv
 const REVENUE_SPLIT = { viewers: 0.4, creators: 0.2, platform: 0.25, reserve: 0.15 };
 const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
 
