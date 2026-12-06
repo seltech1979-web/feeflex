@@ -1,6 +1,6 @@
 # FeeFlix – Render Yayını
 
-Son güncelleme: 2026-12-05
+Son güncelleme: 2026-12-06
 
 ## Durum: Yayında, katalog + gerçek filmler + veritabanı çalışıyor ✅
 
@@ -31,6 +31,7 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 - Caminandes filmlerinin 30 saniyelik fragmanı ücretsiz; tam film abonelik gerektirir.
 - Agent 327'nin fragmanı yoktur; karta tıklanınca doğrudan izleme ekranı açılır.
 - Kaynak ve lisans bilgisi film detayında gösterilir.
+- Demo katalog (20 film, demo abonelik/izlenmeler) 2026-12-06'da yedek alınarak temizlendi; katalogda yalnızca yukarıdaki 4 gerçek film vardır. Havuz artık gerçek aboneye göre hesaplanır (1 abone = 1 Pi).
 
 ## API uçları
 - `GET /api/health` – sağlık kontrolü

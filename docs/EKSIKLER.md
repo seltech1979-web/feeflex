@@ -4,14 +4,14 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 10 tamamlandı · 0 devam ediyor · 22 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 0 devam ediyor · 19 bekliyor
 
 ## Kritik – lansman engelleri
 
 | No | Kategori | Eksik | Öncelik | Durum | Not / Çözüm |
 |---|---|---|---|---|---|
-| K1 | Veri | Demo veri canlıda: 20 demo film, 1.999 sahte abone, 1.432 sahte izleyici | Kritik | Bekliyor | Yedek alınarak temizlenecek; gerçek 4 film kalacak |
-| K2 | İçerik | Demo filmlerin poster (`x.jpg`) ve video (`x.mp4`) dosyaları yok | Kritik | Bekliyor | Placeholder poster veya demo filmlerin kaldırılması |
+| K1 | Veri | Demo veri canlıda: 20 demo film, 1.999 sahte abone, 1.432 sahte izleyici | Kritik | Tamamlandı | Yedek alınarak temizlendi; 4 gerçek film, 1 gerçek abone ve 1 Pi havuz kaldı |
+| K2 | İçerik | Demo filmlerin poster (`x.jpg`) ve video (`x.mp4`) dosyaları yok | Kritik | Tamamlandı | Demo filmler kaldırıldı; kalan 4 filmin poster/video/fragman dosyaları canlıda 200 doğrulandı |
 | K3 | Ürün | Film yükleme modülü yok (0,25 Pi ücret, form, dosya, moderasyon) | Kritik | Bekliyor | Üretici paneli + yükleme API'si geliştirilecek |
 | K4 | Gelir | Üretici ödemeleri yok; sadece tahmini hesaplama var | Kritik | Bekliyor | Ay sonu Pi transferi, ledger, ödeme talebi |
 | K5 | Yayın | Mainnet geçişi yapılmadı (`sandbox: true`) | Kritik | Bekliyor | Pi portalında Mainnet uygulaması + `PI_SANDBOX=false` |
@@ -46,7 +46,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
 | No | Kategori | Eksik | Öncelik | Durum | Not / Çözüm |
 |---|---|---|---|---|---|
-| H1 | İçerik | Kırık posterler için yedek görsel yok | Yüksek | Bekliyor | `onerror` ile placeholder veya geçerli `x.jpg` |
+| H1 | İçerik | Kırık posterler için yedek görsel yok | Yüksek | Tamamlandı | Kart görsellerine `onerror` ile mor-altın placeholder yedeği eklendi |
 | H2 | Güvenlik | İzlenme sayımı anında yapılıyor | Yüksek | Tamamlandı | K6 ile birlikte çözüldü |
 | H3 | Güvenlik | Kendi filmini izleme kazancı | Yüksek | Tamamlandı | K7 ile birlikte çözüldü |
 | H4 | Erişilebilirlik | Film kartı klavye ile açılmıyor | Orta | Tamamlandı | Enter/Space desteği eklendi |
@@ -59,3 +59,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: İzlenme doğrulaması (K6/H2), kendi filmini izleme engeli (K7/H3), kart klavye erişimi (H4) tamamlandı. CORS allowlist + rate limit + güvenlik başlıkları eklendi (K10/H5 devam ediyor). `DEPLOY.md` split ve tablo listesi güncellendi (U15/H6).
 - 2026-12-06: CSP başlığı ve sunucu taraflı JWT iptali (çıkışta `token_version` artışı) eklendi; K10/H5 tamamlandı. `users.token_version` kolonu Supabase'e uygulandı.
 - 2026-12-06: Modal odak tuzağı ve kapanınca odağın geri dönmesi eklendi; U12 tamamlandı.
+- 2026-12-06: Demo temizliği yapıldı (K1/K2): önce tam `pg_dump` yedeği (`FeeFlix_backups/feeflix-before-demo-cleanup-2026-12-06-10-16-19.dump`) ve demo alt kümesi JSON'u alındı. 20 demo film, 1.999 demo abonelik, 11 demo kullanıcı ve 1.433 demo izlenmesi silindi; sahte aylık havuzlar (3 × 2.000 Pi) kaldırıldı. Canlıda 4 gerçek film, 1 gerçek abone, 1 Pi havuz kaldı. Kart posterlerine placeholder yedeği eklendi (H1).
