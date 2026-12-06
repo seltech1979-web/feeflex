@@ -697,6 +697,7 @@ app.get("/api/profile", async (req, res) => {
         const subscription = await getSubscription(user.uid);
         const payments = await listUserPayments(user.uid, 10);
         const language = await getUserLanguage(user.uid);
+        const watchHistory = await listUserWatchHistory(user.uid, 50);
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
         const creatorFilms = await listMoviesByCreator(user.uid);
