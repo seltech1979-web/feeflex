@@ -1092,7 +1092,8 @@ function compactNumber(value) {
 
 // Kartlarda popülerlik: aylık izlenme / genel toplam izlenme (ör. 125/12K)
 function popularityText(monthlyViews, totalViews) {
-    return compactNumber(monthlyViews) + "/" + compactNumber(totalViews);
+    const label = (currentLang === "tr") ? "son ay / tüm zamanlar" : "this month / all time";
+    return compactNumber(monthlyViews) + "/" + compactNumber(totalViews) + " (" + label + ")";
 }
 
 // Keşfet: aylık ve genel popülerlik sıralamaları
@@ -1203,9 +1204,7 @@ function renderHomeMovies() {
             movie.genre || t("movie_word"),
             movie.release_year ? String(movie.release_year) : "",
             formatDuration(movie.duration_seconds),
-            movie.view_count
-                ? popularityText(movie.this_month_view_count || 0, movie.view_count)
-                : ""
+            popularityText(movie.this_month_view_count || 0, movie.view_count || 0)
         ].filter(Boolean);
 
         const trailerButton = movie.trailer_url
@@ -1219,8 +1218,6 @@ function renderHomeMovies() {
         const commentIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
-        const viewCount = Number(movie.view_count || 0);
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 
         return (
             '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openMovie(\'' + escapeHtml(movie.id) + '\')}">' +
@@ -1231,7 +1228,6 @@ function renderHomeMovies() {
                 '<div class="movie-actions">' +
                     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                     '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
-                    '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(String(viewCount)) + '</span></span>' +
                 '</div>' +
                 '<h3>' + escapeHtml(movie.title) + '</h3>' +
                 '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
@@ -1373,9 +1369,7 @@ async function openMovie(id, trailerOnly, focusComments) {
             movie.genre || t("movie_word"),
             movie.release_year ? String(movie.release_year) : "",
             formatDuration(movie.duration_seconds),
-            movie.view_count
-                ? popularityText(movie.this_month_view_count || 0, movie.view_count)
-                : ""
+            popularityText(movie.this_month_view_count || 0, movie.view_count || 0)
         ].filter(Boolean).join(" · ");
 
         const posterAttr = movie.poster_url
@@ -1447,8 +1441,6 @@ async function openMovie(id, trailerOnly, focusComments) {
         const commentIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
-        const viewCount = Number(movie.view_count || 0);
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const safeTitle = escapeHtml(movie.title).replace(/'/g, "\\'");
         const creatorIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
         const creatorName = movie.creator_username ? escapeHtml(movie.creator_username) : '';
@@ -1459,7 +1451,6 @@ async function openMovie(id, trailerOnly, focusComments) {
             '<div class="movie-actions modal-movie-actions">' +
                 '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="toggleLikeMovie(\'' + escapeHtml(movie.id) + '\', true)">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                 '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="focusInlineComments()">' + commentIcon + '<span class="action-count" id="modal-comment-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
-                '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(String(viewCount)) + '</span></span>' +
                 creatorHtml +
             '</div>';
 
