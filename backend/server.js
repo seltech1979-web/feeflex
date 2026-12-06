@@ -44,6 +44,9 @@ const {
     markNotificationRead,
     markAllNotificationsRead,
     getCommentById,
+    listCommentReports,
+    deleteCommentByIdAdmin,
+    resolveCommentReport,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -188,6 +191,13 @@ const viewLimiter = createRateLimiter("view", 60 * 1000, 30);
 
 app.use("/api", apiLimiter);
 app.use(express.json({ limit: "300kb" }));
+
+function isAdminUser(user) {
+    if (!user || !user.uid) return false;
+    const raw = process.env.ADMIN_PI_UIDS || '';
+    const list = raw.split(',').map(s => s.trim()).filter(Boolean);
+    return list.includes(String(user.uid));
+}
 
 async function getAuthUser(req) {
     const authHeader = req.headers.authorization;
@@ -909,7 +919,7 @@ app.get("/api/profile", async (req, res) => {
 
         return res.json({
             success: true,
-            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null },
+            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, isAdmin: isAdminUser(user) },
             subscription: { ...subscription, remainingDays },
             payments,
             films,
@@ -1415,6 +1425,42 @@ app.post("/api/notifications/read-all", async (req, res) => {
         return res.json({ success: true });
     } catch (error) {
         return res.status(500).json({ success: false, error: "Bildirimler güncellenemedi." });
+    }
+});
+
+// Admin / moderasyon (U8 MVP)
+app.get("/api/admin/reports", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const reports = await listCommentReports(100);
+        return res.json({ success: true, reports });
+    } catch (error) {
+        console.error("Admin reports error:", error);
+        return res.status(500).json({ success: false, error: "Raporlar alınamadı." });
+    }
+});
+
+app.post("/api/admin/reports/:id/resolve", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        await resolveCommentReport(Number(req.params.id));
+        return res.json({ success: true });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: "Rapor güncellenemedi." });
+    }
+});
+
+app.post("/api/admin/comments/:id/delete", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        await deleteCommentByIdAdmin(Number(req.params.id));
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Admin comment delete error:", error);
+        return res.status(500).json({ success: false, error: "Yorum silinemedi." });
     }
 });
 

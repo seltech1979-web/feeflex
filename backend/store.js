@@ -458,6 +458,40 @@ async function reportComment(commentId, reporterPiUid, reason) {
     return { reported: true };
 }
 
+async function listCommentReports(limit = 100) {
+    if (!hasDb) return [];
+    const { rows } = await pool.query(
+        `select r.id as report_id, r.comment_id, r.reporter_pi_uid, r.reason, r.created_at as reported_at,
+                c.content as comment_content, c.pi_uid as comment_pi_uid, c.movie_id,
+                m.title as movie_title,
+                cu.username as comment_username,
+                ru.username as reporter_username
+         from comment_reports r
+         left join comments c on c.id = r.comment_id
+         left join movies m on m.id = c.movie_id
+         left join users cu on cu.pi_uid = c.pi_uid
+         left join users ru on ru.pi_uid = r.reporter_pi_uid
+         order by r.created_at desc
+         limit $1`,
+        [limit]
+    );
+    return rows;
+}
+
+async function deleteCommentByIdAdmin(commentId) {
+    if (!hasDb) return { deleted: false };
+    const { rowCount } = await pool.query('delete from comments where id = $1', [commentId]);
+    // raporları da temizle
+    await pool.query('delete from comment_reports where comment_id = $1', [commentId]);
+    return { deleted: rowCount > 0 };
+}
+
+async function resolveCommentReport(reportId) {
+    if (!hasDb) return { deleted: false };
+    const { rowCount } = await pool.query('delete from comment_reports where id = $1', [reportId]);
+    return { deleted: rowCount > 0 };
+}
+
 async function getCommentById(commentId) {
     if (!hasDb) return null;
     const { rows } = await pool.query(
@@ -832,6 +866,9 @@ module.exports = {
     markNotificationRead,
     markAllNotificationsRead,
     getCommentById,
+    listCommentReports,
+    deleteCommentByIdAdmin,
+    resolveCommentReport,
     upsertUser,
     getUserLanguage,
     setUserLanguage,

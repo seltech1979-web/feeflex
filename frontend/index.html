@@ -1844,6 +1844,56 @@ function paymentStatusLabel(status) {
     return labels[status] || status || "-";
 }
 
+async function loadAdminReports() {
+    const el = document.getElementById('admin-reports-body');
+    if (!el) return;
+    const token = getSessionToken();
+    if (!token) { el.innerHTML = '<p class="muted">Oturum yok.</p>'; return; }
+    try {
+        const res = await fetch(API_BASE + '/api/admin/reports', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Raporlar alınamadı.');
+        const reports = Array.isArray(data.reports) ? data.reports : [];
+        if (!reports.length) { el.innerHTML = '<p class="muted">Rapor yok.</p>'; return; }
+        el.innerHTML = '<table><thead><tr><th>Tarih</th><th>Film</th><th>Yorum</th><th>Raporlayan</th><th>İşlem</th></tr></thead><tbody>' +
+            reports.map(function(r) {
+                const who = r.comment_username || r.comment_pi_uid || '-';
+                const movie = r.movie_title || r.movie_id || '-';
+                const txt = (r.comment_content || '(silinmiş yorum)');
+                return '<tr>' +
+                    '<td>' + escapeHtml(formatDate(r.reported_at)) + '</td>' +
+                    '<td>' + escapeHtml(String(movie)) + '</td>' +
+                    '<td><strong>' + escapeHtml(String(who)) + ':</strong> ' + escapeHtml(String(txt)) + '</td>' +
+                    '<td>' + escapeHtml(String(r.reporter_username || r.reporter_pi_uid || '-')) + '</td>' +
+                    '<td style="white-space:nowrap;">' +
+                        (r.comment_id ? '<button class="btn small" style="margin-right:6px;" onclick="adminDeleteComment(' + Number(r.comment_id) + ')">Yorumu sil</button>' : '') +
+                        '<button class="btn small" onclick="adminResolveReport(' + Number(r.report_id) + ')">Kapat</button>' +
+                    '</td>' +
+                '</tr>';
+            }).join('') + '</tbody></table>';
+    } catch (err) {
+        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || 'Raporlar alınamadı.') + '</p>';
+    }
+}
+
+async function adminResolveReport(reportId) {
+    const token = getSessionToken(); if (!token) return;
+    if (!confirm('Rapor kapatılsın mı?')) return;
+    const res = await fetch(API_BASE + '/api/admin/reports/' + reportId + '/resolve', { method:'POST', headers: { 'Authorization': 'Bearer ' + token } });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok || !data.success) { alert(data.error || 'İşlem başarısız.'); return; }
+    loadAdminReports();
+}
+
+async function adminDeleteComment(commentId) {
+    const token = getSessionToken(); if (!token) return;
+    if (!confirm('Yorum silinsin mi?')) return;
+    const res = await fetch(API_BASE + '/api/admin/comments/' + commentId + '/delete', { method:'POST', headers: { 'Authorization': 'Bearer ' + token } });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok || !data.success) { alert(data.error || 'Silinemedi.'); return; }
+    loadAdminReports();
+}
+
 async function handleAvatarUpload(input) {
     const file = input && input.files && input.files[0];
     if (!file) return;
@@ -2063,7 +2113,10 @@ async function loadProfile() {
             favoritesHtml +
             watchHistoryHtml +
             filmsHtml +
-            paymentsHtml;
+            paymentsHtml +
+            (data.user && data.user.isAdmin ? '<div class="payments" id="admin-reports-wrap"><h3>Moderasyon / Raporlar</h3><div id="admin-reports-body"><p class="muted">Yükleniyor...</p></div></div>' : '');
+
+        if (data.user && data.user.isAdmin) loadAdminReports();
 
     } catch (error) {
         body.innerHTML =

@@ -33,7 +33,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | Bekliyor | E-posta/Pi bildirimi veya uygulama içi |
 | U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Bekliyor | Bitişten önce hatırlatma akışı |
 | U7 | Hesap | Profil düzenleme/avatar/hesap silme/veri indirme | Orta | Kısmen tamamlandı | Avatar yükleme eklendi. Pi kimliği nedeniyle kullanıcı adı değişmez ve hesap silme yok; KVKK veri indirme beklemede. |
-| U8 | Yönetim | Admin/moderasyon paneli yok | Yüksek | Bekliyor | Film onayı, kullanıcı/ödeme/havuz yönetimi |
+| U8 | Yönetim | Admin/moderasyon paneli yok | Düşük | MVP tamamlandı | Admin yetkisi `ADMIN_PI_UIDS` env ile. Profilde adminlere “Raporlar” bölümü: yorum raporlarını listele, raporu kapat, yorumu sil. Film/kullanıcı/ödeme yönetimi beklemede. |
 | U9 | İçerik | Film başlık/açıklama/tür çevirisi yok | Orta | Bekliyor | Arayüz 10 dil, içerik tek dil |
 | U10 | Keşif | PWA/SEO eksik: meta description, OG, manifest, sitemap, robots | Orta | Bekliyor | Paylaşım ve arama görünürlüğü |
 | U11 | Altyapı | 404 sayfası yok; bilinmeyen yollar 200 ile ana sayfayı döndürüyor | Düşük | Bekliyor | Gerçek 404 yanıtı |
