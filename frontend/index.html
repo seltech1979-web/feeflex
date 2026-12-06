@@ -2596,7 +2596,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .sort-bar {
             display: flex;
             flex-wrap: nowrap;
-            gap: 8px;
+            gap: 6px;
             margin: 2px 0 18px;
             overflow-x: auto;
         }
@@ -2605,8 +2605,8 @@ document.addEventListener("DOMContentLoaded", function () {
             color: #c9bfd8;
             border: 1px solid #382b4b;
             border-radius: 999px;
-            padding: 8px 14px;
-            font-size: 13px;
+            padding: 8px 12px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
@@ -2925,6 +2925,10 @@ document.addEventListener("DOMContentLoaded", function () {
             padding: 30px;
             text-align: center;
             color: #9c91aa;
+        }
+        @media(max-width:420px) {
+            .sort-bar { gap: 6px; }
+            .sort-btn { padding: 7px 10px; font-size: 11px; }
         }
         @media(max-width:600px) {
             .hero h1 { font-size: 34px; }
