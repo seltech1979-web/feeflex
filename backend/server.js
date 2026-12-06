@@ -111,7 +111,7 @@ app.use(function (req, res, next) {
             "frame-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "child-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "frame-ancestors 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
-            "worker-src 'self' blob:",
+            "worker-src 'self' blob: https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'"

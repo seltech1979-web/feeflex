@@ -5,18 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preconnect" href="https://sdk.minepi.com" crossorigin>
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 
     <script>
-        // Sandbox çerçevesinde SDK senkron yüklenir: Pi köprü el sıkışması
-        // sayfa yüklenirken kaçırılmasın. Diğer ziyaretlerde açılışı kilitlememek için async.
-        if (new URLSearchParams(window.location.search).has("sandbox")) {
-            document.write('<script src="https://sdk.minepi.com/pi-sdk.js"><\/script>');
-        }
-    </script>
-
-    <script>
-        // Pi SDK (1,1 MB) açılışı kilitlemesin diye arka planda yüklenir;
-        // sayfa ve filmler SDK beklemeden açılır.
+        // Dünkü çalışan kalıp: SDK senkron yüklü, Pi.init hemen çağrılır.
+        // Yapılandırma (fiyat vb.) arka planda çekilir, init'i geciktirmez.
         let piReady = false;
         let feeflixConfig = null;
         let piInitPromise = null;
@@ -37,16 +30,6 @@
                 function fail() {
                     clearTimeout(timer);
                     reject(new Error("Pi SDK yüklenemedi"));
-                }
-
-                // Sayfadaki statik async script etiketini yeniden kullan
-                const existing = document.querySelector('script[src="https://sdk.minepi.com/pi-sdk.js"]');
-
-                if (existing) {
-                    if (window.Pi) { done(); return; }
-                    existing.addEventListener("load", done);
-                    existing.addEventListener("error", fail);
-                    return;
                 }
 
                 const script = document.createElement("script");
@@ -91,51 +74,18 @@
 
             piInitPromise = (async function () {
                 try {
-                    const sdkPromise = loadPiSdk().catch(function () { return null; });
-                    const configPromise = fetch("/api/config")
+                    fetch("/api/config")
                         .then(function (response) { return response.json(); })
-                        .then(function (config) { feeflixConfig = config; return config; })
-                        .catch(function () { return null; });
+                        .then(function (config) { feeflixConfig = config; })
+                        .catch(function () { /* yapılandırma arka planda; init'i bekletme */ });
 
-                    const isSandboxFrame = new URLSearchParams(window.location.search).has("sandbox");
-
-                    if (isSandboxFrame) {
-                        // Dokümante kalıp: SDK senkron yüklendi, Pi.init anında ve sandbox:true
-                        await sdkPromise;
-
-                        if (window.Pi) {
-                            Pi.init({ version: "2.0", sandbox: true });
-                            piReady = true;
-                            ffDebug("SDK hazır sandbox=true (sync)");
-                            console.log("FeeFlix Pi SDK hazır. Sandbox: true");
-                        } else {
-                            ffDebug("SDK YOK (window.Pi undefined)");
-                            console.error("Pi SDK yüklenemedi.");
-                        }
-                        return;
-                    }
-
-                    // Pi.init config beklenmeden, SDK iner inmez çağrılmalı;
-                    // aksi halde Pi Browser köprü el sıkışması zaman aşımına uğruyor.
-                    const config = await Promise.race([
-                        configPromise,
-                        new Promise(function (resolve) {
-                            setTimeout(function () { resolve(feeflixConfig); }, 1500);
-                        })
-                    ]);
-
-                    await sdkPromise;
-
-                    const sandboxFlag = config ? config.sandbox === true : true;
+                    await loadPiSdk().catch(function () { return null; });
 
                     if (window.Pi) {
-                        Pi.init({
-                            version: "2.0",
-                            sandbox: sandboxFlag
-                        });
+                        Pi.init({ version: "2.0", sandbox: true });
                         piReady = true;
-                        ffDebug("SDK hazır sandbox=" + sandboxFlag);
-                        console.log("FeeFlix Pi SDK hazır. Sandbox:", sandboxFlag);
+                        ffDebug("SDK hazır sandbox=true (sync-all)");
+                        console.log("FeeFlix Pi SDK hazır. Sandbox: true");
                     } else {
                         ffDebug("SDK YOK (window.Pi undefined)");
                         console.error("Pi SDK yüklenemedi.");
@@ -918,7 +868,7 @@ async function loginWithPi() {
         ffDebug("AUTH başlıyor... piReady=" + piReady);
 
         const auth = await Pi.authenticate(
-            ["username"],
+            ["username", "payments"],
             handleIncompletePayment
         );
 
@@ -1040,14 +990,6 @@ async function startSubscription() {
 
     if (!config.paymentsEnabled) {
         alert(t("alert_payment_not_ready"));
-        return;
-    }
-
-    // Ödeme için payments izni ayrıca istenir (giriş yalnızca kullanıcı adıyla)
-    try {
-        await Pi.authenticate(["username", "payments"], handleIncompletePayment);
-    } catch (error) {
-        alert(t("alert_login_error", { error: (error && error.message) || error }));
         return;
     }
 
