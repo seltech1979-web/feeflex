@@ -564,6 +564,28 @@ async function updateUserAvatar(piUid, avatarUrl) {
     return { ok: true };
 }
 
+async function getMovieTranslation(movieId, lang) {
+    if (!hasDb || !movieId || !lang) return null;
+    const { rows } = await pool.query(
+        'select movie_id, lang, title, description, genre from movie_translations where movie_id = $1 and lang = $2 limit 1',
+        [movieId, lang]
+    );
+    return rows[0] || null;
+}
+
+async function saveMovieTranslation(movieId, lang, fields) {
+    if (!hasDb || !movieId || !lang) return;
+    await pool.query(
+        `insert into movie_translations (movie_id, lang, title, description, genre)
+         values ($1,$2,$3,$4,$5)
+         on conflict (movie_id, lang) do update set
+           title = excluded.title,
+           description = excluded.description,
+           genre = excluded.genre`,
+        [movieId, lang, fields.title || null, fields.description || null, fields.genre || null]
+    );
+}
+
 async function listUserFavorites(piUid, limit = 50) {
     if (!hasDb || !piUid) return [];
 
@@ -848,6 +870,8 @@ module.exports = {
     getProratedMonthPool,
     getUserAvatar,
     updateUserAvatar,
+    getMovieTranslation,
+    saveMovieTranslation,
     listComments,
     createComment,
     toggleMovieLike,

@@ -34,6 +34,8 @@ const {
     listUserFavorites,
     getUserAvatar,
     updateUserAvatar,
+    getMovieTranslation,
+    saveMovieTranslation,
     setMovieRating,
     getMovieRatingSummary,
     deleteComment,
@@ -192,6 +194,49 @@ const viewLimiter = createRateLimiter("view", 60 * 1000, 30);
 app.use("/api", apiLimiter);
 app.use(express.json({ limit: "300kb" }));
 
+async function translateText(text, targetLang, sourceLang) {
+    const raw = String(text || '').trim();
+    if (!raw || !targetLang) return raw;
+    const src = sourceLang || 'tr';
+    if (src === targetLang) return raw;
+    // MyMemory free endpoint (best-effort, cached by caller)
+    const chunk = raw.slice(0, 480);
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(chunk) + '&langpair=' + encodeURIComponent(src + '|' + targetLang);
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) throw new Error('translate http ' + res.status);
+    const data = await res.json();
+    const out = data && data.responseData && data.responseData.translatedText;
+    if (typeof out === 'string' && out.trim() && !out.toUpperCase().includes('MYMEMORY WARNING') && !out.toUpperCase().includes('QUERY LENGTH LIMIT')) {
+        return out.trim();
+    }
+    return raw;
+}
+
+async function getOrTranslateMovie(movie, lang) {
+    if (!movie || !lang || lang === 'tr') return movie;
+    const safeLang = String(lang).slice(0,5).toLowerCase();
+    const supported = ['en','es','ar','zh','ko','fr','de','ru','sv','tr'];
+    if (!supported.includes(safeLang) || safeLang === 'tr') return movie;
+
+    const cached = await getMovieTranslation(movie.id, safeLang);
+    if (cached) {
+        return { ...movie, title: cached.title || movie.title, description: cached.description || movie.description, genre: cached.genre || movie.genre, contentLang: safeLang, translated: true };
+    }
+
+    try {
+        const [title, description, genre] = await Promise.all([
+            movie.title ? translateText(movie.title, safeLang, 'tr') : Promise.resolve(movie.title),
+            movie.description ? translateText(movie.description, safeLang, 'tr') : Promise.resolve(movie.description),
+            movie.genre ? translateText(movie.genre, safeLang, 'tr') : Promise.resolve(movie.genre)
+        ]);
+        await saveMovieTranslation(movie.id, safeLang, { title, description, genre });
+        return { ...movie, title: title || movie.title, description: description || movie.description, genre: genre || movie.genre, contentLang: safeLang, translated: true };
+    } catch (e) {
+        console.error('translate error:', movie.id, safeLang, e.message);
+        return movie; // fallback original
+    }
+}
+
 function isAdminUser(user) {
     if (!user || !user.uid) return false;
     const raw = process.env.ADMIN_PI_UIDS || '';
@@ -302,6 +347,14 @@ app.get("/api/movies", async (req, res) => {
         }
 
         const enriched = movies.map((m) => ({ ...m, liked_by_me: likedSet.has(m.id), favorited_by_me: favoritedSet.has(m.id) }));
+        const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
+        if (lang && lang !== 'tr') {
+            const translated = [];
+            for (const m of enriched) {
+                translated.push(await getOrTranslateMovie(m, lang));
+            }
+            return res.json({ success: true, movies: translated });
+        }
         return res.json({ success: true, movies: enriched });
     } catch (error) {
         console.error("Film listesi hatası:", error);
@@ -338,12 +391,14 @@ app.get("/api/movies/:id", async (req, res) => {
         }
 
         const ratingSummary = await getMovieRatingSummary(movie.id, user ? user.uid : null);
+        const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
+        const movieOut = (lang && lang !== 'tr') ? await getOrTranslateMovie(movie, lang) : movie;
 
         return res.json({
             success: true,
             canWatchFull,
             movie: {
-                ...movie,
+                ...movieOut,
                 liked_by_me: likedByMe,
                 favorited_by_me: favoritedByMe,
                 video_url: canWatchFull ? movie.video_url : null

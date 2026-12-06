@@ -209,3 +209,15 @@ on conflict (id) do update set
     license = excluded.license,
     attribution = excluded.attribution,
     status = excluded.status;
+
+
+-- Film içerik çevirileri (otomatik, önbellek)
+create table if not exists movie_translations (
+    movie_id text not null references movies(id) on delete cascade,
+    lang text not null,
+    title text,
+    description text,
+    genre text,
+    created_at timestamptz not null default now(),
+    primary key (movie_id, lang)
+);

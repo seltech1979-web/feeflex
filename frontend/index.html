@@ -1472,7 +1472,8 @@ async function loadMovies() {
     try {
         const token = getSessionToken();
         const headers = token ? { "Authorization": "Bearer " + token } : {};
-        const response = await fetch(API_BASE + "/api/movies", { headers });
+        const lang = encodeURIComponent(currentLang || 'tr');
+        const response = await fetch(API_BASE + "/api/movies?lang=" + lang, { headers });
         const result = await response.json();
 
         if (!response.ok || !result.success) {
@@ -1573,7 +1574,8 @@ async function openMovie(id, trailerOnly, focusComments) {
         const token = getSessionToken();
         const headers = token ? { "Authorization": "Bearer " + token } : {};
 
-        const response = await fetch(API_BASE + "/api/movies/" + encodeURIComponent(id), { headers });
+        const lang = encodeURIComponent(currentLang || 'tr');
+        const response = await fetch(API_BASE + "/api/movies/" + encodeURIComponent(id) + "?lang=" + lang, { headers });
         const result = await response.json();
 
         if (!response.ok || !result.success) {
