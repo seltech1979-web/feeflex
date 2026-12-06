@@ -962,6 +962,14 @@ app.get("/validation-key.txt", (req, res) => {
     }
 });
 
+// HTML her zaman taze sunulur (mobil tarayıcı önbelleği eski sürümü göstermesin)
+app.use((req, res, next) => {
+    if (req.path === "/" || req.path.endsWith(".html")) {
+        res.set("Cache-Control", "no-store, no-cache, must-revalidate");
+    }
+    next();
+});
+
 app.use(express.static(STATIC_DIR));
 
 app.get("*", (req, res, next) => {
