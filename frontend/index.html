@@ -59,20 +59,30 @@
                     const sdkPromise = loadPiSdk().catch(function () { return null; });
                     const configPromise = fetch("/api/config")
                         .then(function (response) { return response.json(); })
+                        .then(function (config) { feeflixConfig = config; return config; })
                         .catch(function () { return null; });
 
-                    const config = await configPromise;
-                    if (config) feeflixConfig = config;
+                    // Pi.init config beklenmeden, SDK iner inmez çağrılmalı;
+                    // aksi halde Pi Browser köprü el sıkışması zaman aşımına uğruyor.
+                    // Sandbox çerçevesi ?sandbox=true ekler; varsayılan da sandbox'tır.
+                    const config = await Promise.race([
+                        configPromise,
+                        new Promise(function (resolve) {
+                            setTimeout(function () { resolve(feeflixConfig); }, 1500);
+                        })
+                    ]);
 
                     await sdkPromise;
+
+                    const sandboxFlag = config ? config.sandbox === true : true;
 
                     if (window.Pi) {
                         Pi.init({
                             version: "2.0",
-                            sandbox: config ? config.sandbox === true : true
+                            sandbox: sandboxFlag
                         });
                         piReady = true;
-                        console.log("FeeFlix Pi SDK hazır. Sandbox:", config ? config.sandbox : true);
+                        console.log("FeeFlix Pi SDK hazır. Sandbox:", sandboxFlag);
                     } else {
                         console.error("Pi SDK yüklenemedi.");
                     }
