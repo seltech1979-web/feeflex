@@ -210,7 +210,7 @@ async function recordView(movieId, piUid) {
 
 async function getRevenueSnapshot(periodDays = 30) {
     if (!hasDb) {
-        return { subscribers: memory.subscriptions.size, views: [] };
+        return { subscribers: memory.subscriptions.size, views: [], paymentPool: 0 };
     }
 
     const subscribers = await pool.query(
@@ -228,9 +228,19 @@ async function getRevenueSnapshot(periodDays = 30) {
          group by movie_id`
     );
 
+    // Havuz: bu ay içinde tamamlanan abonelik ödemeleri (gerçek tahsilat)
+    const poolRows = await pool.query(
+        `select coalesce(sum(amount), 0) as total
+         from payments
+         where status = 'completed'
+           and coalesce(completed_at, created_at) >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+           and coalesce(completed_at, created_at) < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')`
+    );
+
     return {
         subscribers: subscribers.rows[0].total,
-        views: views.rows
+        views: views.rows,
+        paymentPool: Number(poolRows.rows[0].total) || 0
     };
 }
 
@@ -526,7 +536,7 @@ async function listUserFavorites(piUid, limit = 50) {
 }
 
 // Ay kapandığında o ayın havuzunu otomatik kaydeder (UTC sınırı).
-// Havuz: o ay içinde aboneliği aktif olan tekil kullanıcı sayısı × abonelik ücreti.
+// Havuz: o ay içinde tamamlanan abonelik ödemelerinin toplamı (gerçek tahsilat).
 async function ensurePreviousMonthPool() {
     if (!hasDb) return;
 
@@ -545,15 +555,16 @@ async function ensurePreviousMonthPool() {
 
     if (existing.length) return;
 
-    const { rows: countRows } = await pool.query(
-        `select count(distinct pi_uid)::int as total
-         from subscriptions
-         where starts_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
-           and ends_at > ($1::date::timestamp at time zone 'UTC')`,
+    const { rows: sumRows } = await pool.query(
+        `select coalesce(sum(amount), 0) as total
+         from payments
+         where status = 'completed'
+           and coalesce(completed_at, created_at) >= ($1::date::timestamp at time zone 'UTC')
+           and coalesce(completed_at, created_at) < (($1::date + interval '1 month')::timestamp at time zone 'UTC')`,
         [month + "-01"]
     );
 
-    const total = countRows[0].total;
+    const total = Number(sumRows.rows[0].total) || 0;
 
     if (!total) return;
 
@@ -561,7 +572,7 @@ async function ensurePreviousMonthPool() {
         `insert into monthly_pools (month, pool_pi)
          values ($1, $2)
          on conflict (month) do nothing`,
-        [month, total * SUBSCRIPTION_PRICE]
+        [month, total]
     );
 }
 

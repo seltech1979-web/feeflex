@@ -603,7 +603,7 @@ app.get("/api/revenue", async (req, res) => {
             0
         );
 
-        const monthlyPool = snapshot.subscribers * SUBSCRIPTION_PRICE;
+        const monthlyPool = Number(snapshot.paymentPool || 0);
         const viewersPool = monthlyPool * REVENUE_SPLIT.viewers;
         const creatorsPool = monthlyPool * REVENUE_SPLIT.creators;
         const platformPool = monthlyPool * REVENUE_SPLIT.platform;
@@ -829,7 +829,7 @@ app.get("/api/profile", async (req, res) => {
             0
         );
         const creatorsPool =
-            snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.creators;
+            Number(snapshot.paymentPool || 0) * REVENUE_SPLIT.creators;
 
         // Geçmiş ayların havuzları ve film izlenmeleri
         const currentMonth = new Date().toISOString().slice(0, 7);
