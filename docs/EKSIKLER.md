@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 15 tamamlandı · 2 devam ediyor · 15 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 16 tamamlandı · 2 devam ediyor · 14 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -70,3 +70,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Film kartlarına/izleme sayfasına beğeni ve yorum sayaçlı ikonlar eklendi; yorumlar inline + kullanıcı adı görünüyor (U4 devam ediyor).
 - 2026-12-06: Profil sayfasına "İzlediklerim" (izleme geçmişi) eklendi (U2 tamamlandı).
 - 2026-12-06: Ana sayfaya film arama, tür filtresi ve "Daha fazla göster" eklendi (U1 tamamlandı).
+- 2026-12-06: Favoriler/izleme listesi eklendi (U3 tamamlandı).
