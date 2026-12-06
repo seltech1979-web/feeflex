@@ -540,26 +540,24 @@ function monthBoundsUtc(month) {
     return { start, end };
 }
 
-function proratedPoolForMonth(payments, month, subscriptionDays, subscriptionPrice) {
+function proratedPoolForMonth(subscriptionRows, month, subscriptionDays, subscriptionPrice) {
     const { start, end } = monthBoundsUtc(month);
     const dayMs = 24 * 60 * 60 * 1000;
+    const dailyRate = subscriptionPrice / subscriptionDays;
     let total = 0;
 
-    for (const p of payments) {
-        const amount = Number(p.amount) || 0;
-        if (!(amount > 0)) continue;
-        const daysBought = (amount / subscriptionPrice) * subscriptionDays;
-        if (!(daysBought > 0)) continue;
-        const coverageStart = new Date(p.completed_at || p.created_at);
-        if (isNaN(coverageStart.getTime())) continue;
-        const coverageEnd = new Date(coverageStart.getTime() + daysBought * dayMs);
+    for (const row of subscriptionRows) {
+        const blockEnd = new Date(row.ends_at);
+        if (isNaN(blockEnd.getTime())) continue;
+        // Her abonelik kaydı, bitiş tarihinden geriye doğru 30 günlük bir blok temsil eder
+        const blockStart = new Date(blockEnd.getTime() - subscriptionDays * dayMs);
 
-        const overlapStart = coverageStart > start ? coverageStart : start;
-        const overlapEnd = coverageEnd < end ? coverageEnd : end;
+        const overlapStart = blockStart > start ? blockStart : start;
+        const overlapEnd = blockEnd < end ? blockEnd : end;
         const overlapDays = Math.max(0, (overlapEnd.getTime() - overlapStart.getTime()) / dayMs);
         if (overlapDays <= 0) continue;
 
-        total += overlapDays * (subscriptionPrice / subscriptionDays);
+        total += overlapDays * dailyRate;
     }
 
     return total;
@@ -568,11 +566,13 @@ function proratedPoolForMonth(payments, month, subscriptionDays, subscriptionPri
 async function getProratedMonthPool(month) {
     if (!hasDb) return 0;
     const { start, end } = monthBoundsUtc(month);
-    // fetch payments that may overlap this month
+    // Bu ayla örtüşebilecek abonelik blokları
     const { rows } = await pool.query(
-        `select amount, status, created_at, completed_at
-         from payments
-         where status = 'completed'`
+        `select ends_at
+         from subscriptions
+         where ends_at > $1::timestamptz
+           and (ends_at - ($3 || ' days')::interval) < $2::timestamptz`,
+        [start.toISOString(), end.toISOString(), String(SUBSCRIPTION_DAYS)]
     );
     return proratedPoolForMonth(rows, month, SUBSCRIPTION_DAYS, SUBSCRIPTION_PRICE);
 }
