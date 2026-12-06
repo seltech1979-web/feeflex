@@ -262,6 +262,76 @@ async function getMonthViewRows(month, piUid) {
     return rows;
 }
 
+// Film yorumları (üst ve alt yorumlar parent_id ile zincirli)
+async function listComments(movieId) {
+    if (!hasDb) return [];
+
+    const { rows } = await pool.query(
+        `select id, movie_id, pi_uid, parent_id, content, created_at
+         from comments
+         where movie_id = $1
+         order by created_at asc`,
+        [movieId]
+    );
+
+    return rows;
+}
+
+async function createComment(movieId, piUid, content, parentId) {
+    if (!hasDb) return null;
+
+    const { rows } = await pool.query(
+        `insert into comments (movie_id, pi_uid, parent_id, content)
+         values ($1, $2, $3, $4)
+         returning id, movie_id, pi_uid, parent_id, content, created_at`,
+        [movieId, piUid, parentId || null, content]
+    );
+
+    return rows[0] || null;
+}
+
+// Film beğenisi toggle: beğendiysen beğeni kalıcı silinir, beğenmediysen eklenir.
+async function toggleMovieLike(movieId, piUid) {
+    if (!hasDb) return false;
+
+    const existing = await pool.query(
+        `select 1 from movie_likes
+         where movie_id = $1 and pi_uid = $2
+         limit 1`,
+        [movieId, piUid]
+    );
+
+    if (existing.rows.length) {
+        await pool.query(
+            `delete from movie_likes
+             where movie_id = $1 and pi_uid = $2`,
+            [movieId, piUid]
+        );
+        return false;
+    }
+
+    await pool.query(
+        `insert into movie_likes (movie_id, pi_uid)
+         values ($1, $2)`,
+        [movieId, piUid]
+    );
+
+    return true;
+}
+
+async function isMovieLiked(movieId, piUid) {
+    if (!hasDb || !piUid) return false;
+
+    const { rows } = await pool.query(
+        `select 1 from movie_likes
+         where movie_id = $1 and pi_uid = $2
+         limit 1`,
+        [movieId, piUid]
+    );
+
+    return rows.length > 0;
+}
+
 // Ay kapandığında o ayın havuzunu otomatik kaydeder (UTC sınırı).
 // Havuz: o ay içinde aboneliği aktif olan tekil kullanıcı sayısı × abonelik ücreti.
 async function ensurePreviousMonthPool() {
@@ -456,6 +526,10 @@ module.exports = {
     listMonthlyPools,
     getMonthViewRows,
     ensurePreviousMonthPool,
+    listComments,
+    createComment,
+    toggleMovieLike,
+    isMovieLiked,
     upsertUser,
     getUserLanguage,
     setUserLanguage,

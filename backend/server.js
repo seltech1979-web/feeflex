@@ -23,6 +23,10 @@ const {
     listMonthlyPools,
     getMonthViewRows,
     ensurePreviousMonthPool,
+    listComments,
+    createComment,
+    toggleMovieLike,
+    isMovieLiked,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -295,6 +299,108 @@ app.get("/api/movies/:id", async (req, res) => {
         return res.status(500).json({
             success: false,
             error: "Film yüklenemedi."
+        });
+    }
+});
+
+// Film beğeni durumu / toggle
+app.get("/api/movies/:id/like", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const liked = await isMovieLiked(req.params.id, user.uid);
+
+        return res.json({ success: true, liked });
+    } catch (error) {
+        console.error("Film beğeni durumu hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Beğeni durumu alınamadı."
+        });
+    }
+});
+
+app.post("/api/movies/:id/like", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const liked = await toggleMovieLike(req.params.id, user.uid);
+
+        return res.json({ success: true, liked });
+    } catch (error) {
+        console.error("Film beğeni hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Beğeni alınamadı."
+        });
+    }
+});
+
+// Film yorumları (üst ve alt yorumlar parent_id ile zincirli)
+app.get("/api/movies/:id/comments", async (req, res) => {
+    try {
+        const comments = await listComments(req.params.id);
+
+        return res.json({ success: true, comments });
+    } catch (error) {
+        console.error("Film yorumları hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Yorumlar alınamadı."
+        });
+    }
+});
+
+app.post("/api/movies/:id/comments", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const content = String((req.body && req.body.content) || "").trim();
+        const parentId = (req.body && req.body.parentId) ? Number(req.body.parentId) : null;
+
+        if (!content) {
+            return res.status(400).json({
+                success: false,
+                error: "Yorum boş olamaz."
+            });
+        }
+
+        const comment = await createComment(req.params.id, user.uid, content, parentId);
+
+        if (!comment) {
+            return res.status(500).json({
+                success: false,
+                error: "Yorum kaydedilemedi."
+            });
+        }
+
+        return res.json({ success: true, comment });
+    } catch (error) {
+        console.error("Film yorumu hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Yorum kaydedilemedi."
         });
     }
 });

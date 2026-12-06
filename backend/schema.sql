@@ -75,6 +75,26 @@ create index if not exists views_movie_user_idx
     on views (movie_id, pi_uid, created_at desc);
 create index if not exists views_created_idx on views (created_at);
 
+-- Film yorumları (üst ve alt yorumlar parent_id ile zincirli)
+create table if not exists comments (
+    id bigserial primary key,
+    movie_id text not null references movies (id) on delete cascade,
+    pi_uid text not null,
+    parent_id bigint,
+    content text not null,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists comments_movie_idx on comments (movie_id, created_at asc);
+
+-- Film beğenileri (kullanıcı-film çiftleri)
+create table if not exists movie_likes (
+    movie_id text not null references movies (id) on delete cascade,
+    pi_uid text not null,
+    created_at timestamptz not null default now(),
+    primary key (movie_id, pi_uid)
+);
+
 -- Geçmiş ayların gelir havuzu (ay: YYYY-MM)
 create table if not exists monthly_pools (
     month text primary key,
