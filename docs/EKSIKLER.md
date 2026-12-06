@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 3 devam ediyor · 16 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 14 tamamlandı · 3 devam ediyor · 15 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -27,7 +27,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | No | Kategori | Eksik | Öncelik | Durum | Not / Çözüm |
 |---|---|---|---|---|---|
 | U1 | Keşif | Arama, tür filtresi ve sayfalama/sonsuz kaydırma yok | Yüksek | Bekliyor | Katalog büyüdükçe gerekli |
-| U2 | İzleyici | İzleme geçmişi ekranı yok (kayıtlar tutuluyor) | Orta | Bekliyor | Profilde "İzlediklerim" listesi |
+| U2 | İzleyici | İzleme geçmişi ekranı yok (kayıtlar tutuluyor) | Orta | Tamamlandı | Profilde "İzlediklerim" listesi eklendi (son izleme + izleme sayısı) |
 | U3 | İzleyici | Favoriler / izleme listesi yok | Orta | Bekliyor | Kullanıcı bazlı kayıt |
 | U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Devam ediyor | Beğeni, yorum ve yanıtlama eklendi (izleme sayfasında inline); puanlama/moderasyon eksik |
 | U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | Bekliyor | E-posta/Pi bildirimi veya uygulama içi |
@@ -68,3 +68,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Gelir sayfası "Senin Kazancın" hesabına üreticinin kendi film kazancı dahil edildi; Profil etiketi "Bu Ay Kazancı" olarak düzeltildi.
 - 2026-12-06: 4 filmdeki tüm izlenmeler sıfırlandı (canlı DB).
 - 2026-12-06: Film kartlarına/izleme sayfasına beğeni ve yorum sayaçlı ikonlar eklendi; yorumlar inline + kullanıcı adı görünüyor (U4 devam ediyor).
+- 2026-12-06: Profil sayfasına "İzlediklerim" (izleme geçmişi) eklendi (U2 tamamlandı).
