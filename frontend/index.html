@@ -82,13 +82,12 @@
                     await loadPiSdk().catch(function () { return null; });
 
                     if (window.Pi) {
-                        // Sandbox çerçevesi ?sandbox=true ekler (Testnet);
-                        // doğrudan adres Pi Browser'da Mainnet uygulamasına eşleşir.
-                        const inSandboxFrame = new URLSearchParams(window.location.search).has("sandbox");
-                        Pi.init({ version: "2.0", sandbox: inSandboxFrame });
+                        // Testnet döneminde her yerde sandbox:true.
+                        // Production yayınlandığında doğrudan adres için false'a çevrilecek.
+                        Pi.init({ version: "2.0", sandbox: true });
                         piReady = true;
-                        ffDebug("SDK hazır sandbox=" + inSandboxFrame + " (sync-all)");
-                        console.log("FeeFlix Pi SDK hazır. Sandbox:", inSandboxFrame);
+                        ffDebug("SDK hazır sandbox=true (sync-all)");
+                        console.log("FeeFlix Pi SDK hazır. Sandbox: true");
                     } else {
                         ffDebug("SDK YOK (window.Pi undefined)");
                         console.error("Pi SDK yüklenemedi.");
