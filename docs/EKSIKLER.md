@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 2 devam ediyor · 17 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 3 devam ediyor · 16 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -29,7 +29,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U1 | Keşif | Arama, tür filtresi ve sayfalama/sonsuz kaydırma yok | Yüksek | Bekliyor | Katalog büyüdükçe gerekli |
 | U2 | İzleyici | İzleme geçmişi ekranı yok (kayıtlar tutuluyor) | Orta | Bekliyor | Profilde "İzlediklerim" listesi |
 | U3 | İzleyici | Favoriler / izleme listesi yok | Orta | Bekliyor | Kullanıcı bazlı kayıt |
-| U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Bekliyor | Moderasyon gerektirir |
+| U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Devam ediyor | Beğeni, yorum ve yanıtlama eklendi (izleme sayfasında inline); puanlama/moderasyon eksik |
 | U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | Bekliyor | E-posta/Pi bildirimi veya uygulama içi |
 | U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Bekliyor | Bitişten önce hatırlatma akışı |
 | U7 | Hesap | Profil düzenleme, avatar, hesap silme ve veri indirme yok | Orta | Bekliyor | KVKK/GDPR için hesap silme gerekli |
@@ -63,3 +63,8 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Telefonda açılmama şikâyeti üzerine Pi SDK arka planda yüklenmeye alındı ve gündüz canlı tutma pingi kuruldu (U14 devam ediyor).
 - 2026-12-06: Pi Browser'da açılmama üzerine SDK statik (async) etikete geri alındı, CSP Pi SDK için genişletildi (`unsafe-eval`, `wss:`, `child-src`) ve `X-Frame-Options: DENY` yerine CSP `frame-ancestors` kullanıldı.
 - 2026-12-06: Gizlilik Politikası ve Kullanım Şartları sayfaları eklendi (`/privacy.html`, `/terms.html`) ve footer'a bağlandı (K9 devam ediyor). Adresler Pi portalına girilecek.
+- 2026-12-06: Pi Browser girişi düzeltildi (CSP'ye `socialchain.app` eklendi, Pi SDK init/scope akışı iyileştirildi); `feeflix.onrender.com` üzerinden giriş çalışıyor.
+- 2026-12-06: "Sign in" butonundaki Pi simgesi kaldırıldı.
+- 2026-12-06: Gelir sayfası "Senin Kazancın" hesabına üreticinin kendi film kazancı dahil edildi; Profil etiketi "Bu Ay Kazancı" olarak düzeltildi.
+- 2026-12-06: 4 filmdeki tüm izlenmeler sıfırlandı (canlı DB).
+- 2026-12-06: Film kartlarına/izleme sayfasına beğeni ve yorum sayaçlı ikonlar eklendi; yorumlar inline + kullanıcı adı görünüyor (U4 devam ediyor).
