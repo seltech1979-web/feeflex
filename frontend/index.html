@@ -1218,6 +1218,11 @@ function renderHomeMovies() {
         const commentCount = Number(movie.comment_count || 0);
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
+        const creatorIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        const creatorName = movie.creator_username ? escapeHtml(movie.creator_username) : '';
+        const creatorHtml = creatorName
+            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '">' + creatorIcon + '<span class="action-count creator-name">' + creatorName + '</span></span>'
+            : '';
 
         return (
             '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openMovie(\'' + escapeHtml(movie.id) + '\')}">' +
@@ -1229,6 +1234,7 @@ function renderHomeMovies() {
                     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                     '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
                     '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + '</span></span>' +
+                    creatorHtml +
                 '</div>' +
                 '<h3>' + escapeHtml(movie.title) + '</h3>' +
                 '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
