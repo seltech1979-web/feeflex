@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 16 tamamlandı · 2 devam ediyor · 14 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 18 tamamlandı · 2 devam ediyor · 12 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -71,3 +71,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Profil sayfasına "İzlediklerim" (izleme geçmişi) eklendi (U2 tamamlandı).
 - 2026-12-06: Ana sayfaya film arama, tür filtresi ve "Daha fazla göster" eklendi (U1 tamamlandı).
 - 2026-12-06: Favoriler/izleme listesi eklendi (U3 tamamlandı).
+- 2026-12-06: SEO/OG/manifest/robots/sitemap eklendi; gerçek 404 sayfası ve 404 route davranışı eklendi (U10/U11 tamamlandı).

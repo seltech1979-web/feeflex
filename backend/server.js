@@ -1250,7 +1250,7 @@ app.use(express.static(STATIC_DIR));
 
 app.get("*", (req, res, next) => {
     if (req.path.startsWith("/api/")) return next();
-    res.sendFile(path.join(STATIC_DIR, "index.html"));
+    res.status(404).sendFile(path.join(STATIC_DIR, "404.html"));
 });
 
 // Sunucuyu başlat

@@ -1,0 +1,19 @@
+{
+  "name": "FeeFlix",
+  "short_name": "FeeFlix",
+  "description": "Watch. Create. Earn. FeeFlix Pi film platformu.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e0b14",
+  "theme_color": "#0e0b14",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/assets/FeeFlix_Logo_1024_under_1MB.jpeg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
