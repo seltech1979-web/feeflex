@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 1 devam ediyor · 18 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 2 devam ediyor · 17 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -18,7 +18,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | K6 | Güvenlik | İzlenme doğrulaması yok; video `play` olur olmaz sayılıyor | Kritik | Tamamlandı | Birikimli süre; 30 sn veya %50 (min 5 sn) eşiği eklendi |
 | K7 | Güvenlik | Üretici kendi filmini izleyip izleyici kazancı alabiliyor | Kritik | Tamamlandı | Kendi filminde izleyici payı sıfırlandı; self-view kaydı engellendi |
 | K8 | Operasyon | Yerel test ve canlı aynı Supabase veritabanını kullanıyor | Kritik | Bekliyor | Ayrı staging DB ve ortam değişkenleri |
-| K9 | Yasal | Kullanım şartları, gizlilik/KVKK, çerez ve telif sayfaları yok | Kritik | Bekliyor | Hukuki metinler + footer linkleri |
+| K9 | Yasal | Kullanım şartları, gizlilik/KVKK, çerez ve telif sayfaları yok | Kritik | Devam ediyor | Temel gizlilik ve şartlar sayfaları yayında; KVKK/çerez/telif bildirim sayfaları kaldı |
 | K10 | Güvenlik | Rate limit yok, CORS tamamen açık, Helmet/CSP yok, JWT iptal edilemiyor | Kritik | Tamamlandı | CORS allowlist, rate limit, güvenlik başlıkları/CSP ve sunucu taraflı JWT iptali eklendi |
 | K11 | Operasyon | Otomatik DB yedeği, hata izleme, alarm ve CI/test yok | Kritik | Bekliyor | Zamanlanmış yedek + Sentry benzeri izleme + test hattı |
 
@@ -62,3 +62,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Demo temizliği yapıldı (K1/K2): önce tam `pg_dump` yedeği (`FeeFlix_backups/feeflix-before-demo-cleanup-2026-12-06-10-16-19.dump`) ve demo alt kümesi JSON'u alındı. 20 demo film, 1.999 demo abonelik, 11 demo kullanıcı ve 1.433 demo izlenmesi silindi; sahte aylık havuzlar (3 × 2.000 Pi) kaldırıldı. Canlıda 4 gerçek film, 1 gerçek abone, 1 Pi havuz kaldı. Kart posterlerine placeholder yedeği eklendi (H1).
 - 2026-12-06: Telefonda açılmama şikâyeti üzerine Pi SDK arka planda yüklenmeye alındı ve gündüz canlı tutma pingi kuruldu (U14 devam ediyor).
 - 2026-12-06: Pi Browser'da açılmama üzerine SDK statik (async) etikete geri alındı, CSP Pi SDK için genişletildi (`unsafe-eval`, `wss:`, `child-src`) ve `X-Frame-Options: DENY` yerine CSP `frame-ancestors` kullanıldı.
+- 2026-12-06: Gizlilik Politikası ve Kullanım Şartları sayfaları eklendi (`/privacy.html`, `/terms.html`) ve footer'a bağlandı (K9 devam ediyor). Adresler Pi portalına girilecek.
