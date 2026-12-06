@@ -768,7 +768,7 @@ function updateLoginButton() {
         ? escapeHtml(currentUsername) + " | " + t("logout")
         : t("login_pi");
 
-    button.innerHTML = '<span class="pi-symbol">π</span><span id="login-label">' + label + '</span>';
+    button.innerHTML = '<span id="login-label">' + label + '</span>';
     button.onclick = currentUsername ? logoutFromFeeFlix : loginWithPi;
 }
 
@@ -2092,7 +2092,6 @@ document.addEventListener("DOMContentLoaded", function () {
             white-space: nowrap;
         }
         .login-btn:hover { background: #ffc857; }
-        .pi-symbol { font-size: 18px; font-weight: 900; line-height: 1; }
         .subnav {
             display: flex;
             gap: 22px;
@@ -2602,7 +2601,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <div class="header-actions">
             <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
-                <span class="pi-symbol">π</span>
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
         </div>
