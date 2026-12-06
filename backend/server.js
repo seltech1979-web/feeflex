@@ -27,6 +27,7 @@ const {
     createComment,
     toggleMovieLike,
     isMovieLiked,
+    listLikedMovieIds,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -261,7 +262,16 @@ async function piFetch(apiKey, pathname, options = {}) {
 app.get("/api/movies", async (req, res) => {
     try {
         const movies = await listMovies();
-        return res.json({ success: true, movies });
+        const user = await getAuthUser(req);
+        let likedSet = new Set();
+
+        if (user) {
+            const likedIds = await listLikedMovieIds(user.uid);
+            likedSet = new Set(likedIds);
+        }
+
+        const enriched = movies.map((m) => ({ ...m, liked_by_me: likedSet.has(m.id) }));
+        return res.json({ success: true, movies: enriched });
     } catch (error) {
         console.error("Film listesi hatası:", error);
         return res.status(500).json({

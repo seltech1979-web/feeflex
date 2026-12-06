@@ -34,7 +34,9 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
                           and v.created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
-                           and v.created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')) as this_month_view_count`;
+                           and v.created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')) as this_month_view_count,
+                       (select count(*)::int from movie_likes ml where ml.movie_id = movies.id) as like_count,
+                       (select count(*)::int from comments c where c.movie_id = movies.id) as comment_count`;
 
 async function listMovies() {
     if (hasDb) {
@@ -332,6 +334,17 @@ async function isMovieLiked(movieId, piUid) {
     return rows.length > 0;
 }
 
+async function listLikedMovieIds(piUid) {
+    if (!hasDb || !piUid) return [];
+
+    const { rows } = await pool.query(
+        `select movie_id from movie_likes where pi_uid = $1`,
+        [piUid]
+    );
+
+    return rows.map((r) => r.movie_id);
+}
+
 // Ay kapandığında o ayın havuzunu otomatik kaydeder (UTC sınırı).
 // Havuz: o ay içinde aboneliği aktif olan tekil kullanıcı sayısı × abonelik ücreti.
 async function ensurePreviousMonthPool() {
@@ -530,6 +543,7 @@ module.exports = {
     createComment,
     toggleMovieLike,
     isMovieLiked,
+    listLikedMovieIds,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
