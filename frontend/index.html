@@ -57,29 +57,39 @@
             piInitPromise = (async function () {
                 try {
                     const sdkPromise = loadPiSdk().catch(function () { return null; });
-                    const response = await fetch("/api/config");
-                    const config = await response.json();
-                    feeflixConfig = config;
+                    const configPromise = fetch("/api/config")
+                        .then(function (response) { return response.json(); })
+                        .catch(function () { return null; });
+
+                    const config = await configPromise;
+                    if (config) feeflixConfig = config;
 
                     await sdkPromise;
 
                     if (window.Pi) {
-                        Pi.init({ version: "2.0", sandbox: config.sandbox === true });
+                        Pi.init({
+                            version: "2.0",
+                            sandbox: config ? config.sandbox === true : true
+                        });
                         piReady = true;
-                        console.log("FeeFlix Pi SDK hazır. Sandbox:", config.sandbox);
+                        console.log("FeeFlix Pi SDK hazır. Sandbox:", config ? config.sandbox : true);
                     } else {
                         console.error("Pi SDK yüklenemedi.");
                     }
                 } catch (error) {
-                    piInitPromise = null;
-                    console.error("FeeFlix yapılandırması alınamadı:", error);
+                    console.error("FeeFlix Pi SDK başlatılamadı:", error);
                 }
+
+                // Başarısız başlatma tekrar denemeyi engellemesin
+                if (!piReady) piInitPromise = null;
             })();
 
             return piInitPromise;
         }
 
-        window.addEventListener("load", function () { initPi(); });
+        // Pi.init, Pi Browser köprüsünün zaman aşımına uğramaması için
+        // sayfa yükü beklenmeden, SDK iner inmez çağrılmalıdır.
+        initPi();
     </script>
 	
 <script>
@@ -823,6 +833,11 @@ async function checkExistingSession() {
 
 async function loginWithPi() {
     await initPi();
+
+    // İlk başlatma zaman aşımına uğradıysa bir kez daha dene
+    if (!piReady) {
+        await initPi();
+    }
 
     if (!window.Pi) {
         alert(t("alert_sdk_missing"));
