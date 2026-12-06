@@ -3,31 +3,70 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-	
-    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://sdk.minepi.com" crossorigin>
+
     <script>
+        // Pi SDK (1,1 MB) açılışı kilitlemesin diye arka planda yüklenir;
+        // sayfa ve filmler SDK beklemeden açılır.
         let piReady = false;
         let feeflixConfig = null;
+        let piInitPromise = null;
 
-        async function initPi() {
-            try {
-                const response = await fetch("/api/config");
-                const config = await response.json();
-                feeflixConfig = config;
+        function loadPiSdk() {
+            if (window.Pi) return Promise.resolve();
 
-                if (window.Pi) {
-                    Pi.init({ version: "2.0", sandbox: config.sandbox === true });
-                    piReady = true;
-                    console.log("FeeFlix Pi SDK hazır. Sandbox:", config.sandbox);
-                } else {
-                    console.error("Pi SDK yüklenemedi.");
-                }
-            } catch (error) {
-                console.error("FeeFlix yapılandırması alınamadı:", error);
-            }
+            return new Promise(function (resolve, reject) {
+                const script = document.createElement("script");
+                script.src = "https://sdk.minepi.com/pi-sdk.js";
+                script.async = true;
+
+                const timer = setTimeout(function () {
+                    reject(new Error("Pi SDK zaman aşımı"));
+                }, 20000);
+
+                script.onload = function () {
+                    clearTimeout(timer);
+                    resolve();
+                };
+                script.onerror = function () {
+                    clearTimeout(timer);
+                    reject(new Error("Pi SDK yüklenemedi"));
+                };
+
+                document.head.appendChild(script);
+            });
         }
 
-        initPi();
+        async function initPi() {
+            if (piInitPromise) return piInitPromise;
+
+            piInitPromise = (async function () {
+                try {
+                    const sdkPromise = loadPiSdk().catch(function () { return null; });
+                    const response = await fetch("/api/config");
+                    const config = await response.json();
+                    feeflixConfig = config;
+
+                    await sdkPromise;
+
+                    if (window.Pi) {
+                        Pi.init({ version: "2.0", sandbox: config.sandbox === true });
+                        piReady = true;
+                        console.log("FeeFlix Pi SDK hazır. Sandbox:", config.sandbox);
+                    } else {
+                        console.error("Pi SDK yüklenemedi.");
+                    }
+                } catch (error) {
+                    piInitPromise = null;
+                    console.error("FeeFlix yapılandırması alınamadı:", error);
+                }
+            })();
+
+            return piInitPromise;
+        }
+
+        window.addEventListener("load", function () { initPi(); });
     </script>
 	
 <script>
@@ -770,13 +809,11 @@ async function checkExistingSession() {
 }
 
 async function loginWithPi() {
+    await initPi();
+
     if (!window.Pi) {
         alert(t("alert_sdk_missing"));
         return;
-    }
-
-    if (!piReady) {
-        await initPi();
     }
 
     if (!piReady) {
@@ -876,11 +913,13 @@ async function handleIncompletePayment(payment) {
     }
 }
 
-function startSubscription() {
+async function startSubscription() {
     if (!getSessionToken()) {
         alert(t("alert_login_required"));
         return;
     }
+
+    await initPi();
 
     if (!window.Pi || !piReady) {
         alert(t("alert_sdk_not_ready"));
@@ -1863,7 +1902,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 </script>
 	
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FeeFlix - Watch. Create. Earn.</title>
     <style>
         * { box-sizing: border-box; }

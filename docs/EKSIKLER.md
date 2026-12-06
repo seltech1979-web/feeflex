@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 0 devam ediyor · 19 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 13 tamamlandı · 1 devam ediyor · 18 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -39,7 +39,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U11 | Altyapı | 404 sayfası yok; bilinmeyen yollar 200 ile ana sayfayı döndürüyor | Düşük | Bekliyor | Gerçek 404 yanıtı |
 | U12 | Erişilebilirlik | Kartlarda Enter/Space yok, modallarda focus trap yok | Orta | Tamamlandı | Enter/Space, odak tuzağı ve kapanınca odağın geri dönmesi eklendi |
 | U13 | Video | MP4 doğrudan sunuluyor; CDN/HLS/transcode yok | Yüksek | Bekliyor | Mobil performans ve bant genişliği |
-| U14 | Altyapı | Render free plan 15 dk sonra uyuyor; ilk açılış 30–60 sn | Orta | Bekliyor | Ücretli plan veya keep-alive |
+| U14 | Altyapı | Render free plan 15 dk sonra uyuyor; ilk açılış 30–60 sn | Orta | Devam ediyor | Pi SDK arka planda yükleniyor; gündüzleri 10 dk canlı tutma pingi kuruldu. Kalıcı çözüm ücretli plan |
 | U15 | Doküman | `docs/DEPLOY.md` güncel değil (%50/%10 split, eksik tablolar) | Düşük | Tamamlandı | %40/%20 ve güncel tablo listesi yapıldı |
 
 ## Hızlı kazanımlar
@@ -60,3 +60,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: CSP başlığı ve sunucu taraflı JWT iptali (çıkışta `token_version` artışı) eklendi; K10/H5 tamamlandı. `users.token_version` kolonu Supabase'e uygulandı.
 - 2026-12-06: Modal odak tuzağı ve kapanınca odağın geri dönmesi eklendi; U12 tamamlandı.
 - 2026-12-06: Demo temizliği yapıldı (K1/K2): önce tam `pg_dump` yedeği (`FeeFlix_backups/feeflix-before-demo-cleanup-2026-12-06-10-16-19.dump`) ve demo alt kümesi JSON'u alındı. 20 demo film, 1.999 demo abonelik, 11 demo kullanıcı ve 1.433 demo izlenmesi silindi; sahte aylık havuzlar (3 × 2.000 Pi) kaldırıldı. Canlıda 4 gerçek film, 1 gerçek abone, 1 Pi havuz kaldı. Kart posterlerine placeholder yedeği eklendi (H1).
+- 2026-12-06: Telefonda açılmama şikâyeti üzerine Pi SDK arka planda yüklenmeye alındı ve gündüz canlı tutma pingi kuruldu (U14 devam ediyor).

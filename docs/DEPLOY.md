@@ -79,7 +79,8 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 - Portaldaki App URL / Development URL: `https://feeflix.onrender.com`
 
 ## Bilinen notlar
-- Render ücretsiz planı 15 dakika hareketsizlikte uyur; ilk istek 30-60 saniye sürebilir.
+- Render ücretsiz planı 15 dakika hareketsizlikte uyur; ilk istek 30-60 saniye sürebilir. Gündüz saatlerinde 10 dakikada bir canlı tutma pingi çalışır; gece ilk açılış yine yavaş olabilir. Kalıcı çözüm ücretli plandır.
+- Pi SDK (1,1 MB) sayfa açılışını kilitlememek için arka planda yüklenir; filmler SDK beklemeden görünür, giriş/ödeme sırasında SDK hazır değilse beklenir.
 - Supabase **Direct connection** adresi IPv6-only olduğu için Render'da çalışmaz; **Session pooler** kullanılır.
 - `backend/.env` Git'e ve Render'a gönderilmedi (GitHub'a gitmez; Render'da gizli değişken olarak tutulur).
 - `chatgpt sohbeti.txt` ve `frontend/index_yedek.html` Git dışında bırakıldı.
