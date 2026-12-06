@@ -9,6 +9,9 @@ create table if not exists users (
 -- Kullanıcının seçtiği arayüz dili (profil sayfasından kaydedilir)
 alter table users add column if not exists language text;
 
+-- Oturum iptali: çıkışta artırılır, eski JWT'ler geçersiz olur
+alter table users add column if not exists token_version integer not null default 0;
+
 create table if not exists movies (
     id text primary key,
     title text not null,

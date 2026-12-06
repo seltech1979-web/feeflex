@@ -26,6 +26,8 @@ const {
     upsertUser,
     getUserLanguage,
     setUserLanguage,
+    getTokenVersion,
+    bumpTokenVersion,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
 } = require("./store");
@@ -66,10 +68,103 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
     process.exit(1);
 }
 
-app.use(cors());
+// Render/proxy arkasında gerçek istemci IP'si
+app.set("trust proxy", 1);
+
+// CORS: yalnızca izinli kaynaklar
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || [
+    "https://feeflix.onrender.com",
+    "http://localhost:4000",
+    "http://127.0.0.1:4000",
+    "http://localhost:3000"
+].join(","))
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: function (origin, callback) {
+        // Origin yoksa aynı origin veya sunucu-arası istek
+        if (!origin) return callback(null, true);
+        return callback(null, ALLOWED_ORIGINS.indexOf(origin) !== -1);
+    }
+}));
+
+// Temel güvenlik başlıkları
+app.use(function (req, res, next) {
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("X-Frame-Options", "DENY");
+    res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.set(
+        "Content-Security-Policy",
+        [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' https://*.minepi.com",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: https:",
+            "media-src 'self' https:",
+            "font-src 'self' data:",
+            "connect-src 'self' https://*.minepi.com",
+            "frame-src 'self' https://*.minepi.com",
+            "worker-src 'self' blob:",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'"
+        ].join("; ")
+    );
+    next();
+});
+
+// Basit bellek içi rate limiter (tek Render instance için yeterli)
+function createRateLimiter(name, windowMs, max) {
+    const hits = new Map();
+
+    const timer = setInterval(function () {
+        const now = Date.now();
+        hits.forEach(function (entry, key) {
+            if (entry.reset <= now) hits.delete(key);
+        });
+    }, Math.min(windowMs, 60 * 1000));
+
+    if (timer.unref) timer.unref();
+
+    return function (req, res, next) {
+        const key = name + ":" + (req.ip || req.socket.remoteAddress || "unknown");
+        const now = Date.now();
+        let entry = hits.get(key);
+
+        if (!entry || entry.reset <= now) {
+            entry = { count: 0, reset: now + windowMs };
+            hits.set(key, entry);
+        }
+
+        entry.count += 1;
+
+        res.set("RateLimit-Limit", String(max));
+        res.set("RateLimit-Remaining", String(Math.max(0, max - entry.count)));
+
+        if (entry.count > max) {
+            res.set("Retry-After", String(Math.ceil((entry.reset - now) / 1000)));
+            return res.status(429).json({
+                success: false,
+                error: "Çok fazla istek. Lütfen biraz sonra tekrar deneyin."
+            });
+        }
+
+        next();
+    };
+}
+
+const apiLimiter = createRateLimiter("api", 60 * 1000, 300);
+const authLimiter = createRateLimiter("auth", 60 * 1000, 10);
+const paymentLimiter = createRateLimiter("payment", 60 * 1000, 20);
+const viewLimiter = createRateLimiter("view", 60 * 1000, 30);
+
+app.use("/api", apiLimiter);
 app.use(express.json({ limit: "10kb" }));
 
-function getAuthUser(req) {
+async function getAuthUser(req) {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -77,9 +172,19 @@ function getAuthUser(req) {
     }
 
     try {
-        return jwt.verify(authHeader.substring(7), JWT_SECRET, {
+        const user = jwt.verify(authHeader.substring(7), JWT_SECRET, {
             issuer: "FeeFlix"
         });
+
+        // Çıkış yapıldıysa eski token geçersiz olur (token sürümü artırılır)
+        const tokenVersion = await getTokenVersion(user.uid);
+        const userVersion = Number(user.tv) || 0;
+
+        if (userVersion !== tokenVersion) {
+            return null;
+        }
+
+        return user;
     } catch (error) {
         return null;
     }
@@ -170,7 +275,7 @@ app.get("/api/movies/:id", async (req, res) => {
             });
         }
 
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
         const canWatchFull = user ? await isSubscribed(user.uid) : false;
 
         return res.json({
@@ -191,9 +296,9 @@ app.get("/api/movies/:id", async (req, res) => {
 });
 
 // Tam film izlenmesini kaydet (abonelik gerekir)
-app.post("/api/movies/:id/view", async (req, res) => {
+app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
     try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
 
         if (!user) {
             return res.status(401).json({
@@ -218,6 +323,11 @@ app.post("/api/movies/:id/view", async (req, res) => {
             });
         }
 
+        // Üretici kendi filmini izleyerek kazanç/popülerlik üretemez
+        if (movie.creator_pi_uid && movie.creator_pi_uid === user.uid) {
+            return res.json({ success: true, counted: false, reason: "self_view" });
+        }
+
         const counted = await recordView(movie.id, user.uid);
 
         return res.json({ success: true, counted });
@@ -233,7 +343,7 @@ app.post("/api/movies/:id/view", async (req, res) => {
 // Gelir modeli ve tahmini dağılım (şeffaf özet)
 app.get("/api/revenue", async (req, res) => {
     try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
         const movies = await listMovies();
         const myViewRows = user
@@ -270,8 +380,10 @@ app.get("/api/revenue", async (req, res) => {
                 const creatorPi = creatorsPool * share;
                 const perViewerPi = views > 0 ? viewerPoolPi / views : 0;
 
-                // Aynı kişi aynı filmden yalnızca bir kez kazanç sağlar
-                const myViews = Math.min(1, myViewsByMovie.get(movie.id) || 0);
+                // Aynı kişi aynı filmden yalnızca bir kez kazanç sağlar.
+                // Kendi filmi izleyici kazancı üretmez.
+                const isOwnFilm = Boolean(user && movie.creator_pi_uid && movie.creator_pi_uid === user.uid);
+                const myViews = isOwnFilm ? 0 : Math.min(1, myViewsByMovie.get(movie.id) || 0);
                 const myShare = views > 0 ? myViews / views : 0;
                 const myEstimatedPi = viewerPoolPi * myShare;
 
@@ -339,7 +451,8 @@ app.get("/api/revenue", async (req, res) => {
                     const creatorPool = monthTotalViews > 0
                         ? monthCreators * (views / monthTotalViews)
                         : 0;
-                    const myViews = Math.min(1, Number(row.my_views) || 0);
+                    const isOwnFilm = myFilmIds.has(row.movie_id);
+                    const myViews = isOwnFilm ? 0 : Math.min(1, Number(row.my_views) || 0);
                     const myPi = views > 0 ? viewerPool * (myViews / views) : 0;
 
                     monthMyPi += myPi;
@@ -406,7 +519,7 @@ app.get("/api/revenue", async (req, res) => {
 
 // Abonelik durumu
 app.get("/api/subscription", async (req, res) => {    try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
 
         if (!user) {
             return res.status(401).json({
@@ -436,7 +549,7 @@ app.get("/api/subscription", async (req, res) => {    try {
 // Profil: kullanıcı, abonelik ve ödeme geçmişi
 app.get("/api/profile", async (req, res) => {
     try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
 
         if (!user) {
             return res.status(401).json({
@@ -449,19 +562,13 @@ app.get("/api/profile", async (req, res) => {
         const payments = await listUserPayments(user.uid, 10);
         const language = await getUserLanguage(user.uid);
 
-        // Üreticinin filmleri: bu ayki ve toplam izlenme + aylık kazançlar
+        // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
         const creatorFilms = await listMoviesByCreator(user.uid);
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
-        const myViewRows = await countUserMovieViews(user.uid);
-        const myViewsByMovie = new Map(
-            myViewRows.map((row) => [row.movie_id, Number(row.views)])
-        );
         const monthTotalViews = snapshot.views.reduce(
             (sum, row) => sum + Number(row.views),
             0
         );
-        const viewersPool =
-            snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.viewers;
         const creatorsPool =
             snapshot.subscribers * SUBSCRIPTION_PRICE * REVENUE_SPLIT.creators;
 
@@ -482,7 +589,6 @@ app.get("/api/profile", async (req, res) => {
             pastMonths.push({
                 month: entry.month,
                 creatorsPool: Number(entry.pool_pi) * REVENUE_SPLIT.creators,
-                viewersPool: Number(entry.pool_pi) * REVENUE_SPLIT.viewers,
                 totalViews: monthViews,
                 byMovie: new Map(
                     monthRows.map((row) => [row.movie_id, Number(row.views)])
@@ -490,34 +596,21 @@ app.get("/api/profile", async (req, res) => {
             });
         }
 
-        const userMonthViews = new Map();
-        for (const monthData of pastMonths) {
-            userMonthViews.set(
-                monthData.month,
-                await getMonthViewRows(monthData.month, user.uid)
-            );
-        }
-
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
-            const filmViewerPool =
-                monthTotalViews > 0
-                    ? viewersPool * (monthViews / monthTotalViews)
-                    : 0;
             const filmCreatorPi =
                 monthTotalViews > 0
                     ? creatorsPool * (monthViews / monthTotalViews)
                     : 0;
 
-            // İzleyici havuzu izleyicilere eşit dağıtılır; kişi film başına en fazla 1 pay alır
-            const myViews = Math.min(1, myViewsByMovie.get(film.id) || 0);
-            const estimatedPi =
-                monthViews > 0 ? filmViewerPool * (myViews / monthViews) : 0;
+            // Bu liste yalnızca kullanıcının kendi filmlerini içerir.
+            // Kendi filmini izlemek izleyici kazancı sağlamaz.
+            const myViews = 0;
+            const estimatedPi = 0;
 
-            // Son Ay Kazancı = içinde bulunduğumuz ay (Bu ay) kazancıdır:
-            // izleyici kazancı (kişisel) + üretici kazancı (film) toplamı
-            const lastMonthPi = estimatedPi + filmCreatorPi;
-            let allTimePi = estimatedPi + filmCreatorPi;
+            // Son Ay Kazancı = bu ayki üretici kazancı
+            const lastMonthPi = filmCreatorPi;
+            let allTimePi = filmCreatorPi;
 
             for (const monthData of pastMonths) {
                 const filmMonthViews = monthData.byMovie.get(film.id) || 0;
@@ -526,18 +619,7 @@ app.get("/api/profile", async (req, res) => {
                         ? monthData.creatorsPool * (filmMonthViews / monthData.totalViews)
                         : 0;
 
-                const monthUserRows = userMonthViews.get(monthData.month) || [];
-                const monthUserRow =
-                    monthUserRows.find((row) => row.movie_id === film.id) || null;
-                const monthMyViews = monthUserRow
-                    ? Math.min(1, Number(monthUserRow.my_views) || 0)
-                    : 0;
-                const monthViewerPi =
-                    monthData.totalViews > 0
-                        ? monthData.viewersPool * (monthMyViews / monthData.totalViews)
-                        : 0;
-
-                allTimePi += creatorSharePi + monthViewerPi;
+                allTimePi += creatorSharePi;
             }
 
             return {
@@ -545,7 +627,7 @@ app.get("/api/profile", async (req, res) => {
                 title: film.title,
                 monthViews,
                 totalViews: Number(film.view_count) || 0,
-                filmPool: filmViewerPool,
+                filmPool: 0,
                 myViews,
                 estimatedPi,
                 lastMonthPi,
@@ -584,7 +666,7 @@ app.get("/api/profile", async (req, res) => {
 // Kullanıcının arayüz dil tercihini kaydet
 app.post("/api/profile/language", async (req, res) => {
     try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
 
         if (!user) {
             return res.status(401).json({
@@ -615,9 +697,9 @@ app.post("/api/profile/language", async (req, res) => {
 });
 
 // Ödeme 1. adım: Pi SDK ödemeyi onaya hazırladığında sunucu onaylar
-app.post("/api/payments/approve", async (req, res) => {
+app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
     try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
 
         if (!user) {
             return res.status(401).json({
@@ -704,9 +786,9 @@ app.post("/api/payments/approve", async (req, res) => {
 });
 
 // Ödeme 2. adım: işlem zincire yazıldığında aboneliği başlatır
-app.post("/api/payments/complete", async (req, res) => {
+app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
     try {
-        const user = getAuthUser(req);
+        const user = await getAuthUser(req);
 
         if (!user) {
             return res.status(401).json({
@@ -826,7 +908,7 @@ app.post("/api/payments/complete", async (req, res) => {
 });
 
 // Pi Network kimliğini doğrula ve FeeFlix oturumu oluştur
-app.post("/api/auth/verify", async (req, res) => {
+app.post("/api/auth/verify", authLimiter, async (req, res) => {
     try {
         const { accessToken } = req.body;
 
@@ -866,12 +948,14 @@ app.post("/api/auth/verify", async (req, res) => {
         await upsertUser(piUser.uid, piUser.username);
 
         const language = await getUserLanguage(piUser.uid);
+        const tokenVersion = await getTokenVersion(piUser.uid);
 
         // FeeFlix oturum token'ı
         const sessionToken = jwt.sign(
             {
                 uid: piUser.uid,
-                username: piUser.username
+                username: piUser.username,
+                tv: tokenVersion
             },
             JWT_SECRET,
             {
@@ -903,20 +987,14 @@ app.post("/api/auth/verify", async (req, res) => {
 // FeeFlix oturum kontrolü
 app.get("/api/auth/me", async (req, res) => {
     try {
-        const authHeader = req.headers.authorization;
+        const user = await getAuthUser(req);
 
-        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        if (!user) {
             return res.status(401).json({
                 success: false,
-                error: "Oturum token'ı bulunamadı."
+                error: "Oturum geçersiz veya süresi dolmuş."
             });
         }
-
-        const token = authHeader.substring(7);
-
-        const user = jwt.verify(token, JWT_SECRET, {
-            issuer: "FeeFlix"
-        });
 
         const language = await getUserLanguage(user.uid);
 
@@ -933,6 +1011,25 @@ app.get("/api/auth/me", async (req, res) => {
         return res.status(401).json({
             success: false,
             error: "Oturum geçersiz veya süresi dolmuş."
+        });
+    }
+});
+
+// Çıkış: token sürümünü artırarak eski oturumu sunucuda da geçersiz kılar
+app.post("/api/auth/logout", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (user) {
+            await bumpTokenVersion(user.uid);
+        }
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Çıkış hatası:", error.message);
+        return res.status(500).json({
+            success: false,
+            error: "Çıkış işlemi tamamlanamadı."
         });
     }
 });

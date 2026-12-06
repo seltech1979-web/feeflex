@@ -45,6 +45,14 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 - `POST /api/payments/complete` – ödemeyi tamamla + aboneliği başlat (auth)
 - `POST /api/auth/verify` – Pi access token doğrulama + JWT
 - `GET /api/auth/me` – oturum kontrolü
+- `POST /api/auth/logout` – oturumu sunucuda iptal eder (token sürümü artırılır)
+
+## Güvenlik
+- CORS yalnızca izinli kaynaklara açıktır (`ALLOWED_ORIGINS` ile genişletilebilir).
+- IP başına dakikalık istek limitleri: genel API 300, giriş 10, ödeme 20, izlenme 30.
+- Güvenlik başlıkları: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`.
+- JWT 7 gün geçerlidir; çıkışta `users.token_version` artırılır ve eski token sunucuda reddedilir.
+- İzlenme yalnızca 30 sn / filmin yarısı gerçekten izlendikten sonra sayılır; üretici kendi filminden izleyici kazancı alamaz.
 
 ## Yapılandırma
 - Render ortam değişkenleri:
@@ -59,7 +67,7 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 
 ## Veritabanı
 - Sağlayıcı: Supabase (PostgreSQL)
-- Tablolar: `users`, `movies`, `subscriptions`, `views`
+- Tablolar: `users`, `movies`, `subscriptions`, `views`, `payments`, `settings`, `monthly_pools`
 - Kurulum ve bağlantı: `docs/VERITABANI.md`
 - `DATABASE_URL` yoksa uygulama `backend/data/movies.json` ile geçici olarak çalışır.
 
@@ -83,9 +91,11 @@ Katalogda Blender ekibinin Creative Commons lisanslı kısa animasyonları yer a
 
 ## İzlenme ve gelir
 - Tam film oynatılmaya başlandığında `POST /api/movies/:id/view` çağrılır.
+- İzlenme, en az **30 sn veya filmin yarısı** (kısa filmlerde en az 5 sn) gerçekten izlendikten sonra kaydedilir; ileri sarma sayılmaz.
 - Aynı kullanıcı aynı filmi **24 saatte bir** sayılır (spam koruması).
+- Üretici kendi filmini izlese bile izlenme ve izleyici kazancı sayılmaz.
 - İzlenme kaydı yalnızca aktif abonelere açıktır.
-- Gelir havuzu: aktif abone × 1 Pi; dağılım **%50 izleyici havuzu / %10 üretici havuzu / %25 platform / %15 rezerv**.
+- Gelir havuzu: aktif abone × 1 Pi; dağılım **%40 izleyici havuzu / %20 üretici havuzu / %25 platform / %15 rezerv**.
 - İzleyici havuzu film izlenmesine göre filmlere, sonra o filmin izleyicilerine eşit dağıtılır.
 - Üretici havuzu film izlenmesine göre dağıtılır ve her filmin payı o filmin üreticisine gider.
 - Tüm hesaplamalar **aylık** ve **takvim ayına göre** yapılır; ay sınırı **UTC** (1. gün 00:00 UTC). Yeni ayda sayaçlar sıfırdan başlar; ham `views` kayıtları silinmez.

@@ -21,6 +21,7 @@ const memory = {
     subscriptions: new Map(),
     users: new Map(),
     languages: new Map(),
+    tokenVersions: new Map(),
     payments: new Map(),
     views: new Map()
 };
@@ -398,6 +399,45 @@ async function setUserLanguage(piUid, language) {
     memory.languages.set(piUid, language);
 }
 
+// Oturum iptali: kullanıcının token sürümü. Çıkışta artırılır; eski token geçersiz olur.
+async function getTokenVersion(piUid) {
+    if (!piUid) return 0;
+
+    if (hasDb) {
+        try {
+            const { rows } = await pool.query(
+                "select token_version from users where pi_uid = $1 limit 1",
+                [piUid]
+            );
+            return rows[0] ? Number(rows[0].token_version) || 0 : 0;
+        } catch (error) {
+            // Kolon henüz eklenmemişse oturumlar çalışmaya devam etsin
+            console.error("token_version okunamadı:", error.message);
+            return 0;
+        }
+    }
+
+    return memory.tokenVersions.get(piUid) || 0;
+}
+
+async function bumpTokenVersion(piUid) {
+    if (!piUid) return 0;
+
+    if (hasDb) {
+        const { rows } = await pool.query(
+            `update users set token_version = token_version + 1
+             where pi_uid = $1
+             returning token_version`,
+            [piUid]
+        );
+        return rows[0] ? Number(rows[0].token_version) || 0 : 0;
+    }
+
+    const next = (memory.tokenVersions.get(piUid) || 0) + 1;
+    memory.tokenVersions.set(piUid, next);
+    return next;
+}
+
 module.exports = {
     listMovies,
     getMovie,
@@ -419,6 +459,8 @@ module.exports = {
     upsertUser,
     getUserLanguage,
     setUserLanguage,
+    getTokenVersion,
+    bumpTokenVersion,
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE
 };
