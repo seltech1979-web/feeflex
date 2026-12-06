@@ -36,6 +36,12 @@ const {
     getMovieRatingSummary,
     deleteComment,
     reportComment,
+    createNotification,
+    listNotifications,
+    getUnreadNotificationCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    getCommentById,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -457,7 +463,17 @@ app.post("/api/movies/:id/comments", async (req, res) => {
             });
         }
 
-        return res.json({ success: true, comment });
+        
+        // Yanıt geldiyse yorum sahibine bildirim
+        if (parentId) {
+            try {
+                const parent = await getCommentById(parentId);
+                if (parent && parent.pi_uid && parent.pi_uid !== user.uid) {
+                    await createNotification(parent.pi_uid, 'comment_reply', 'Yorumuna yanıt geldi', (user.username || 'Bir kullanıcı') + ' yorumuna yanıt verdi.', { movieId: req.params.id, commentId: comment.id, parentId });
+                }
+            } catch (e) { console.error("Reply notification error:", e.message); }
+        }
+return res.json({ success: true, comment });
     } catch (error) {
         console.error("Film yorumu hatası:", error);
         return res.status(500).json({
@@ -1293,6 +1309,61 @@ app.get("/validation-key.txt", (req, res) => {
         res.end(key);
     } catch (error) {
         res.status(404).type("text/plain").send("validation key not found");
+    }
+});
+
+// Bildirimler (U5 MVP)
+app.get("/api/notifications", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        // Abonelik bitiş hatırlatması (lazy)
+        try {
+            const sub = await getSubscription(user.uid);
+            if (sub && sub.active && sub.endsAt) {
+                const daysLeft = Math.ceil((new Date(sub.endsAt).getTime() - Date.now()) / (24*60*60*1000));
+                if (daysLeft <= 3 && daysLeft >= 0) {
+                    const key = "sub-expiry-" + String(sub.endsAt).slice(0,10);
+                    const existing = await listNotifications(user.uid, 50);
+                    const already = existing.some(n => n.type === 'subscription_expiring' && n.data && (n.data.key === key || n.data.endsAt === sub.endsAt));
+                    if (!already) {
+                        await createNotification(user.uid, 'subscription_expiring', 'Aboneliğin yakında bitiyor', 'Aboneliğin ' + daysLeft + ' gün içinde sona erecek.', { key, endsAt: sub.endsAt, daysLeft });
+                    }
+                }
+            }
+        } catch (e) { console.error("Expiry notification error:", e.message); }
+
+        const [items, unreadCount] = await Promise.all([
+            listNotifications(user.uid, 30),
+            getUnreadNotificationCount(user.uid)
+        ]);
+        return res.json({ success: true, notifications: items, unreadCount });
+    } catch (error) {
+        console.error("Bildirimler hatası:", error);
+        return res.status(500).json({ success: false, error: "Bildirimler alınamadı." });
+    }
+});
+
+app.post("/api/notifications/:id/read", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+        await markNotificationRead(user.uid, Number(req.params.id));
+        return res.json({ success: true });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: "Bildirim güncellenemedi." });
+    }
+});
+
+app.post("/api/notifications/read-all", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+        await markAllNotificationsRead(user.uid);
+        return res.json({ success: true });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: "Bildirimler güncellenemedi." });
     }
 });
 

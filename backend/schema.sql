@@ -126,6 +126,20 @@ create table if not exists comment_reports (
 
 create index if not exists comment_reports_comment_idx on comment_reports (comment_id, created_at desc);
 
+-- Uygulama içi bildirimler
+create table if not exists notifications (
+    id bigserial primary key,
+    pi_uid text not null,
+    type text not null,
+    title text not null,
+    body text,
+    data jsonb,
+    read_at timestamptz,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists notifications_user_idx on notifications (pi_uid, created_at desc);
+
 -- Geçmiş ayların gelir havuzu (ay: YYYY-MM)
 create table if not exists monthly_pools (
     month text primary key,

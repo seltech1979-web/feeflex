@@ -795,6 +795,7 @@ function applyLanguage(lang, skipRender) {
 
     if (!skipRender) {
         loadMovies();
+    if (getSessionToken()) loadNotifications();
         loadProfile();
         loadRevenue();
     }
@@ -830,6 +831,7 @@ function escapeHtml(value) {
 function showLoggedIn(username, language) {
     currentUsername = username;
     updateLoginButton();
+    loadNotifications();
 
     // Kullanıcının veritabanında kayıtlı dili varsa otomatik uygula
     if (language && I18N[language]) {
@@ -857,6 +859,13 @@ function logoutFromFeeFlix() {
     currentUserId = null;
     for (const k in likedMovieIds) delete likedMovieIds[k];
     for (const k in favoritedMovieIds) delete favoritedMovieIds[k];
+    const notifBtn = document.getElementById('notif-btn');
+    const notifBadge = document.getElementById('notif-badge');
+    const notifPanel = document.getElementById('notif-panel');
+    if (notifBtn) notifBtn.style.display = 'none';
+    if (notifBadge) { notifBadge.style.display = 'none'; notifBadge.textContent = '0'; }
+    if (notifPanel) notifPanel.setAttribute('hidden', '');
+    notificationsCache = [];
 
     // Giriş yapılmamışken referans dil İngilizce
     applyLanguage("en");
@@ -1360,6 +1369,91 @@ function setHomeSort(sort) {
 
     renderHomeMovies();
 }
+
+let notificationsCache = [];
+
+async function loadNotifications() {
+    const btn = document.getElementById('notif-btn');
+    const badge = document.getElementById('notif-badge');
+    const token = getSessionToken();
+    if (!token) {
+        if (btn) btn.style.display = 'none';
+        if (badge) { badge.style.display = 'none'; badge.textContent = '0'; }
+        return;
+    }
+    if (btn) btn.style.display = 'inline-flex';
+    try {
+        const response = await fetch(API_BASE + '/api/notifications', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await response.json();
+        if (!response.ok || !data.success) return;
+        notificationsCache = Array.isArray(data.notifications) ? data.notifications : [];
+        const unread = Number(data.unreadCount || 0);
+        if (badge) {
+            badge.textContent = String(unread);
+            badge.style.display = unread > 0 ? 'inline-flex' : 'none';
+        }
+        renderNotifications();
+    } catch (e) { console.error('notifications load error', e); }
+}
+
+function renderNotifications() {
+    const list = document.getElementById('notif-list');
+    if (!list) return;
+    if (!notificationsCache.length) {
+        list.innerHTML = '<p class="muted" style="padding:12px;">Bildirim yok.</p>';
+        return;
+    }
+    list.innerHTML = notificationsCache.map(function (n) {
+        const unread = !n.read_at;
+        const when = formatDate(n.created_at);
+        return '<div class="notif-item ' + (unread ? 'unread' : '') + '" onclick="markNotifRead(' + Number(n.id) + ')">' +
+            '<div class="n-title">' + escapeHtml(n.title || '') + '</div>' +
+            (n.body ? '<div class="n-body">' + escapeHtml(n.body) + '</div>' : '') +
+            '<div class="n-time">' + escapeHtml(when) + '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function toggleNotifPanel() {
+    const panel = document.getElementById('notif-panel');
+    if (!panel) return;
+    const willOpen = panel.hasAttribute('hidden');
+    if (willOpen) { panel.removeAttribute('hidden'); loadNotifications(); }
+    else panel.setAttribute('hidden', '');
+}
+
+async function markNotifRead(id) {
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+        await fetch(API_BASE + '/api/notifications/' + id + '/read', { method:'POST', headers: { 'Authorization': 'Bearer ' + token } });
+        const n = notificationsCache.find(x => Number(x.id) === Number(id));
+        if (n) n.read_at = new Date().toISOString();
+        renderNotifications();
+        const badge = document.getElementById('notif-badge');
+        const unread = notificationsCache.filter(x => !x.read_at).length;
+        if (badge) { badge.textContent = String(unread); badge.style.display = unread > 0 ? 'inline-flex' : 'none'; }
+    } catch (e) { console.error(e); }
+}
+
+async function markAllNotifsRead() {
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+        await fetch(API_BASE + '/api/notifications/read-all', { method:'POST', headers: { 'Authorization': 'Bearer ' + token } });
+        notificationsCache.forEach(n => { if (!n.read_at) n.read_at = new Date().toISOString(); });
+        renderNotifications();
+        const badge = document.getElementById('notif-badge');
+        if (badge) { badge.textContent = '0'; badge.style.display = 'none'; }
+    } catch (e) { console.error(e); }
+}
+
+document.addEventListener('click', function (e) {
+    const wrap = document.querySelector('.notif-wrap');
+    const panel = document.getElementById('notif-panel');
+    if (!wrap || !panel || panel.hasAttribute('hidden')) return;
+    if (!wrap.contains(e.target)) panel.setAttribute('hidden', '');
+});
 
 async function loadMovies() {
     const container = document.getElementById("movies");
@@ -2737,6 +2831,20 @@ document.addEventListener("DOMContentLoaded", function () {
             font-weight: bold;
         }
         .lang-item.selected .lang-short { color: #7ee0a0; }
+        .notif-wrap { position: relative; }
+        .notif-btn { background: transparent; border: 1px solid #3a2d4e; color: #e7d9a8; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+        .notif-btn:hover { border-color: #e3b341; color: #fff; }
+        .notif-badge { position: absolute; top: -6px; right: -6px; background: #e35b5b; color: #fff; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
+        .notif-panel { position: absolute; top: 48px; right: 0; width: min(320px, 86vw); background: #1a1426; border: 1px solid #3a2d4e; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); z-index: 200; overflow: hidden; }
+        .notif-panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding: 10px 12px; border-bottom: 1px solid #2d2440; }
+        .notif-readall { background:transparent; border:0; color:#e3b341; font-size:12px; cursor:pointer; }
+        .notif-list { max-height: 320px; overflow-y: auto; }
+        .notif-item { padding: 10px 12px; border-bottom: 1px solid #241d33; cursor: pointer; }
+        .notif-item:hover { background:#241a33; }
+        .notif-item.unread { background:#21183a; }
+        .notif-item .n-title { font-size: 13px; color:#f3ecdf; font-weight: 600; margin-bottom: 3px; }
+        .notif-item .n-body { font-size: 12px; color:#c9bfd8; line-height: 1.4; }
+        .notif-item .n-time { font-size: 11px; color:#8d829e; margin-top: 4px; }
         .login-btn {
             display: inline-flex;
             align-items: center;
@@ -3367,6 +3475,19 @@ document.addEventListener("DOMContentLoaded", function () {
         </a>
 
         <div class="header-actions">
+            <div class="notif-wrap">
+                <button id="notif-btn" class="notif-btn" type="button" onclick="toggleNotifPanel()" aria-label="Bildirimler" style="display:none;">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    <span id="notif-badge" class="notif-badge" style="display:none;">0</span>
+                </button>
+                <div id="notif-panel" class="notif-panel" hidden>
+                    <div class="notif-panel-head">
+                        <strong>Bildirimler</strong>
+                        <button type="button" class="notif-readall" onclick="markAllNotifsRead()">Tümünü okundu yap</button>
+                    </div>
+                    <div id="notif-list" class="notif-list"><p class="muted" style="padding:12px;">Bildirim yok.</p></div>
+                </div>
+            </div>
             <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>

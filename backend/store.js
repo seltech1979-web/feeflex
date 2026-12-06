@@ -449,6 +449,66 @@ async function reportComment(commentId, reporterPiUid, reason) {
     return { reported: true };
 }
 
+async function getCommentById(commentId) {
+    if (!hasDb) return null;
+    const { rows } = await pool.query(
+        `select id, movie_id, pi_uid, parent_id, content, created_at from comments where id = $1 limit 1`,
+        [commentId]
+    );
+    return rows[0] || null;
+}
+
+async function createNotification(piUid, type, title, body, data) {
+    if (!hasDb || !piUid) return null;
+    const { rows } = await pool.query(
+        `insert into notifications (pi_uid, type, title, body, data)
+         values ($1,$2,$3,$4,$5)
+         returning id, pi_uid, type, title, body, data, read_at, created_at`,
+        [piUid, type, title, body || null, data ? JSON.stringify(data) : null]
+    );
+    return rows[0] || null;
+}
+
+async function listNotifications(piUid, limit = 30) {
+    if (!hasDb || !piUid) return [];
+    const { rows } = await pool.query(
+        `select id, type, title, body, data, read_at, created_at
+         from notifications
+         where pi_uid = $1
+         order by created_at desc
+         limit $2`,
+        [piUid, limit]
+    );
+    return rows;
+}
+
+async function getUnreadNotificationCount(piUid) {
+    if (!hasDb || !piUid) return 0;
+    const { rows } = await pool.query(
+        `select count(*)::int as count from notifications where pi_uid = $1 and read_at is null`,
+        [piUid]
+    );
+    return Number(rows[0]?.count || 0);
+}
+
+async function markNotificationRead(piUid, id) {
+    if (!hasDb || !piUid) return { updated: false };
+    const { rowCount } = await pool.query(
+        `update notifications set read_at = now() where id = $1 and pi_uid = $2 and read_at is null`,
+        [id, piUid]
+    );
+    return { updated: rowCount > 0 };
+}
+
+async function markAllNotificationsRead(piUid) {
+    if (!hasDb || !piUid) return { updated: 0 };
+    const { rowCount } = await pool.query(
+        `update notifications set read_at = now() where pi_uid = $1 and read_at is null`,
+        [piUid]
+    );
+    return { updated: rowCount };
+}
+
 async function listUserFavorites(piUid, limit = 50) {
     if (!hasDb || !piUid) return [];
 
@@ -693,6 +753,12 @@ module.exports = {
     getMovieRatingSummary,
     deleteComment,
     reportComment,
+    createNotification,
+    listNotifications,
+    getUnreadNotificationCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    getCommentById,
     upsertUser,
     getUserLanguage,
     setUserLanguage,

@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 19 tamamlandı · 2 devam ediyor · 11 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 20 tamamlandı · 2 devam ediyor · 10 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -73,3 +73,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Favoriler/izleme listesi eklendi (U3 tamamlandı).
 - 2026-12-06: SEO/OG/manifest/robots/sitemap eklendi; gerçek 404 sayfası ve 404 route davranışı eklendi (U10/U11 tamamlandı).
 - 2026-12-06: U4 temel tamamlama: 1-5 yıldız puan, kendi yorumunu silme, yorum raporlama eklendi.
+- 2026-12-06: U5 MVP uygulama içi bildirimler eklendi (yorum yanıtı + abonelik bitiş hatırlatması). Yorum raporlarının admin görünümü U8 notuna eklendi.
