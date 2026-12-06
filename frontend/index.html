@@ -955,7 +955,12 @@ async function loginWithPi() {
 
     } catch (error) {
         let detail = (error && error.message) || error;
-        try { detail += " | " + JSON.stringify(error).slice(0, 180); } catch (e) { /* yok say */ }
+        try {
+            detail += " name=" + (error && error.name) +
+                " code=" + ((error && (error.code || error.errorType || error.status)) || "") +
+                " keys=" + Object.keys(error || {}).join(",") +
+                " | " + JSON.stringify(error).slice(0, 180);
+        } catch (e) { /* yok say */ }
         ffDebug("AUTH HATA: " + detail);
         alert(t("alert_login_error", { error: error.message || error }));
         console.error(error);
@@ -1001,6 +1006,11 @@ async function apiPost(path, payload) {
 }
 
 async function handleIncompletePayment(payment) {
+    ffDebug("INCOMPLETE payment var");
+
+    // Giriş sırasında oturum henüz yok; tamamlama sonra (oturumla) yapılacak
+    if (!getSessionToken()) return;
+
     try {
         console.log("Tamamlanmamış ödeme bulundu:", payment);
 
