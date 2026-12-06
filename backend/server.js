@@ -1551,10 +1551,11 @@ app.post("/api/uploads/signed-url", async (req, res) => {
             return res.status(400).json({ success: false, error: "Desteklenmeyen dosya türü." });
         }
 
-        const safeUid = String(user.uid).replace(/[^a-zA-Z0-9_-]/g, '');
-        const objectPath = (isPoster ? 'posters/' : 'videos/') + safeUid + '/' + Date.now() + '-' + fileName;
+        const safeUid = String(user.uid).replace(/[^a-zA-Z0-9_-]/g, '') || 'user';
+        const objectPath = [(isPoster ? 'posters' : 'videos'), safeUid, Date.now() + '-' + fileName].join('/');
+        const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
 
-        const signRes = await fetch(url + '/storage/v1/object/upload/sign/' + encodeURIComponent(bucket) + '/' + objectPath.split('/').map(encodeURIComponent).join('/'), {
+        const signRes = await fetch(url + '/storage/v1/object/upload/sign/' + encodeURIComponent(bucket) + '/' + encodedPath, {
             method: 'POST',
             headers: {
                 'Authorization': 'Bearer ' + key,
@@ -1573,7 +1574,7 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         const signedUrl = signData.url.startsWith('http')
             ? signData.url
             : (url + (signData.url.startsWith('/storage/v1') ? '' : '/storage/v1') + signData.url);
-        const publicUrl = url + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + objectPath.split('/').map(encodeURIComponent).join('/');
+        const publicUrl = url + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + encodedPath;
 
         return res.json({ success: true, signedUrl, publicUrl, path: objectPath, bucket });
     } catch (error) {
