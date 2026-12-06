@@ -2600,6 +2600,12 @@ document.addEventListener("DOMContentLoaded", function () {
             margin: 2px 0 18px;
             overflow-x: auto;
         }
+        .hero-sort-bar {
+            justify-content: center;
+            margin: 16px auto 0;
+            padding: 0 16px;
+            max-width: 760px;
+        }
         .sort-btn {
             background: #211a30;
             color: #c9bfd8;
@@ -3066,12 +3072,13 @@ document.addEventListener("DOMContentLoaded", function () {
             <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
         </section>
 
+        <div class="sort-bar hero-sort-bar" role="group" aria-label="Film sıralaması">
+            <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
+            <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
+            <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popüler</button>
+        </div>
+
         <main>
-            <div class="sort-bar" role="group" aria-label="Film sıralaması">
-                <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
-                <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
-                <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popüler</button>
-            </div>
             <div class="movies" id="movies">
                 <p class="muted">Filmler yükleniyor...</p>
             </div>
