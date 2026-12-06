@@ -903,7 +903,7 @@ async function loginWithPi() {
         if (window.Pi && typeof window.Pi.getPiHostAppInfo === "function") {
             let hostInfo = null;
             let attempts = 0;
-            for (attempts = 0; attempts < 12; attempts++) {
+            for (attempts = 0; attempts < 4; attempts++) {
                 try {
                     hostInfo = await window.Pi.getPiHostAppInfo();
                 } catch (hostError) {
@@ -918,7 +918,7 @@ async function loginWithPi() {
         }
 
         const auth = await Pi.authenticate(
-            ["username", "payments"],
+            ["username"],
             handleIncompletePayment
         );
 
@@ -1030,6 +1030,14 @@ async function startSubscription() {
 
     if (!config.paymentsEnabled) {
         alert(t("alert_payment_not_ready"));
+        return;
+    }
+
+    // Ödeme için payments izni ayrıca istenir (giriş yalnızca kullanıcı adıyla)
+    try {
+        await Pi.authenticate(["username", "payments"], handleIncompletePayment);
+    } catch (error) {
+        alert(t("alert_login_error", { error: (error && error.message) || error }));
         return;
     }
 
