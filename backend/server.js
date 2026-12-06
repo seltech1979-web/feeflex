@@ -373,6 +373,7 @@ app.get("/api/revenue", async (req, res) => {
         );
 
         let myTotalPi = 0;
+        let myCreatorTotalPi = 0;
 
         const rows = movies
             .map((movie) => {
@@ -392,6 +393,13 @@ app.get("/api/revenue", async (req, res) => {
                 const myEstimatedPi = viewerPoolPi * myShare;
 
                 myTotalPi += myEstimatedPi;
+
+                // Üretici olarak kendi filminin gelirinden (üretici payı) kazanç sağlar.
+                // Kendi filmi izleyemediği için izleyici payı (myEstimatedPi) sıfırdır;
+                // üretici kazancı (creatorPi) kişisel kazanca dahil edilir.
+                if (isOwnFilm && creatorPi > 0) {
+                    myCreatorTotalPi += creatorPi;
+                }
 
                 return {
                     id: movie.id,
@@ -506,7 +514,8 @@ app.get("/api/revenue", async (req, res) => {
             totalViews,
             myEarnings: {
                 loggedIn: Boolean(user),
-                totalPi: myTotalPi
+                totalPi: myTotalPi + myCreatorTotalPi,
+                creatorTotalPi: myCreatorTotalPi
             },
             perViewerTotalPi,
             history,
