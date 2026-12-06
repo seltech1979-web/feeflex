@@ -105,6 +105,27 @@ create table if not exists movie_favorites (
 
 create index if not exists movie_favorites_user_idx on movie_favorites (pi_uid, created_at desc);
 
+-- Film puanları (1-5)
+create table if not exists movie_ratings (
+    movie_id text not null references movies (id) on delete cascade,
+    pi_uid text not null,
+    rating smallint not null check (rating between 1 and 5),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    primary key (movie_id, pi_uid)
+);
+
+-- Yorum raporları (moderasyon için)
+create table if not exists comment_reports (
+    id bigserial primary key,
+    comment_id bigint not null references comments (id) on delete cascade,
+    reporter_pi_uid text not null,
+    reason text,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists comment_reports_comment_idx on comment_reports (comment_id, created_at desc);
+
 -- Geçmiş ayların gelir havuzu (ay: YYYY-MM)
 create table if not exists monthly_pools (
     month text primary key,

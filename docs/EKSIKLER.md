@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 18 tamamlandı · 2 devam ediyor · 12 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 19 tamamlandı · 2 devam ediyor · 11 bekliyor
 
 ## Kritik – lansman engelleri
 
@@ -29,7 +29,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U1 | Keşif | Arama, tür filtresi ve sayfalama/sonsuz kaydırma yok | Yüksek | Bekliyor | Katalog büyüdükçe gerekli |
 | U2 | İzleyici | İzleme geçmişi ekranı yok (kayıtlar tutuluyor) | Orta | Tamamlandı | Profilde "İzlediklerim" listesi eklendi (son izleme + izleme sayısı) |
 | U3 | İzleyici | Favoriler / izleme listesi yok | Orta | Bekliyor | Kullanıcı bazlı kayıt |
-| U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Devam ediyor | Beğeni, yorum ve yanıtlama eklendi (izleme sayfasında inline); puanlama/moderasyon eksik |
+| U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Tamamlandı (temel) | Beğeni/yorum/yanıt + 1-5 puan + kendi yorumunu silme + yorum raporlama eklendi (admin moderasyon paneli U8'de) |
 | U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | Bekliyor | E-posta/Pi bildirimi veya uygulama içi |
 | U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Bekliyor | Bitişten önce hatırlatma akışı |
 | U7 | Hesap | Profil düzenleme, avatar, hesap silme ve veri indirme yok | Orta | Bekliyor | KVKK/GDPR için hesap silme gerekli |
@@ -72,3 +72,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: Ana sayfaya film arama, tür filtresi ve "Daha fazla göster" eklendi (U1 tamamlandı).
 - 2026-12-06: Favoriler/izleme listesi eklendi (U3 tamamlandı).
 - 2026-12-06: SEO/OG/manifest/robots/sitemap eklendi; gerçek 404 sayfası ve 404 route davranışı eklendi (U10/U11 tamamlandı).
+- 2026-12-06: U4 temel tamamlama: 1-5 yıldız puan, kendi yorumunu silme, yorum raporlama eklendi.

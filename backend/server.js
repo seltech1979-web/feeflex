@@ -32,6 +32,10 @@ const {
     toggleMovieFavorite,
     listFavoritedMovieIds,
     listUserFavorites,
+    setMovieRating,
+    getMovieRatingSummary,
+    deleteComment,
+    reportComment,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -315,6 +319,8 @@ app.get("/api/movies/:id", async (req, res) => {
             favoritedByMe = favoritedIds.includes(movie.id);
         }
 
+        const ratingSummary = await getMovieRatingSummary(movie.id, user ? user.uid : null);
+
         return res.json({
             success: true,
             canWatchFull,
@@ -462,6 +468,58 @@ app.post("/api/movies/:id/comments", async (req, res) => {
 });
 
 // Tam film izlenmesini kaydet (abonelik gerekir)
+// Yorum sil (sadece sahibi)
+app.delete("/api/comments/:id", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const result = await deleteComment(Number(req.params.id), user.uid);
+        if (!result.deleted) {
+            return res.status(403).json({ success: false, error: "Yorum silinemedi." });
+        }
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Yorum silme hatası:", error);
+        return res.status(500).json({ success: false, error: "Yorum silinemedi." });
+    }
+});
+
+// Yorum raporla
+app.post("/api/comments/:id/report", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const reason = String((req.body && req.body.reason) || "").slice(0, 500);
+        await reportComment(Number(req.params.id), user.uid, reason);
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Yorum rapor hatası:", error);
+        return res.status(500).json({ success: false, error: "Rapor gönderilemedi." });
+    }
+});
+
+// Film puanı (1-5)
+app.post("/api/movies/:id/rating", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const rating = Number(req.body && req.body.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            return res.status(400).json({ success: false, error: "Puan 1-5 arasında olmalı." });
+        }
+
+        await setMovieRating(req.params.id, user.uid, rating);
+        const summary = await getMovieRatingSummary(req.params.id, user.uid);
+        return res.json({ success: true, ...summary });
+    } catch (error) {
+        console.error("Puan hatası:", error);
+        return res.status(500).json({ success: false, error: "Puan kaydedilemedi." });
+    }
+});
+
 app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
     try {
         const user = await getAuthUser(req);

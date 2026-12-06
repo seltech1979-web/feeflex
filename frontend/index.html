@@ -179,6 +179,8 @@ const I18N = {
         watch_history: "İzlediklerim", no_watch_history: "Henüz izleme geçmişin yok.", col_last_watched: "Son İzleme", col_watch_count: "İzleme",
         search_placeholder: "Film veya üretici ara...", all_genres: "Tüm türler", load_more: "Daha fazla göster", no_results: "Sonuç bulunamadı.",
         favorites_title: "Favorilerim", no_favorites: "Henüz favori filmin yok.", favorite_add: "Favorilere ekle", favorite_remove: "Favorilerden çıkar",
+        rating_label: "Puan ver", rating_avg: "Ortalama", rating_count_label: "oy", rate_login: "Puan vermek için giriş yap.",
+        comment_delete: "Sil", comment_report: "Bildir", comment_reported: "Rapor gönderildi.", comment_delete_confirm: "Yorum silinsin mi?",
         status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
         no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
@@ -237,6 +239,8 @@ const I18N = {
         watch_history: "Watch History", no_watch_history: "No watch history yet.", col_last_watched: "Last Watched", col_watch_count: "Watches",
         search_placeholder: "Search movies or creators...", all_genres: "All genres", load_more: "Load more", no_results: "No results found.",
         favorites_title: "My Favorites", no_favorites: "No favorite movies yet.", favorite_add: "Add to favorites", favorite_remove: "Remove from favorites",
+        rating_label: "Rate", rating_avg: "Average", rating_count_label: "votes", rate_login: "Sign in to rate.",
+        comment_delete: "Delete", comment_report: "Report", comment_reported: "Report sent.", comment_delete_confirm: "Delete this comment?",
         status_completed: "Completed", status_approved: "Approved", status_pending: "Pending",
         no_payments: "You have no payments yet.", extend_sub: "Extend Subscription", subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
@@ -1560,6 +1564,21 @@ async function openMovie(id, trailerOnly, focusComments) {
             : '';
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
+        const myRating = Number(movie.my_rating || 0);
+        const avgRating = Number(movie.avg_rating || 0);
+        const ratingCount = Number(movie.rating_count || 0);
+        const stars = [1,2,3,4,5].map(function (n) {
+            const filled = n <= (myRating || Math.round(avgRating));
+            const mine = n <= myRating;
+            return '<button type="button" class="star-btn' + (filled ? ' filled' : '') + (mine ? ' mine' : '') + '" aria-label="' + n + '" onclick="rateMovie(\'' + escapeHtml(movie.id) + '\',' + n + ')">' + (filled ? '★' : '☆') + '</button>';
+        }).join('');
+        const ratingHtml =
+            '<div class="rating-row" id="rating-row">' +
+                '<span class="rating-label">' + escapeHtml(t("rating_label")) + ':</span>' +
+                '<span class="rating-stars" id="rating-stars">' + stars + '</span>' +
+                '<span class="rating-summary" id="rating-summary">' + escapeHtml(t("rating_avg")) + ' ' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ' ' + escapeHtml(t("rating_count_label")) + ')</span>' +
+            '</div>';
+
         const actionsHtml =
             '<div class="movie-actions modal-movie-actions">' +
                 '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="toggleLikeMovie(\'' + escapeHtml(movie.id) + '\', true)">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
@@ -1575,6 +1594,7 @@ async function openMovie(id, trailerOnly, focusComments) {
             '<p>' + escapeHtml(movie.description || "") + '</p>' +
             mainPlayer +
             actionsHtml +
+            ratingHtml +
             '<div class="modal-actions">' + action + '</div>' +
             credit +
             '<div class="inline-comments" id="inline-comments">' +
@@ -2123,6 +2143,9 @@ function buildCommentHtml(comment, depth, options) {
                    '<div class="comment-meta">' +
                        (when ? '<span class="comment-time">' + escapeHtml(when) + '</span>' : '') +
                        '<button type="button" class="comment-reply-btn" onclick="' + startReplyFn + '(' + comment.id + ')">' + escapeHtml(t("comment_reply")) + '</button>' +
+                       ((currentUser && (currentUser.uid === comment.pi_uid || currentUser.pi_uid === comment.pi_uid))
+                           ? '<button type="button" class="comment-reply-btn comment-delete-btn" onclick="deleteOwnComment(' + comment.id + ')">' + escapeHtml(t("comment_delete")) + '</button>'
+                           : (currentUser ? '<button type="button" class="comment-reply-btn comment-report-btn" onclick="reportCommentAction(' + comment.id + ')">' + escapeHtml(t("comment_report")) + '</button>' : '')) +
                    '</div>' +
                    replyBox +
                    childHtml +
@@ -2143,6 +2166,36 @@ function renderComments() {
 
     const tops = comments.filter(function (comment) { return !comment.parent_id; });
     listEl.innerHTML = tops.map(function (comment) { return buildCommentHtml(comment, 0); }).join("");
+}
+
+async function deleteOwnComment(commentId) {
+    if (!getSessionToken()) return;
+    if (!confirm(t("comment_delete_confirm"))) return;
+    try {
+        const response = await fetch(API_BASE + "/api/comments/" + encodeURIComponent(commentId), {
+            method: "DELETE",
+            headers: { "Authorization": "Bearer " + getSessionToken() }
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || "delete failed");
+
+        if (commentsMovieId) await loadCommentsForModal(commentsMovieId);
+        if (currentMovieId) await loadInlineComments(currentMovieId);
+        renderHomeMovies();
+    } catch (error) {
+        console.error("Yorum silinemedi:", error);
+    }
+}
+
+async function reportCommentAction(commentId) {
+    if (!getSessionToken()) { alert(t("comment_login")); return; }
+    const reason = prompt(t("comment_report") + " (neden?)") || "";
+    try {
+        await apiPost("/api/comments/" + encodeURIComponent(commentId) + "/report", { reason: reason });
+        alert(t("comment_reported"));
+    } catch (error) {
+        console.error("Rapor gönderilemedi:", error);
+    }
 }
 
 async function sendComment(content, parentId) {
@@ -2271,6 +2324,35 @@ async function sendInlineComment(content, parentId) {
     } catch (error) {
         console.error("Yorum gönderilemedi:", error);
         alert(t("alert_login_error", { error: error.message || error }));
+    }
+}
+
+async function rateMovie(movieId, rating) {
+    if (!getSessionToken()) {
+        alert(t("rate_login"));
+        return;
+    }
+
+    try {
+        const result = await apiPost("/api/movies/" + encodeURIComponent(movieId) + "/rating", { rating: rating });
+        const avg = Number(result.avg_rating || 0);
+        const count = Number(result.rating_count || 0);
+        const mine = Number(result.my_rating || rating);
+
+        const starsEl = document.getElementById("rating-stars");
+        if (starsEl) {
+            starsEl.innerHTML = [1,2,3,4,5].map(function (n) {
+                const filled = n <= mine;
+                return '<button type="button" class="star-btn' + (filled ? ' filled mine' : '') + '" aria-label="' + n + '" onclick="rateMovie(\'' + escapeHtml(movieId) + '\',' + n + ')">' + (filled ? '★' : '☆') + '</button>';
+            }).join('');
+        }
+        const summaryEl = document.getElementById("rating-summary");
+        if (summaryEl) summaryEl.textContent = t("rating_avg") + " " + avg.toFixed(1) + " (" + count + " " + t("rating_count_label") + ")";
+
+        const movie = homeMovies.find(function (m) { return m.id === movieId; });
+        if (movie) { movie.avg_rating = avg; movie.rating_count = count; movie.my_rating = mine; }
+    } catch (error) {
+        console.error("Puan kaydedilemedi:", error);
     }
 }
 
@@ -2986,6 +3068,13 @@ document.addEventListener("DOMContentLoaded", function () {
         .movie-action.like-btn.liked { color: #ed4956; }
         .movie-action:active { transform: scale(0.96); }
         .movie-action.fav-btn.favorited { color: #e3b341; }
+        .rating-row { display:flex; align-items:center; gap:10px; margin: 10px 0 6px; flex-wrap:wrap; }
+        .rating-label { color:#c9bfd8; font-size:14px; }
+        .rating-stars { display:inline-flex; gap:2px; }
+        .star-btn { background:transparent; border:0; color:#8a7a63; font-size:26px; line-height:1; cursor:pointer; padding:0 2px; }
+        .star-btn.filled { color:#e3b341; }
+        .star-btn:hover { transform: scale(1.08); }
+        .rating-summary { color:#c9bfd8; font-size:13px; }
         .creator-indicator { max-width: 45%; }
         .creator-indicator .creator-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; max-width: 140px; vertical-align: bottom; }
         .comments-card { display: flex; flex-direction: column; max-width: 520px; }

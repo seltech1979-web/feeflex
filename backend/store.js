@@ -36,7 +36,9 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                           and v.created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
                            and v.created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')) as this_month_view_count,
                        (select count(*)::int from movie_likes ml where ml.movie_id = movies.id) as like_count,
-                       (select count(*)::int from comments c where c.movie_id = movies.id) as comment_count`;
+                       (select count(*)::int from comments c where c.movie_id = movies.id) as comment_count,
+                       (select coalesce(avg(rating)::numeric(10,2),0) from movie_ratings mr where mr.movie_id = movies.id) as avg_rating,
+                       (select count(*)::int from movie_ratings mr where mr.movie_id = movies.id) as rating_count`;
 
 async function listMovies() {
     if (hasDb) {
@@ -389,6 +391,64 @@ async function listFavoritedMovieIds(piUid) {
     return rows.map((r) => r.movie_id);
 }
 
+async function setMovieRating(movieId, piUid, rating) {
+    if (!hasDb) return { rating };
+
+    await pool.query(
+        `insert into movie_ratings (movie_id, pi_uid, rating, updated_at)
+         values ($1, $2, $3, now())
+         on conflict (movie_id, pi_uid)
+         do update set rating = excluded.rating, updated_at = now()`,
+        [movieId, piUid, rating]
+    );
+
+    return { rating };
+}
+
+async function getMovieRatingSummary(movieId, piUid) {
+    if (!hasDb) return { avg_rating: 0, rating_count: 0, my_rating: null };
+
+    const { rows } = await pool.query(
+        `select
+            coalesce(avg(rating)::numeric(10,2),0) as avg_rating,
+            count(*)::int as rating_count,
+            max(case when pi_uid = $2 then rating end) as my_rating
+         from movie_ratings
+         where movie_id = $1`,
+        [movieId, piUid || null]
+    );
+
+    const r = rows[0] || {};
+    return {
+        avg_rating: Number(r.avg_rating || 0),
+        rating_count: Number(r.rating_count || 0),
+        my_rating: r.my_rating == null ? null : Number(r.my_rating)
+    };
+}
+
+async function deleteComment(commentId, piUid) {
+    if (!hasDb) return { deleted: false };
+
+    const { rowCount } = await pool.query(
+        `delete from comments where id = $1 and pi_uid = $2`,
+        [commentId, piUid]
+    );
+
+    return { deleted: rowCount > 0 };
+}
+
+async function reportComment(commentId, reporterPiUid, reason) {
+    if (!hasDb) return { reported: false };
+
+    await pool.query(
+        `insert into comment_reports (comment_id, reporter_pi_uid, reason)
+         values ($1, $2, $3)`,
+        [commentId, reporterPiUid, reason || null]
+    );
+
+    return { reported: true };
+}
+
 async function listUserFavorites(piUid, limit = 50) {
     if (!hasDb || !piUid) return [];
 
@@ -629,6 +689,10 @@ module.exports = {
     toggleMovieFavorite,
     listFavoritedMovieIds,
     listUserFavorites,
+    setMovieRating,
+    getMovieRatingSummary,
+    deleteComment,
+    reportComment,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
