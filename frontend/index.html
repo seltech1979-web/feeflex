@@ -5,7 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preconnect" href="https://sdk.minepi.com" crossorigin>
-    <script async src="https://sdk.minepi.com/pi-sdk.js"></script>
+
+    <script>
+        // Sandbox çerçevesinde SDK senkron yüklenir: Pi köprü el sıkışması
+        // sayfa yüklenirken kaçırılmasın. Diğer ziyaretlerde açılışı kilitlememek için async.
+        if (new URLSearchParams(window.location.search).has("sandbox")) {
+            document.write('<script src="https://sdk.minepi.com/pi-sdk.js"><\/script>');
+        }
+    </script>
 
     <script>
         // Pi SDK (1,1 MB) açılışı kilitlemesin diye arka planda yüklenir;
