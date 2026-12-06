@@ -564,7 +564,7 @@ async function ensurePreviousMonthPool() {
         [month + "-01"]
     );
 
-    const total = Number(sumRows.rows[0].total) || 0;
+    const total = Number((sumRows[0] && sumRows[0].total) || 0);
 
     if (!total) return;
 
