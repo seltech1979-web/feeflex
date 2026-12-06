@@ -832,6 +832,7 @@ function showLoggedIn(username, language) {
     currentUsername = username;
     updateLoginButton();
     loadNotifications();
+    refreshCreatorGate();
 
     // Kullanıcının veritabanında kayıtlı dili varsa otomatik uygula
     if (language && I18N[language]) {
@@ -864,6 +865,7 @@ function logoutFromFeeFlix() {
     closeNotifPanel();
     notificationsCache = [];
     renderNotifications();
+    refreshCreatorGate();
 
     // Giriş yapılmamışken referans dil İngilizce
     applyLanguage("en");
@@ -2851,10 +2853,11 @@ function showView(view) {
     const panels = {
         movies: document.getElementById("kesfet"),
         profile: document.getElementById("profil"),
-        revenue: document.getElementById("gelir")
+        revenue: document.getElementById("gelir"),
+        creator: document.getElementById("creator")
     };
 
-    const showHome = view === "home" || view === "creator";
+    const showHome = view === "home";
 
     if (homeView) homeView.hidden = !showHome;
 
@@ -2862,18 +2865,17 @@ function showView(view) {
         if (panels[key]) panels[key].hidden = view !== key;
     });
 
-    const activeBottomView = view === "creator" ? "home" : view;
+    const activeBottomView = view;
 
     document.querySelectorAll(".bottom-item").forEach(function (item) {
         item.classList.toggle("active", item.getAttribute("data-view") === activeBottomView);
     });
 
     if (view === "creator") {
-        const creator = document.getElementById("creator");
-        if (creator) creator.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        refreshCreatorGate();
     }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
     if (view === "profile") loadProfile();
     if (view === "revenue") loadRevenue();
@@ -2881,6 +2883,21 @@ function showView(view) {
 
 function startFilmUpload() {
     showView("creator");
+}
+
+function refreshCreatorGate() {
+    const gate = document.getElementById('creator-auth-gate');
+    const form = document.getElementById('upload-form');
+    if (!gate || !form) return;
+    const loggedIn = Boolean(getSessionToken());
+    if (!loggedIn) {
+        gate.innerHTML = '<p style="margin:0 0 10px;">Film eklemek için Pi ile giriş yapmalısın.</p>' +
+            '<button type="button" class="btn" onclick="loginWithPi()">Pi ile Giriş Yap</button>';
+        form.style.display = 'none';
+    } else {
+        gate.innerHTML = '<p style="margin:0;color:#8fd18f;">Giriş onaylandı. Filmini yükleyebilirsin.</p>';
+        form.style.display = 'grid';
+    }
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -3746,19 +3763,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" id="load-more-btn" class="load-more-btn" onclick="loadMoreMovies()" style="display:none;">Daha fazla göster</button>
             </div>
 
-            <section id="creator">
+                        <section id="creator-cta" class="creator-cta">
                 <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
                 <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
-                <form id="upload-form" class="upload-form" onsubmit="submitFilmUpload(event)">
-                    <label>Film adı<input id="up-title" type="text" maxlength="120" required></label>
-                    <label>Tür<input id="up-genre" type="text" maxlength="60" placeholder="Kısa Film"></label>
-                    <label>Açıklama<textarea id="up-desc" maxlength="2000" rows="3" placeholder="Film hakkında kısa açıklama"></textarea></label>
-                    <label>Yıl<input id="up-year" type="number" min="1900" max="2100" placeholder="2026"></label>
-                    <label>Poster (jpg/png/webp)<input id="up-poster" type="file" accept="image/jpeg,image/png,image/webp"></label>
-                    <label>Video (mp4/webm/mov)<input id="up-video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>
-                    <button id="up-submit" class="btn" type="submit">Filmi Yükle</button>
-                    <p id="up-status" class="muted" style="margin-top:10px;"></p>
-                </form>
+                <button class="btn" data-i18n="creator_btn" onclick="startFilmUpload()">Film Yükle</button>
             </section>
         </main>
     </div>
@@ -3782,6 +3790,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 <p class="muted" data-i18n="language_hint">Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.</p>
                 <select id="lang-menu" class="lang-select" onchange="setLanguage(this.value)"></select>
             </div>
+        </section>
+
+        <section id="creator" class="panel view-panel" hidden>
+            <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
+            <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
+            <div id="creator-auth-gate" class="muted" style="margin-bottom:12px;"></div>
+            <form id="upload-form" class="upload-form" onsubmit="submitFilmUpload(event)" style="display:none;">
+                <label>Film adı<input id="up-title" type="text" maxlength="120" required></label>
+                <label>Tür<input id="up-genre" type="text" maxlength="60" placeholder="Kısa Film"></label>
+                <label>Açıklama<textarea id="up-desc" maxlength="2000" rows="3" placeholder="Film hakkında kısa açıklama"></textarea></label>
+                <label>Yıl<input id="up-year" type="number" min="1900" max="2100" placeholder="2026"></label>
+                <label>Poster (jpg/png/webp)<input id="up-poster" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                <label>Video (mp4/webm/mov)<input id="up-video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>
+                <button id="up-submit" class="btn" type="submit">Filmi Yükle</button>
+                <p id="up-status" class="muted" style="margin-top:10px;"></p>
+            </form>
         </section>
 
         <section id="gelir" class="panel view-panel" hidden>
