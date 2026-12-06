@@ -97,9 +97,26 @@
                         .then(function (config) { feeflixConfig = config; return config; })
                         .catch(function () { return null; });
 
+                    const isSandboxFrame = new URLSearchParams(window.location.search).has("sandbox");
+
+                    if (isSandboxFrame) {
+                        // Dokümante kalıp: SDK senkron yüklendi, Pi.init anında ve sandbox:true
+                        await sdkPromise;
+
+                        if (window.Pi) {
+                            Pi.init({ version: "2.0", sandbox: true });
+                            piReady = true;
+                            ffDebug("SDK hazır sandbox=true (sync)");
+                            console.log("FeeFlix Pi SDK hazır. Sandbox: true");
+                        } else {
+                            ffDebug("SDK YOK (window.Pi undefined)");
+                            console.error("Pi SDK yüklenemedi.");
+                        }
+                        return;
+                    }
+
                     // Pi.init config beklenmeden, SDK iner inmez çağrılmalı;
                     // aksi halde Pi Browser köprü el sıkışması zaman aşımına uğruyor.
-                    // Sandbox çerçevesi ?sandbox=true ekler; varsayılan da sandbox'tır.
                     const config = await Promise.race([
                         configPromise,
                         new Promise(function (resolve) {
@@ -899,23 +916,6 @@ async function loginWithPi() {
 
     try {
         ffDebug("AUTH başlıyor... piReady=" + piReady);
-
-        if (window.Pi && typeof window.Pi.getPiHostAppInfo === "function") {
-            let hostInfo = null;
-            let attempts = 0;
-            for (attempts = 0; attempts < 4; attempts++) {
-                try {
-                    hostInfo = await window.Pi.getPiHostAppInfo();
-                } catch (hostError) {
-                    hostInfo = null;
-                }
-                if (hostInfo && Object.keys(hostInfo).length) break;
-                await new Promise(function (resolve) { setTimeout(resolve, 500); });
-            }
-            ffDebug("HOST(" + attempts + "): " + JSON.stringify(hostInfo || {}).slice(0, 160));
-        } else {
-            ffDebug("HOST: getPiHostAppInfo yok");
-        }
 
         const auth = await Pi.authenticate(
             ["username"],
