@@ -32,7 +32,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Tamamlandı (temel) | Beğeni/yorum/yanıt + 1-5 puan + kendi yorumunu silme + yorum raporlama eklendi (admin moderasyon paneli U8'de) |
 | U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | Bekliyor | E-posta/Pi bildirimi veya uygulama içi |
 | U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Bekliyor | Bitişten önce hatırlatma akışı |
-| U7 | Hesap | Profil düzenleme, avatar, hesap silme ve veri indirme yok | Orta | Bekliyor | KVKK/GDPR için hesap silme gerekli |
+| U7 | Hesap | Profil düzenleme/avatar/hesap silme/veri indirme | Orta | Kısmen tamamlandı | Avatar yükleme eklendi. Pi kimliği nedeniyle kullanıcı adı değişmez ve hesap silme yok; KVKK veri indirme beklemede. |
 | U8 | Yönetim | Admin/moderasyon paneli yok | Yüksek | Bekliyor | Film onayı, kullanıcı/ödeme/havuz yönetimi |
 | U9 | İçerik | Film başlık/açıklama/tür çevirisi yok | Orta | Bekliyor | Arayüz 10 dil, içerik tek dil |
 | U10 | Keşif | PWA/SEO eksik: meta description, OG, manifest, sitemap, robots | Orta | Bekliyor | Paylaşım ve arama görünürlüğü |

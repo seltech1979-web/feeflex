@@ -8,6 +8,8 @@ create table if not exists users (
 
 -- Kullanıcının seçtiği arayüz dili (profil sayfasından kaydedilir)
 alter table users add column if not exists language text;
+-- Profil avatarı (küçük data URL)
+alter table users add column if not exists avatar_url text;
 
 -- Oturum iptali: çıkışta artırılır, eski JWT'ler geçersiz olur
 alter table users add column if not exists token_version integer not null default 0;

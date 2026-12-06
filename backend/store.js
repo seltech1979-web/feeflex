@@ -517,6 +517,18 @@ async function markAllNotificationsRead(piUid) {
     return { updated: rowCount };
 }
 
+async function getUserAvatar(piUid) {
+    if (!hasDb || !piUid) return null;
+    const { rows } = await pool.query('select avatar_url from users where pi_uid = $1 limit 1', [piUid]);
+    return rows[0]?.avatar_url || null;
+}
+
+async function updateUserAvatar(piUid, avatarUrl) {
+    if (!hasDb || !piUid) return { ok: false };
+    await pool.query('update users set avatar_url = $2 where pi_uid = $1', [piUid, avatarUrl || null]);
+    return { ok: true };
+}
+
 async function listUserFavorites(piUid, limit = 50) {
     if (!hasDb || !piUid) return [];
 
@@ -799,6 +811,8 @@ module.exports = {
     ensurePreviousMonthPool,
     recomputeMonthlyPools,
     getProratedMonthPool,
+    getUserAvatar,
+    updateUserAvatar,
     listComments,
     createComment,
     toggleMovieLike,

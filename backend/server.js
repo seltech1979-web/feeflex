@@ -32,6 +32,8 @@ const {
     toggleMovieFavorite,
     listFavoritedMovieIds,
     listUserFavorites,
+    getUserAvatar,
+    updateUserAvatar,
     setMovieRating,
     getMovieRatingSummary,
     deleteComment,
@@ -906,7 +908,7 @@ app.get("/api/profile", async (req, res) => {
 
         return res.json({
             success: true,
-            user: { uid: user.uid, username: user.username, language },
+            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null },
             subscription: { ...subscription, remainingDays },
             payments,
             films,
@@ -925,6 +927,29 @@ app.get("/api/profile", async (req, res) => {
 });
 
 // Kullanıcının arayüz dil tercihini kaydet
+// Profil avatarı yükle (küçük data URL)
+app.post("/api/profile/avatar", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const { avatarDataUrl } = req.body || {};
+        if (typeof avatarDataUrl !== 'string' || !/^data:image\/(png|jpeg|jpg|webp);base64,/.test(avatarDataUrl)) {
+            return res.status(400).json({ success: false, error: "Geçersiz avatar." });
+        }
+        // ~200KB limit
+        if (avatarDataUrl.length > 280000) {
+            return res.status(400).json({ success: false, error: "Avatar çok büyük (maks 200KB)." });
+        }
+
+        await updateUserAvatar(user.uid, avatarDataUrl);
+        return res.json({ success: true, avatarUrl: avatarDataUrl });
+    } catch (error) {
+        console.error("Avatar güncelleme hatası:", error);
+        return res.status(500).json({ success: false, error: "Avatar güncellenemedi." });
+    }
+});
+
 app.post("/api/profile/language", async (req, res) => {
     try {
         const user = await getAuthUser(req);
