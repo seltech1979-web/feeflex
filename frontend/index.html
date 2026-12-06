@@ -1214,7 +1214,6 @@ function renderHomeMovies() {
 
         const liked = Object.prototype.hasOwnProperty.call(likedMovieIds, movie.id) && likedMovieIds[movie.id];
         const likeIcon = liked ? "❤️" : "🤍";
-        commentsMovieTitle = movie.title;
 
         return (
             '<article class="movie" role="button" tabindex="0" data-id="' + escapeHtml(movie.id) + '" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openMovie(\'' + escapeHtml(movie.id) + '\')}">' +
@@ -1226,7 +1225,7 @@ function renderHomeMovies() {
                 '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>' +
                 '<div class="movie-actions">' +
                     '<button type="button" class="movie-action like-btn" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '</button>' +
-                    '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openCommentsModal(\'' + escapeHtml(movie.id) + '\')">💬</button>' +
+                    '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openCommentsModal(\'' + escapeHtml(movie.id) + '\', \'' + escapeHtml(movie.title).replace(/'/g, "\\'") + '\')">💬</button>' +
                 '</div>' +
             '</article>'
         );
@@ -1923,7 +1922,9 @@ function renderComments() {
 }
 
 async function sendComment(content, parentId) {
-    const value = String(content || "").trim();
+    const inputEl = document.getElementById(parentId ? ("comment-reply-input-" + parentId) : "comment-input");
+    const raw = (typeof content === "string" && content.length > 0) ? content : (inputEl ? inputEl.value : "");
+    const value = String(raw || "").trim();
 
     if (!value || !commentsMovieId) return;
 
@@ -1937,6 +1938,8 @@ async function sendComment(content, parentId) {
 
     try {
         const result = await apiPost("/api/movies/" + encodeURIComponent(commentsMovieId) + "/comments", payload);
+
+        if (inputEl) inputEl.value = "";
 
         if (parentId) {
             commentReplyTo = null;
