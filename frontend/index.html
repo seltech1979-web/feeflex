@@ -1450,11 +1450,17 @@ async function openMovie(id, trailerOnly, focusComments) {
         const viewCount = Number(movie.view_count || 0);
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const safeTitle = escapeHtml(movie.title).replace(/'/g, "\\'");
+        const creatorIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        const creatorName = movie.creator_username ? escapeHtml(movie.creator_username) : '';
+        const creatorHtml = creatorName
+            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '">' + creatorIcon + '<span class="action-count creator-name">' + creatorName + '</span></span>'
+            : '';
         const actionsHtml =
             '<div class="movie-actions modal-movie-actions">' +
                 '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="toggleLikeMovie(\'' + escapeHtml(movie.id) + '\', true)">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                 '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="focusInlineComments()">' + commentIcon + '<span class="action-count" id="modal-comment-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
                 '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(String(viewCount)) + '</span></span>' +
+                creatorHtml +
             '</div>';
 
         body.innerHTML =
@@ -1465,7 +1471,6 @@ async function openMovie(id, trailerOnly, focusComments) {
             actionsHtml +
             '<div class="modal-actions">' + action + '</div>' +
             credit +
-            creatorCredit +
             '<div class="inline-comments" id="inline-comments">' +
                 '<h3 class="inline-comments-title">' + escapeHtml(t("comments_title")) + '</h3>' +
                 '<div id="inline-comments-list" class="inline-comments-list"><p class="muted">' + escapeHtml(t("comment_empty")) + '</p></div>' +
@@ -2736,6 +2741,8 @@ document.addEventListener("DOMContentLoaded", function () {
         .movie-action .action-count { color: #ddd; font-size: 14px; font-weight: 600; min-width: 10px; }
         .movie-action.like-btn.liked { color: #ed4956; }
         .movie-action:active { transform: scale(0.96); }
+        .creator-indicator { max-width: 45%; }
+        .creator-indicator .creator-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; max-width: 140px; vertical-align: bottom; }
         .comments-card { display: flex; flex-direction: column; max-width: 520px; }
         .comments-card h2 { margin: 0 0 10px; padding-right: 28px; text-align: center; font-size: 16px; font-weight: 700; border-bottom: 1px solid #2a2140; padding-bottom: 12px; }
         #comments-list { flex: 1; overflow-y: auto; min-height: 160px; max-height: 52vh; padding: 8px 0; }
