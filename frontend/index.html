@@ -872,7 +872,7 @@ async function loginWithPi() {
     }
 
     try {
-        ffDebug("AUTH başlıyor... piReady=" + piReady);
+        ffDebug("AUTH başlıyor... piReady=" + piReady + " scopes=" + JSON.stringify(["username", "payments"]));
 
         const auth = await Pi.authenticate(
             ["username", "payments"],
@@ -892,6 +892,9 @@ async function loginWithPi() {
         });
 
         const result = await response.json();
+
+        ffDebug("AUTH OK user=" + (auth && auth.user && auth.user.username) +
+            " tokenLen=" + (auth && auth.accessToken ? auth.accessToken.length : 0));
 
         if (!response.ok || !result.success || !result.sessionToken) {
             throw new Error(result.error || "Oturum oluşturulamadı.");
