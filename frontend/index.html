@@ -909,11 +909,11 @@ async function checkExistingSession() {
 }
 
 async function loginWithPi() {
-    await initPi();
+    if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
 
     // İlk başlatma zaman aşımına uğradıysa bir kez daha dene
     if (!piReady) {
-        await initPi();
+        if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
     }
 
     if (!window.Pi) {
@@ -1045,7 +1045,9 @@ async function startSubscription() {
         return;
     }
 
-    await initPi();
+    if (!piReady) {
+        await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]);
+    }
 
     if (!window.Pi || !piReady) {
         alert(t("alert_sdk_not_ready"));
