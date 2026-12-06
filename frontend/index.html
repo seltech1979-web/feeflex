@@ -1840,7 +1840,23 @@ document.addEventListener("DOMContentLoaded", function () {
             display: flex;
             flex-direction: column;
             gap: 6px;
+            /* İlk 10 film görünür; kalanlar liste içinde kaydırılarak görülür */
+            max-height: 394px;
+            overflow-y: auto;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: #6a558a #1a1427;
         }
+        .rank-list::-webkit-scrollbar { width: 8px; }
+        .rank-list::-webkit-scrollbar-track {
+            background: #1a1427;
+            border-radius: 999px;
+        }
+        .rank-list::-webkit-scrollbar-thumb {
+            background: #6a558a;
+            border-radius: 999px;
+        }
+        .rank-list::-webkit-scrollbar-thumb:hover { background: #8a6fae; }
         .rank-list li {
             display: flex;
             align-items: center;
