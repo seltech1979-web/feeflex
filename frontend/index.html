@@ -2595,9 +2595,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         .sort-bar {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             gap: 8px;
             margin: 2px 0 18px;
+            overflow-x: auto;
         }
         .sort-btn {
             background: #211a30;
@@ -2608,6 +2609,8 @@ document.addEventListener("DOMContentLoaded", function () {
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
+            white-space: nowrap;
+            flex: 0 0 auto;
             transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
         .sort-btn:hover {
