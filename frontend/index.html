@@ -922,7 +922,7 @@ async function checkExistingSession() {
         }
 
         showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
-        // Profilden de admin durumunu tazele (eski oturumlarda /api/auth/me isAdmin d?nmeyebilir)
+        // Profilden de admin durumunu tazele (eski oturumlarda /api/auth/me isAdmin dönmeyebilir)
         loadProfile().catch(function(){});
 
     } catch (error) {
@@ -1975,15 +1975,15 @@ async function loadAdminEarnings() {
     try {
         const res = await fetch(API_BASE + '/api/admin/earnings', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Kazan? ?zeti al?namad?.');
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kazanç özeti alınamadı.');
         if (monthEl) monthEl.textContent = formatPiExact(data.monthlyEarnings) + ' Pi';
         if (totalEl) totalEl.textContent = formatPiExact(data.totalEarnings) + ' Pi';
-        if (monthCountEl) monthCountEl.textContent = String(data.monthlyCount || 0) + ' tamamlanan ?deme';
-        if (totalCountEl) totalCountEl.textContent = String(data.totalCount || 0) + ' tamamlanan ?deme';
+        if (monthCountEl) monthCountEl.textContent = String(data.monthlyCount || 0) + ' tamamlanan ödeme';
+        if (totalCountEl) totalCountEl.textContent = String(data.totalCount || 0) + ' tamamlanan ödeme';
     } catch (err) {
         if (monthEl) monthEl.textContent = '-';
         if (totalEl) totalEl.textContent = '-';
-        if (monthCountEl) monthCountEl.textContent = err.message || 'Y?klenemedi.';
+        if (monthCountEl) monthCountEl.textContent = err.message || 'Yüklenemedi.';
     }
 }
 
@@ -1995,7 +1995,7 @@ async function loadAdminReports() {
     try {
         const res = await fetch(API_BASE + '/api/admin/reports', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Raporlar al?namad?.');
+        if (!res.ok || !data.success) throw new Error(data.error || 'Raporlar alınamadı.');
         const reports = Array.isArray(data.reports) ? data.reports : [];
         if (!reports.length) { el.innerHTML = '<p class="muted">Rapor yok.</p>'; return; }
         el.innerHTML = '<table><thead><tr><th>Tarih</th><th>Film</th><th>Yorum</th><th>Raporlayan</th><th>??lem</th></tr></thead><tbody>' +
@@ -2015,7 +2015,7 @@ async function loadAdminReports() {
                 '</tr>';
             }).join('') + '</tbody></table>';
     } catch (err) {
-        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || 'Raporlar al?namad?.') + '</p>';
+        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || 'Raporlar alınamadı.') + '</p>';
     }
 }
 
@@ -3897,25 +3897,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <section id="moderasyon" class="panel view-panel" hidden>
             <h2>Moderasyon</h2>
-            <p class="muted" style="margin-top:-4px;">Yaln?zca moderat?rler g?rebilir.</p>
+            <p class="muted" style="margin-top:-4px;">Yalnızca moderatörler görebilir.</p>
             <div class="mod-tabs">
                 <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')">Raporlar</button>
-                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')">Kazan?</button>
+                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')">Kazanç</button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
                 <div class="payments" id="admin-reports-wrap">
-                    <h3>Yorum raporlar?</h3>
-                    <div id="admin-reports-body"><p class="muted">Y?kleniyor...</p></div>
+                    <h3>Yorum raporları</h3>
+                    <div id="admin-reports-body"><p class="muted">Yükleniyor...</p></div>
                 </div>
             </div>
 
             <div id="mod-tab-earnings" class="mod-tab-panel" hidden>
                 <div class="profile-grid profile-grid-pair" id="admin-earnings-grid">
-                    <div class="stat"><p class="label">Bu ayki kazan?</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
-                    <div class="stat"><p class="label">T?m zamanlar kazanc?</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label">Bu ayın kazancı</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label">Tüm zamanlar kazancı</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
                 </div>
-                <p class="muted" style="margin-top:14px;">Kazan?lar, tamamlanan abonelik ?demelerinin toplam?d?r.</p>
+                <p class="muted" style="margin-top:14px;">Kazançlar, tamamlanan abonelik ödemelerinin toplamıdır.</p>
             </div>
         </section>
     <nav class="bottom-nav" aria-label="Uygulama menüsü">
