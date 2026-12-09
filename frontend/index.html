@@ -331,7 +331,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Poster (PNG/JPG/WEBP)",
         upload_video_hint: "Video (MP4/MOV/WEBM, max 250 MB)",
-        upload_ready: "Giriş onaylandı. Filmini yükleyebilirsin."
+        upload_ready: "Giriş onaylandı. Filmini yükleyebilirsin.",
+        choose_file: "Dosya seç",
+        no_file_chosen: "Dosya seçilmedi"
     },
     en: {
         nav_home: "Home",
@@ -508,7 +510,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Poster (PNG/JPG/WEBP)",
         upload_video_hint: "Video (MP4/MOV/WEBM, max 250 MB)",
-        upload_ready: "Signed in. You can upload your movie."
+        upload_ready: "Signed in. You can upload your movie.",
+        choose_file: "Choose file",
+        no_file_chosen: "No file chosen"
     },
     es: {
         nav_home: "Inicio",
@@ -685,7 +689,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Póster (PNG/JPG/WEBP)",
         upload_video_hint: "Video (MP4/MOV/WEBM, máx. 250 MB)",
-        upload_ready: "Sesión confirmada. Puedes subir tu película."
+        upload_ready: "Sesión confirmada. Puedes subir tu película.",
+        choose_file: "Elegir archivo",
+        no_file_chosen: "Ningún archivo seleccionado"
     },
     ar: {
         nav_home: "الرئيسية",
@@ -862,7 +868,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "الملصق (PNG/JPG/WEBP)",
         upload_video_hint: "فيديو (MP4/MOV/WEBM، بحد أقصى 250 MB)",
-        upload_ready: "تم تأكيد تسجيل الدخول. يمكنك رفع فيلمك."
+        upload_ready: "تم تأكيد تسجيل الدخول. يمكنك رفع فيلمك.",
+        choose_file: "اختيار ملف",
+        no_file_chosen: "لم يتم اختيار ملف"
     },
     zh: {
         nav_home: "首页",
@@ -1039,7 +1047,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "海报 (PNG/JPG/WEBP)",
         upload_video_hint: "视频 (MP4/MOV/WEBM，最大 250 MB)",
-        upload_ready: "已登录。你可以上传电影。"
+        upload_ready: "已登录。你可以上传电影。",
+        choose_file: "选择文件",
+        no_file_chosen: "未选择文件"
     },
     ko: {
         nav_home: "홈",
@@ -1216,7 +1226,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "포스터 (PNG/JPG/WEBP)",
         upload_video_hint: "비디오 (MP4/MOV/WEBM, 최대 250 MB)",
-        upload_ready: "로그인되었습니다. 영화를 업로드할 수 있습니다."
+        upload_ready: "로그인되었습니다. 영화를 업로드할 수 있습니다.",
+        choose_file: "파일 선택",
+        no_file_chosen: "선택된 파일 없음"
     },
     fr: {
         nav_home: "Accueil",
@@ -1393,7 +1405,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Affiche (PNG/JPG/WEBP)",
         upload_video_hint: "Vidéo (MP4/MOV/WEBM, max 250 Mo)",
-        upload_ready: "Connexion confirmée. Vous pouvez téléverser votre film."
+        upload_ready: "Connexion confirmée. Vous pouvez téléverser votre film.",
+        choose_file: "Choisir un fichier",
+        no_file_chosen: "Aucun fichier choisi"
     },
     de: {
         nav_home: "Start",
@@ -1570,7 +1584,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Poster (PNG/JPG/WEBP)",
         upload_video_hint: "Video (MP4/MOV/WEBM, max. 250 MB)",
-        upload_ready: "Anmeldung bestätigt. Du kannst deinen Film hochladen."
+        upload_ready: "Anmeldung bestätigt. Du kannst deinen Film hochladen.",
+        choose_file: "Datei auswählen",
+        no_file_chosen: "Keine Datei ausgewählt"
     },
     ru: {
         nav_home: "Главная",
@@ -1747,7 +1763,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Постер (PNG/JPG/WEBP)",
         upload_video_hint: "Видео (MP4/MOV/WEBM, макс. 250 МБ)",
-        upload_ready: "Вход подтверждён. Вы можете загрузить свой фильм."
+        upload_ready: "Вход подтверждён. Вы можете загрузить свой фильм.",
+        choose_file: "Выбрать файл",
+        no_file_chosen: "Файл не выбран"
     },
     sv: {
         nav_home: "Hem",
@@ -1924,7 +1942,9 @@ const I18N = {
         upload_year_ph: "2026",
         upload_poster_hint: "Poster (PNG/JPG/WEBP)",
         upload_video_hint: "Video (MP4/MOV/WEBM, max 250 MB)",
-        upload_ready: "Inloggning bekräftad. Du kan ladda upp din film."
+        upload_ready: "Inloggning bekräftad. Du kan ladda upp din film.",
+        choose_file: "Välj fil",
+        no_file_chosen: "Ingen fil vald"
     }
 };
 
@@ -2030,6 +2050,7 @@ function applyLanguage(lang, skipRender) {
     }
 
     if (typeof updateCreatorGate === 'function') updateCreatorGate();
+    resetFilePickers();
 }
 
 function initLanguage() {
@@ -2738,6 +2759,30 @@ async function uploadToSignedUrl(kind, file) {
     return data.publicUrl;
 }
 
+function syncFilePicker(input) {
+    if (!input) return;
+    const nameEl = document.getElementById(input.id + "-name");
+    if (!nameEl) return;
+    const file = input.files && input.files[0];
+    if (file) {
+        nameEl.textContent = file.name;
+        nameEl.removeAttribute("data-i18n");
+    } else {
+        nameEl.textContent = t("no_file_chosen");
+        nameEl.setAttribute("data-i18n", "no_file_chosen");
+    }
+}
+
+function resetFilePickers() {
+    ["up-poster", "up-video"].forEach(function (id) {
+        const nameEl = document.getElementById(id + "-name");
+        if (nameEl) {
+            nameEl.textContent = t("no_file_chosen");
+            nameEl.setAttribute("data-i18n", "no_file_chosen");
+        }
+    });
+}
+
 async function submitFilmUpload(event) {
     event.preventDefault();
     const status = document.getElementById('up-status');
@@ -2771,6 +2816,7 @@ async function submitFilmUpload(event) {
         if (!res.ok || !data.success) throw new Error(data.error || 'Film kaydedilemedi.');
         status.textContent = 'Film yüklendi ✅';
         document.getElementById('upload-form').reset();
+    resetFilePickers();
         loadMovies();
     } catch (err) {
         console.error(err);
@@ -4790,6 +4836,10 @@ document.addEventListener("DOMContentLoaded", function () {
         .upload-form label { display:grid; gap:6px; font-size:14px; color:#e7d9a8; }
         .upload-form input[type="text"], .upload-form input[type="number"], .upload-form textarea, .upload-form input[type="file"] { background:#1a1426; color:#f3ecdf; border:1px solid #3a2d4e; border-radius:8px; padding:10px; font:inherit; }
         .upload-form textarea { resize:vertical; }
+        .file-picker { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .file-input-hidden { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+        .file-btn { padding:8px 12px; font-size:13px; }
+        .file-name { color:#cfc7b8; font-size:13px; word-break:break-word; }
         .profile-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -5104,13 +5154,25 @@ document.addEventListener("DOMContentLoaded", function () {
             <h2 data-i18n="creator_title">Sen de Film Üret!</h2>
             <p data-i18n="creator_sub">Filmini FeeFlix'e yükle, izlenmelerinden gelir elde et.</p>
             <div id="creator-auth-gate" class="muted" style="margin-bottom:12px;"></div>
-                        <form id="upload-form" class="upload-form" onsubmit="submitMovie(event)" style="display:none;">
+                        <form id="upload-form" class="upload-form" onsubmit="submitFilmUpload(event)" style="display:none;">
                 <label><span data-i18n="upload_title_label">Film ad?</span><input id="up-title" type="text" maxlength="120" required></label>
                 <label><span data-i18n="upload_genre_label">T?r</span><input id="up-genre" type="text" maxlength="60" data-i18n-placeholder="upload_genre_ph" placeholder="K?sa Film"></label>
                 <label><span data-i18n="upload_desc_label">A??klama</span><textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakk?nda k?sa a??klama"></textarea></label>
                 <label><span data-i18n="upload_year_label">Y?l</span><input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026"></label>
-                <label><span data-i18n="upload_poster_hint">Poster (PNG/JPG/WEBP)</span><input id="up-poster" type="file" accept="image/jpeg,image/png,image/webp"></label>
-                <label><span data-i18n="upload_video_hint">Video (MP4/MOV/WEBM, max 250 MB)</span><input id="up-video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label>
+                <label><span data-i18n="upload_poster_hint">Poster (PNG/JPG/WEBP)</span>
+                    <div class="file-picker">
+                        <input id="up-poster" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden" onchange="syncFilePicker(this)">
+                        <button type="button" class="btn file-btn" onclick="this.previousElementSibling.click()" data-i18n="choose_file">Dosya se?</button>
+                        <span class="file-name" id="up-poster-name" data-i18n="no_file_chosen">Dosya se?ilmedi</span>
+                    </div>
+                </label>
+                <label><span data-i18n="upload_video_hint">Video (MP4/MOV/WEBM, max 250 MB)</span>
+                    <div class="file-picker">
+                        <input id="up-video" type="file" accept="video/mp4,video/webm,video/quicktime" required class="file-input-hidden" onchange="syncFilePicker(this)">
+                        <button type="button" class="btn file-btn" onclick="this.previousElementSibling.click()" data-i18n="choose_file">Dosya se?</button>
+                        <span class="file-name" id="up-video-name" data-i18n="no_file_chosen">Dosya se?ilmedi</span>
+                    </div>
+                </label>
                 <button id="up-submit" class="btn" type="submit" data-i18n="upload_submit">Filmi y?kle</button>
                 <p id="up-status" class="muted" style="margin-top:10px;"></p>
             </form>
