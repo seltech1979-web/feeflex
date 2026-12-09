@@ -53,6 +53,7 @@ const {
     deleteCommentByIdAdmin,
     resolveCommentReport,
     getAdminEarningsSummary,
+    getAdminTopEarners,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -1762,6 +1763,19 @@ app.get("/api/admin/earnings", async (req, res) => {
     } catch (error) {
         console.error("Admin earnings error:", error);
         return res.status(500).json({ success: false, error: "Kazanç özeti alınamadı." });
+    }
+});
+
+app.get("/api/admin/gainers", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 10));
+        const data = await getAdminTopEarners(limit);
+        return res.json({ success: true, ...data });
+    } catch (error) {
+        console.error("Admin gainers error:", error);
+        return res.status(500).json({ success: false, error: "Kazananlar listesi al?namad?." });
     }
 });
 

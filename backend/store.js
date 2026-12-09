@@ -597,6 +597,113 @@ async function getAdminEarningsSummary() {
     };
 }
 
+async function getAdminTopEarners(limit = 10) {
+    const empty = { monthly: [], allTime: [] };
+    if (!hasDb) return empty;
+    const lim = Math.max(1, Math.min(50, Number(limit) || 10));
+
+    const { rows: monthRows } = await pool.query(
+        `select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`
+    );
+    const currentMonth = monthRows[0]?.month;
+    const monthly = currentMonth ? await computeTopEarnersForMonths([currentMonth], lim) : [];
+    const allTime = await computeTopEarnersAllTime(lim);
+    return { month: currentMonth, monthly, allTime };
+}
+
+async function computeTopEarnersForMonths(months, limit) {
+    return computeTopEarnersForMonthList(months, limit);
+}
+
+async function computeTopEarnersAllTime(limit) {
+    // Collect months from monthly_pools and also current month
+    const { rows: poolRows } = await pool.query(`select month, pool_pi from monthly_pools order by month desc`);
+    const { rows: cur } = await pool.query(`select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`);
+    const monthSet = new Set(poolRows.map(r => r.month));
+    if (cur[0]?.month) monthSet.add(cur[0].month);
+    const months = Array.from(monthSet);
+    return computeTopEarnersForMonthList(months, limit);
+}
+
+async function computeTopEarnersForMonthList(months, limit) {
+    const totals = new Map(); // pi_uid -> {pi_uid, views, earnings}
+
+    for (const month of months) {
+        const monthPool = Number(await getProratedMonthPool(month)) || 0;
+        if (!(monthPool > 0)) continue;
+        const viewersPool = monthPool * 0.40;
+        const creatorsPool = monthPool * 0.20;
+
+        const { rows: viewRows } = await pool.query(
+            `select movie_id, pi_uid, count(*)::int as views
+             from views
+             where created_at >= ($1::date::timestamp at time zone 'UTC')
+               and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
+             group by movie_id, pi_uid`,
+            [month + '-01']
+        );
+        if (!viewRows.length) continue;
+
+        const totalViews = viewRows.reduce((s, r) => s + Number(r.views || 0), 0);
+        if (totalViews <= 0) continue;
+
+        const movieTotals = new Map();
+        for (const r of viewRows) {
+            movieTotals.set(r.movie_id, (movieTotals.get(r.movie_id) || 0) + Number(r.views || 0));
+        }
+
+        // viewer earnings (from watching)
+        for (const r of viewRows) {
+            const uid = r.pi_uid;
+            const v = Number(r.views || 0);
+            const mv = movieTotals.get(r.movie_id) || 0;
+            if (!uid || v <= 0 || mv <= 0) continue;
+            const movieViewerPool = viewersPool * (mv / totalViews);
+            const earned = movieViewerPool * (v / mv);
+            const rec = totals.get(uid) || { pi_uid: uid, views: 0, earnings: 0 };
+            rec.views += v;
+            rec.earnings += earned;
+            totals.set(uid, rec);
+        }
+
+        // creator earnings (from own movies' views)
+        const movieIds = Array.from(movieTotals.keys());
+        if (movieIds.length) {
+            const { rows: movies } = await pool.query(
+                `select id, creator_pi_uid from movies where id = any($1::text[])`,
+                [movieIds]
+            );
+            const creatorByMovie = new Map();
+            for (const m of movies) creatorByMovie.set(m.id, m.creator_pi_uid);
+            for (const [movieId, mv] of movieTotals.entries()) {
+                const creatorUid = creatorByMovie.get(movieId);
+                if (!creatorUid || mv <= 0) continue;
+                const earned = creatorsPool * (mv / totalViews);
+                const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, earnings: 0 };
+                // do not double-count views as "watched"; views column = watched views by user
+                rec.earnings += earned;
+                totals.set(creatorUid, rec);
+            }
+        }
+    }
+
+    const list = Array.from(totals.values());
+    // fetch usernames
+    const uids = list.map(x => x.pi_uid);
+    let nameByUid = new Map();
+    if (uids.length) {
+        const { rows: users } = await pool.query(`select pi_uid, username from users where pi_uid = any($1::text[])`, [uids]);
+        for (const u of users) nameByUid.set(u.pi_uid, u.username || u.pi_uid);
+    }
+    for (const item of list) item.username = nameByUid.get(item.pi_uid) || item.pi_uid;
+    list.sort((a,b) => b.earnings - a.earnings || b.views - a.views);
+    return list.slice(0, limit).map(x => ({
+        username: x.username,
+        views: Number(x.views || 0),
+        earningsPi: Number(Number(x.earnings || 0).toFixed(6))
+    }));
+}
+
 async function createNotification(piUid, type, title, body, data) {
     if (!hasDb || !piUid) return null;
     const { rows } = await pool.query(
@@ -993,6 +1100,7 @@ module.exports = {
     deleteCommentByIdAdmin,
     resolveCommentReport,
     getAdminEarningsSummary,
+    getAdminTopEarners,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
