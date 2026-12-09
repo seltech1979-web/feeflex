@@ -355,7 +355,8 @@ const I18N = {
         my_movies_edit_hint: "Seçilen film forma yüklendi. Düzenleyip \"Filmi güncelle\"ye bas.",
         upload_update_btn: "Filmi güncelle",
         upload_updated: "Film güncellendi.",
-        upload_poster_uploading: "Poster yükleniyor..."
+        upload_poster_uploading: "Poster yükleniyor...",
+        clear_form_btn: "Temizle"
     },
     en: {
         nav_home: "Home",
@@ -556,7 +557,8 @@ const I18N = {
         my_movies_edit_hint: "The selected film was loaded into the form. Edit it and click \"Update film\".",
         upload_update_btn: "Update film",
         upload_updated: "Film updated.",
-        upload_poster_uploading: "Uploading poster..."
+        upload_poster_uploading: "Uploading poster...",
+        clear_form_btn: "Clear"
     },
     es: {
         nav_home: "Inicio",
@@ -757,7 +759,8 @@ const I18N = {
         my_movies_edit_hint: "La película seleccionada se cargó en el formulario. Edítala y pulsa \"Actualizar película\".",
         upload_update_btn: "Actualizar película",
         upload_updated: "Película actualizada.",
-        upload_poster_uploading: "Subiendo póster..."
+        upload_poster_uploading: "Subiendo póster...",
+        clear_form_btn: "Limpiar"
     },
     ar: {
         nav_home: "الرئيسية",
@@ -958,7 +961,8 @@ const I18N = {
         my_movies_edit_hint: "تم تحميل الفيلم المحدد في النموذج. عدّله ثم اضغط \"تحديث الفيلم\".",
         upload_update_btn: "تحديث الفيلم",
         upload_updated: "تم تحديث الفيلم.",
-        upload_poster_uploading: "جارٍ رفع الملصق..."
+        upload_poster_uploading: "جارٍ رفع الملصق...",
+        clear_form_btn: "مسح"
     },
     zh: {
         nav_home: "首页",
@@ -1159,7 +1163,8 @@ const I18N = {
         my_movies_edit_hint: "已将所选影片载入表单。编辑后点击“更新影片”。",
         upload_update_btn: "更新影片",
         upload_updated: "影片已更新。",
-        upload_poster_uploading: "正在上传海报..."
+        upload_poster_uploading: "正在上传海报...",
+        clear_form_btn: "清除"
     },
     ko: {
         nav_home: "홈",
@@ -1360,7 +1365,8 @@ const I18N = {
         my_movies_edit_hint: "선택한 영화가 양식에 불러와졌습니다. 수정 후 \"영화 업데이트\"를 누르세요.",
         upload_update_btn: "영화 업데이트",
         upload_updated: "영화가 업데이트되었습니다.",
-        upload_poster_uploading: "포스터 업로드 중..."
+        upload_poster_uploading: "포스터 업로드 중...",
+        clear_form_btn: "지우기"
     },
     fr: {
         nav_home: "Accueil",
@@ -1561,7 +1567,8 @@ const I18N = {
         my_movies_edit_hint: "Le film sélectionné a été chargé dans le formulaire. Modifiez-le puis cliquez sur « Mettre à jour le film ».",
         upload_update_btn: "Mettre à jour le film",
         upload_updated: "Film mis à jour.",
-        upload_poster_uploading: "Téléversement de l'affiche..."
+        upload_poster_uploading: "Téléversement de l'affiche...",
+        clear_form_btn: "Effacer"
     },
     de: {
         nav_home: "Start",
@@ -1762,7 +1769,8 @@ const I18N = {
         my_movies_edit_hint: "Der ausgewählte Film wurde ins Formular geladen. Bearbeite ihn und klicke auf „Film aktualisieren“.",
         upload_update_btn: "Film aktualisieren",
         upload_updated: "Film aktualisiert.",
-        upload_poster_uploading: "Poster wird hochgeladen..."
+        upload_poster_uploading: "Poster wird hochgeladen...",
+        clear_form_btn: "Leeren"
     },
     ru: {
         nav_home: "Главная",
@@ -1963,7 +1971,8 @@ const I18N = {
         my_movies_edit_hint: "Выбранный фильм загружен в форму. Измените данные и нажмите «Обновить фильм».",
         upload_update_btn: "Обновить фильм",
         upload_updated: "Фильм обновлён.",
-        upload_poster_uploading: "Загрузка постера..."
+        upload_poster_uploading: "Загрузка постера...",
+        clear_form_btn: "Очистить"
     },
     sv: {
         nav_home: "Hem",
@@ -2164,7 +2173,8 @@ const I18N = {
         my_movies_edit_hint: "Den valda filmen har laddats i formuläret. Redigera och klicka på \"Uppdatera film\".",
         upload_update_btn: "Uppdatera film",
         upload_updated: "Film uppdaterad.",
-        upload_poster_uploading: "Laddar upp poster..."
+        upload_poster_uploading: "Laddar upp poster...",
+        clear_form_btn: "Rensa"
     }
 };
 
@@ -4479,6 +4489,18 @@ function showView(view) {
 
     if (view === "creator") {
         refreshCreatorGate();
+    } else {
+        // creator alanlar?n? sayfa de?i?iminde temizle (se?ili film/form kalmas?n)
+        const f = document.getElementById('upload-form');
+        if (f) f.reset();
+        const sel = document.getElementById('my-movie-select');
+        if (sel) sel.value = '';
+        const st = document.getElementById('up-status');
+        if (st) st.textContent = '';
+        const btn = document.getElementById('up-submit');
+        if (btn) btn.textContent = t('upload_submit');
+        const pName = document.getElementById('up-poster-file-name');
+        if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4498,6 +4520,7 @@ async function loadMyMoviesForEdit() {
     const token = getSessionToken();
     if (!token) {
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>';
+        select.value = '';
         return;
     }
     try {
@@ -4509,10 +4532,15 @@ async function loadMyMoviesForEdit() {
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>' + movies.map(function (m) {
             return '<option value="' + escapeHtml(m.id) + '">' + escapeHtml(m.title || m.id) + '</option>';
         }).join('');
-        if (prev && movies.some(function(m){ return m.id === prev; })) select.value = prev;
+        if (prev && movies.some(function(m){ return m.id === prev; })) {
+            select.value = prev;
+        } else {
+            select.value = '';
+        }
     } catch (e) {
         console.error('Filmlerim y?klenemedi:', e);
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>';
+        select.value = '';
     }
 }
 
@@ -5491,6 +5519,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </label>
                 <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
                     <button type="button" class="btn ghost" onclick="clearUploadFormForNew()" data-i18n="new_movie_btn">Yeni film</button>
+                    <button type="button" class="btn ghost" onclick="clearUploadFormForNew()" data-i18n="clear_form_btn">Temizle</button>
                 </div>
                 <p class="muted" style="margin:8px 0 0; font-size:12px;" data-i18n="my_movies_edit_note">Listeden bir film se?ersen posterini veya bilgilerini g?ncelleyebilirsin.</p>
             </div>
