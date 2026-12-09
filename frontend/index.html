@@ -173,7 +173,7 @@ const I18N = {
         creator_btn: "Film Yükle", creator_soon: "Film yükleme modülü sonraki aşamada hazırlanacak.",
         profile_title: "Profil", profile_login_prompt: "Profilini görmek için Pi Network ile giriş yap.", profile_loading: "Profil yükleniyor...",
         revenue_title: "Gelir Modeli", revenue_loading: "Gelir özeti yükleniyor...",
-        user: "Kullanıcı", subscription: "Abonelik", remaining: "Kalan Süre", end_date: "Bitiş Tarihi",
+        user: "Kullanıcı", subscription: "Abonelik", remaining: "Kalan süre", end_date: "Bitiş tarihi",
         active: "Aktif", passive: "Pasif", days: "gün",
         payment_history: "Ödeme Geçmişi", col_date: "Tarih", col_amount: "Tutar", col_status: "Durum", col_txid: "İşlem",
         watch_history: "İzlediklerim", no_watch_history: "Henüz izleme geçmişin yok.", col_last_watched: "Son İzleme", col_watch_count: "İzleme",
@@ -2174,7 +2174,7 @@ async function loadProfile() {
                     '<p class="muted" style="margin:6px 0 0;font-size:12px;">PNG/JPG/WEBP, maks 200KB</p>' +
                 '</div>' +
             '</div>' +
-            '<div class="profile-grid">' +
+            '<div class="profile-grid profile-grid-pair">' +
                 '<div class="stat">' +
                     '<p class="label">' + escapeHtml(t("user")) + '</p>' +
                     '<p class="value">' + escapeHtml(data.user.username) + '</p>' +
@@ -3503,6 +3503,10 @@ document.addEventListener("DOMContentLoaded", function () {
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 16px;
             margin-top: 16px;
+        }
+        /* Profil özet kutuları: Kullanıcı/Abonelik ve Kalan süre/Bitiş tarihi yan yana */
+        .profile-grid-pair {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .revenue-total {
             margin-top: 16px;
