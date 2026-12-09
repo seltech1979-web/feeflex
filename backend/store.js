@@ -572,7 +572,7 @@ async function getCommentById(commentId) {
 
 async function getAdminEarningsSummary() {
     if (!hasDb) {
-        return { monthlyEarnings: 0, totalEarnings: 0, monthlyCount: 0, totalCount: 0 };
+        return { monthlyEarnings: 0, totalEarnings: 0, monthlyCount: 0, totalCount: 0, monthlySeries: [] };
     }
 
     const total = await pool.query(
@@ -589,12 +589,43 @@ async function getAdminEarningsSummary() {
                = date_trunc('month', now() at time zone 'UTC')`
     );
 
+    const byMonth = await pool.query(
+        `select to_char(date_trunc('month', coalesce(completed_at, created_at) at time zone 'UTC'), 'YYYY-MM') as month,
+                coalesce(sum(amount), 0) as total,
+                count(*)::int as count
+         from payments
+         where status = 'completed'
+           and coalesce(completed_at, created_at) >= (date_trunc('month', now() at time zone 'UTC') - interval '11 months')
+         group by 1
+         order by 1`
+    );
+
     return {
         totalEarnings: Number(total.rows[0]?.total || 0),
         totalCount: Number(total.rows[0]?.count || 0),
         monthlyEarnings: Number(monthly.rows[0]?.total || 0),
-        monthlyCount: Number(monthly.rows[0]?.count || 0)
+        monthlyCount: Number(monthly.rows[0]?.count || 0),
+        monthlySeries: byMonth.rows.map((r) => ({
+            month: r.month,
+            total: Number(r.total || 0),
+            count: Number(r.count || 0)
+        }))
     };
+}
+
+async function listAdminPayments(limit = 100) {
+    if (!hasDb) return [];
+    const lim = Math.max(1, Math.min(500, Number(limit) || 100));
+    const { rows } = await pool.query(
+        `select p.payment_id, p.pi_uid, p.amount, p.status, p.txid, p.created_at, p.completed_at,
+                u.username
+         from payments p
+         left join users u on u.pi_uid = p.pi_uid
+         order by coalesce(p.completed_at, p.created_at) desc
+         limit $1`,
+        [lim]
+    );
+    return rows;
 }
 
 async function getAdminTopEarners(limit = 10) {
@@ -1101,6 +1132,7 @@ module.exports = {
     resolveCommentReport,
     getAdminEarningsSummary,
     getAdminTopEarners,
+    listAdminPayments,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
