@@ -66,62 +66,748 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
-const PI_API_KEY = process.env.PI_API_KEY || "";
-const PI_SANDBOX = String(process.env.PI_SANDBOX || "true").toLowerCase() === "true";
-const SESSION_TTL_DAYS = 30;
-// K????k ?ekirdek kullan?c? grubu i??in bellek i??i rate limit (MVP)
-const _rate = new Map();
-function rateLimit(key, limit, windowMs) {
-    const now = Date.now();
-    const entry = _rate.get(key);
-    if (!entry || now > entry.resetAt) {
-        _rate.set(key, { count: 1, resetAt: now + windowMs });
-        return true;
+
+// Gelir dağılımı: %40 izleyici havuzu, %20 üretici havuzu, %25 platform, %15 rezerv
+const REVENUE_SPLIT = { viewers: 0.4, creators: 0.2, platform: 0.25, reserve: 0.15 };
+const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
+
+// Arayüzde desteklenen diller (frontend/index.html ile aynı)
+const SUPPORTED_LANGUAGES = ["tr", "en", "es", "ar", "zh", "ko", "fr", "de", "ru", "sv"];
+
+// Pi Server API Key: önce ortam değişkeni, yoksa veritabanı ayarı (settings)
+let piApiKeyCache = { value: process.env.PI_API_KEY || "", at: 0 };
+
+async function getPiApiKey() {
+    if (process.env.PI_API_KEY) return process.env.PI_API_KEY;
+    if (piApiKeyCache.value && Date.now() - piApiKeyCache.at < 30000) {
+        return piApiKeyCache.value;
     }
-    if (entry.count >= limit) return false;
-    entry.count += 1;
-    return true;
+
+    try {
+        const value = await getSetting("pi_api_key");
+        piApiKeyCache = { value: value || "", at: Date.now() };
+        return piApiKeyCache.value;
+    } catch (error) {
+        console.error("Pi API anahtarı okunamadı:", error.message);
+        return "";
+    }
 }
-const rateLimitMiddleware = (bucket, limit, windowMs) => (req, res, next) => {
-    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'ip').toString().split(',')[0].trim();
-    if (!rateLimit(bucket + ':' + ip, limit, windowMs)) {
-        return res.status(429).json({ success: false, error: '?ok fazla istek. L?tfen biraz sonra dene.' });
+
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+    console.error("HATA: .env içindeki JWT_SECRET eksik veya çok kısa.");
+    process.exit(1);
+}
+
+// Render/proxy arkasında gerçek istemci IP'si
+app.set("trust proxy", 1);
+
+// CORS: yalnızca izinli kaynaklar
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || [
+    "https://feeflix.onrender.com",
+    "http://localhost:4000",
+    "http://127.0.0.1:4000",
+    "http://localhost:3000"
+].join(","))
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: function (origin, callback) {
+        // Origin yoksa aynı origin veya sunucu-arası istek
+        if (!origin) return callback(null, true);
+        return callback(null, ALLOWED_ORIGINS.indexOf(origin) !== -1);
     }
+}));
+
+// Temel güvenlik başlıkları
+// Not: X-Frame-Options bilerek göndermiyoruz; Pi Browser bazı sürümlerde
+// uygulamayı çerçeveye aldığı için DENY açılışı engelliyor. Koruma CSP
+// frame-ancestors ile sağlanır (yalnızca kendimiz ve Pi kökeni gömebilir).
+app.use(function (req, res, next) {
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.set(
+        "Content-Security-Policy",
+        [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob: https:",
+            "media-src 'self' blob: https:",
+            "font-src 'self' data:",
+            "connect-src 'self' https://*.minepi.com https://minepi.com wss://*.minepi.com wss://minepi.com https://*.pinet.com https://pinet.com wss://*.pinet.com wss://pinet.com https://socialchain.app https://*.socialchain.app wss://socialchain.app wss://*.socialchain.app",
+            "frame-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
+            "child-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
+            "frame-ancestors 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
+            "worker-src 'self' blob: https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'"
+        ].join("; ")
+    );
     next();
-};
-const authLimiter = rateLimitMiddleware('auth', 30, 60 * 1000);
-const paymentLimiter = rateLimitMiddleware('payment', 30, 60 * 1000);
-const viewLimiter = rateLimitMiddleware('view', 30, 60 * 1000);
+});
 
+// Basit bellek içi rate limiter (tek Render instance için yeterli)
+function createRateLimiter(name, windowMs, max) {
+    const hits = new Map();
 
-// ?zlenme kayd? (tam film, abonelik gerekir; kendi filminde de say?l?r - kullan?c? iste?i)
-app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
+    const timer = setInterval(function () {
+        const now = Date.now();
+        hits.forEach(function (entry, key) {
+            if (entry.reset <= now) hits.delete(key);
+        });
+    }, Math.min(windowMs, 60 * 1000));
+
+    if (timer.unref) timer.unref();
+
+    return function (req, res, next) {
+        const key = name + ":" + (req.ip || req.socket.remoteAddress || "unknown");
+        const now = Date.now();
+        let entry = hits.get(key);
+
+        if (!entry || entry.reset <= now) {
+            entry = { count: 0, reset: now + windowMs };
+            hits.set(key, entry);
+        }
+
+        entry.count += 1;
+
+        res.set("RateLimit-Limit", String(max));
+        res.set("RateLimit-Remaining", String(Math.max(0, max - entry.count)));
+
+        if (entry.count > max) {
+            res.set("Retry-After", String(Math.ceil((entry.reset - now) / 1000)));
+            return res.status(429).json({
+                success: false,
+                error: "Çok fazla istek. Lütfen biraz sonra tekrar deneyin."
+            });
+        }
+
+        next();
+    };
+}
+
+const apiLimiter = createRateLimiter("api", 60 * 1000, 300);
+const authLimiter = createRateLimiter("auth", 60 * 1000, 10);
+const paymentLimiter = createRateLimiter("payment", 60 * 1000, 20);
+const viewLimiter = createRateLimiter("view", 60 * 1000, 30);
+
+app.use("/api", apiLimiter);
+app.use(express.json({ limit: "300kb" }));
+
+async function translateText(text, targetLang, sourceLang) {
+    const raw = String(text || '').trim();
+    if (!raw || !targetLang) return raw;
+    const src = sourceLang || 'tr';
+    if (src === targetLang) return raw;
+    // MyMemory free endpoint (best-effort, cached by caller)
+    const chunk = raw.slice(0, 480);
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(chunk) + '&langpair=' + encodeURIComponent(src + '|' + targetLang);
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) throw new Error('translate http ' + res.status);
+    const data = await res.json();
+    const out = data && data.responseData && data.responseData.translatedText;
+    if (typeof out === 'string' && out.trim() && !out.toUpperCase().includes('MYMEMORY WARNING') && !out.toUpperCase().includes('QUERY LENGTH LIMIT')) {
+        return out.trim();
+    }
+    return raw;
+}
+
+async function getOrTranslateMovie(movie, lang) {
+    if (!movie || !lang || lang === 'tr') return movie;
+    const safeLang = String(lang).slice(0,5).toLowerCase();
+    const supported = ['en','es','ar','zh','ko','fr','de','ru','sv','tr'];
+    if (!supported.includes(safeLang) || safeLang === 'tr') return movie;
+
+    const cached = await getMovieTranslation(movie.id, safeLang);
+    if (cached) {
+        return { ...movie, title: cached.title || movie.title, description: cached.description || movie.description, genre: cached.genre || movie.genre, contentLang: safeLang, translated: true };
+    }
+
+    try {
+        const [title, description, genre] = await Promise.all([
+            movie.title ? translateText(movie.title, safeLang, 'tr') : Promise.resolve(movie.title),
+            movie.description ? translateText(movie.description, safeLang, 'tr') : Promise.resolve(movie.description),
+            movie.genre ? translateText(movie.genre, safeLang, 'tr') : Promise.resolve(movie.genre)
+        ]);
+        await saveMovieTranslation(movie.id, safeLang, { title, description, genre });
+        return { ...movie, title: title || movie.title, description: description || movie.description, genre: genre || movie.genre, contentLang: safeLang, translated: true };
+    } catch (e) {
+        console.error('translate error:', movie.id, safeLang, e.message);
+        return movie; // fallback original
+    }
+}
+
+function isAdminUser(user) {
+    if (!user) return false;
+    const raw = process.env.ADMIN_PI_UIDS || '';
+    const list = raw.split(',').map(s => s.trim()).filter(Boolean);
+    const byUid = user.uid && list.includes(String(user.uid));
+    const byName = user.username && String(user.username).toLowerCase() === 'dogotrader';
+    return Boolean(byUid || byName);
+}
+
+async function getAuthUser(req) {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return null;
+    }
+
+    try {
+        const user = jwt.verify(authHeader.substring(7), JWT_SECRET, {
+            issuer: "FeeFlix"
+        });
+
+        // Çıkış yapıldıysa eski token geçersiz olur (token sürümü artırılır)
+        const tokenVersion = await getTokenVersion(user.uid);
+        const userVersion = Number(user.tv) || 0;
+
+        if (userVersion !== tokenVersion) {
+            return null;
+        }
+
+        return user;
+    } catch (error) {
+        return null;
+    }
+}
+
+// Sunucu kontrolü
+app.get("/api/health", (req, res) => {
+    res.json({
+        success: true,
+        message: "FeeFlix backend çalışıyor."
+    });
+});
+
+// Frontend için genel yapılandırma
+app.get("/api/config", async (req, res) => {
+    let paymentsEnabled = false;
+
+    try {
+        paymentsEnabled = Boolean(await getPiApiKey());
+    } catch (error) {
+        paymentsEnabled = false;
+    }
+
+    res.json({
+        success: true,
+        sandbox: process.env.PI_SANDBOX !== "false",
+        subscription: {
+            price: SUBSCRIPTION_PRICE,
+            days: SUBSCRIPTION_DAYS,
+            currency: "Pi",
+            paymentsEnabled
+        }
+    });
+});
+
+function piErrorDetail(data) {
+    if (!data) return "";
+    const text = typeof data === "string" ? data : JSON.stringify(data);
+    return text.slice(0, 200);
+}
+
+// Pi ödeme API'sine sunucu tarafı istek (Server API Key ile)
+async function piFetch(apiKey, pathname, options = {}) {
+    const response = await fetch(PI_API_BASE + pathname, {
+        method: options.method || "GET",
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        headers: {
+            Authorization: `Key ${apiKey}`,
+            ...(options.body ? { "Content-Type": "application/json" } : {})
+        }
+    });
+
+    const text = await response.text();
+    let data = null;
+
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch (error) {
+        data = text;
+    }
+
+    return { ok: response.ok, status: response.status, data };
+}
+
+// Film kataloğu
+app.get("/api/movies", async (req, res) => {
+    try {
+        const movies = await listMovies();
+        const user = await getAuthUser(req);
+        let likedSet = new Set();
+        let favoritedSet = new Set();
+
+        if (user) {
+            const [likedIds, favoritedIds] = await Promise.all([
+                listLikedMovieIds(user.uid),
+                listFavoritedMovieIds(user.uid)
+            ]);
+            likedSet = new Set(likedIds);
+            favoritedSet = new Set(favoritedIds);
+        }
+
+        const enriched = movies.map((m) => ({ ...m, liked_by_me: likedSet.has(m.id), favorited_by_me: favoritedSet.has(m.id) }));
+        const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
+        if (lang && lang !== 'tr') {
+            const translated = [];
+            for (const m of enriched) {
+                translated.push(await getOrTranslateMovie(m, lang));
+            }
+            return res.json({ success: true, movies: translated });
+        }
+        return res.json({ success: true, movies: enriched });
+    } catch (error) {
+        console.error("Film listesi hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Filmler yüklenemedi."
+        });
+    }
+});
+
+// Film detayı (tam film yalnızca aktif aboneye açılır)
+function isYoutubeUrl(url) {
+    try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        return host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be';
+    } catch (_) { return false; }
+}
+
+async function validateYoutubeEmbeddable(url) {
+    const endpoint = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(url) + '&format=json';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch(endpoint, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+        if (!response.ok) return { ok: false, reason: 'Bu YouTube linki oynat?lam?yor veya g?m?l? oynatmaya izin vermiyor.' };
+        return { ok: true };
+    } catch (error) {
+        return { ok: false, reason: 'YouTube linki do?rulanamad?. L?tfen linki kontrol et.' };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+app.get("/api/my-movies", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) {
-            return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+        const movies = await listMoviesByCreator(user.uid);
+        return res.json({ success: true, movies });
+    } catch (error) {
+        console.error("Filmlerim hatas?:", error);
+        return res.status(500).json({ success: false, error: "Filmler y?klenemedi." });
+    }
+});
+
+app.put("/api/movies/:id", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+
+        const existing = await getMovie(req.params.id);
+        if (!existing || existing.status !== 'published') {
+            return res.status(404).json({ success: false, error: "Film bulunamad?." });
         }
+        if (existing.creator_pi_uid !== user.uid) {
+            return res.status(403).json({ success: false, error: "Bu i?lem i?in yetkin yok." });
+        }
+
+        const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
+        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
+        const video_url = String((req.body && req.body.video_url) || '').trim();
+        const poster_url = String((req.body && req.body.poster_url) || '').trim();
+        const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
+
+        if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
+        if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
+        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https poster linki gir." });
+
+        if (isYoutubeUrl(video_url)) {
+            const yt = await validateYoutubeEmbeddable(video_url);
+            if (!yt.ok) return res.status(400).json({ success: false, error: yt.reason });
+        }
+
+        const movie = await updateMovieForCreator(req.params.id, user.uid, {
+            title, genre, description, poster_url: poster_url || null, video_url, release_year
+        });
+        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
+        return res.json({ success: true, movie });
+    } catch (error) {
+        console.error("Film g?ncelleme hatas?:", error);
+        return res.status(500).json({ success: false, error: "Film g?ncellenemedi." });
+    }
+});
+
+app.post("/api/movies", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+
+        const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
+        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
+        const video_url = String((req.body && req.body.video_url) || '').trim();
+        const poster_url = String((req.body && req.body.poster_url) || '').trim();
+        const trailer_url = String((req.body && req.body.trailer_url) || '').trim();
+        const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
+
+        if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
+        if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
+        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https poster linki gir." });
+
+        if (isYoutubeUrl(video_url)) {
+            const yt = await validateYoutubeEmbeddable(video_url);
+            if (!yt.ok) return res.status(400).json({ success: false, error: yt.reason });
+        }
+
+        const base = title.toLowerCase()
+            .replace(/\u0131/g,'i').replace(/\u011f/g,'g').replace(/\u00fc/g,'u').replace(/\u015f/g,'s').replace(/\u00f6/g,'o').replace(/\u00e7/g,'c')
+            .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0, 60) || 'film';
+        const id = base + '-' + Date.now().toString(36).slice(-6);
+
+        const movie = await createMovie({
+            id, title, genre, description,
+            poster_url: poster_url || null,
+            trailer_url: trailer_url || null,
+            video_url,
+            creator_pi_uid: user.uid,
+            duration_seconds: null,
+            release_year
+        });
+
+        if (!movie) return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
+        return res.json({ success: true, movie });
+    } catch (error) {
+        console.error("Film olu?turma hatas?:", error);
+        return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
+    }
+});
+
+app.post("/api/movies/:id/hide", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
 
         const movie = await getMovie(req.params.id);
         if (!movie || movie.status !== 'published') {
             return res.status(404).json({ success: false, error: "Film bulunamad?." });
         }
-
-        if (!(await isSubscribed(user.uid))) {
-            return res.status(403).json({ success: false, error: "?zlenme kayd? i?in abonelik gerekir." });
+        if (movie.creator_pi_uid !== user.uid) {
+            return res.status(403).json({ success: false, error: "Bu i?lem i?in yetkin yok." });
         }
 
-        // Not: kendi filminde saya? ?imdilik aktif (kullan?c? iste?i).
-
-        const counted = await recordView(movie.id, user.uid);
-        return res.json({ success: true, counted });
+        const result = await hideMovieForCreator(req.params.id, user.uid);
+        if (!result.hidden) {
+            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+        }
+        return res.json({ success: true });
     } catch (error) {
-        console.error("?zlenme kayd? hatas?:", error);
-        return res.status(500).json({ success: false, error: "?zlenme kaydedilemedi." });
+        console.error("Film gizleme hatas?:", error);
+        return res.status(500).json({ success: false, error: "Film kald?r?lamad?." });
     }
 });
 
-// Gelir modeli ve tahmini da??l?m (?effaf ?zet)
+app.get("/api/movies/:id", async (req, res) => {
+    try {
+        const movie = await getMovie(req.params.id);
+
+        if (!movie || movie.status !== 'published') {
+            return res.status(404).json({
+                success: false,
+                error: "Film bulunamadı."
+            });
+        }
+
+        const user = await getAuthUser(req);
+        const canWatchFull = user ? await isSubscribed(user.uid) : false;
+        let likedByMe = false;
+        let favoritedByMe = false;
+        if (user) {
+            const [likedIds, favoritedIds] = await Promise.all([
+                listLikedMovieIds(user.uid),
+                listFavoritedMovieIds(user.uid)
+            ]);
+            likedByMe = likedIds.includes(movie.id);
+            favoritedByMe = favoritedIds.includes(movie.id);
+        }
+
+        const ratingSummary = await getMovieRatingSummary(movie.id, user ? user.uid : null);
+        const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
+        const movieOut = (lang && lang !== 'tr') ? await getOrTranslateMovie(movie, lang) : movie;
+
+        return res.json({
+            success: true,
+            canWatchFull,
+            movie: {
+                ...movieOut,
+                liked_by_me: likedByMe,
+                favorited_by_me: favoritedByMe,
+                video_url: canWatchFull ? movie.video_url : null
+            }
+        });
+    } catch (error) {
+        console.error("Film detay hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Film yüklenemedi."
+        });
+    }
+});
+
+// Film beğeni durumu / toggle
+app.get("/api/movies/:id/like", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const liked = await isMovieLiked(req.params.id, user.uid);
+
+        return res.json({ success: true, liked });
+    } catch (error) {
+        console.error("Film beğeni durumu hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Beğeni durumu alınamadı."
+        });
+    }
+});
+
+app.post("/api/movies/:id/like", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const liked = await toggleMovieLike(req.params.id, user.uid);
+
+        return res.json({ success: true, liked });
+    } catch (error) {
+        console.error("Film beğeni hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Beğeni alınamadı."
+        });
+    }
+});
+
+
+// Favori (izleme listesi) toggle
+app.post("/api/movies/:id/favorite", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const result = await toggleMovieFavorite(req.params.id, user.uid);
+
+        return res.json({ success: true, favorited: result.favorited });
+    } catch (error) {
+        console.error("Favori hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Favori güncellenemedi."
+        });
+    }
+});
+
+// Film yorumları (üst ve alt yorumlar parent_id ile zincirli)
+app.get("/api/movies/:id/comments", async (req, res) => {
+    try {
+        const comments = await listComments(req.params.id);
+
+        return res.json({ success: true, comments });
+    } catch (error) {
+        console.error("Film yorumları hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Yorumlar alınamadı."
+        });
+    }
+});
+
+app.post("/api/movies/:id/comments", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const content = String((req.body && req.body.content) || "").trim();
+        const parentId = (req.body && req.body.parentId) ? Number(req.body.parentId) : null;
+
+        if (!content) {
+            return res.status(400).json({
+                success: false,
+                error: "Yorum boş olamaz."
+            });
+        }
+
+        const comment = await createComment(req.params.id, user.uid, content, parentId);
+
+        if (!comment) {
+            return res.status(500).json({
+                success: false,
+                error: "Yorum kaydedilemedi."
+            });
+        }
+
+        
+        // Yanıt geldiyse yorum sahibine bildirim
+        if (parentId) {
+            try {
+                const parent = await getCommentById(parentId);
+                if (parent && parent.pi_uid && parent.pi_uid !== user.uid) {
+                    await createNotification(parent.pi_uid, 'comment_reply', 'Yorumuna yanıt geldi', (user.username || 'Bir kullanıcı') + ' yorumuna yanıt verdi.', { movieId: req.params.id, commentId: comment.id, parentId });
+                }
+            } catch (e) { console.error("Reply notification error:", e.message); }
+        }
+
+        // Film sahibine yeni yorum bildirimi
+        try {
+            const movie = await getMovie(req.params.id);
+            if (movie && movie.creator_pi_uid && movie.creator_pi_uid !== user.uid) {
+                await createNotification(movie.creator_pi_uid, 'movie_comment', 'Filminde yeni yorum', (user.username || 'Bir kullanıcı') + ' "' + (movie.title || 'filmine') + '" filmine yorum yaptı.', { movieId: req.params.id, commentId: comment.id });
+            }
+        } catch (e) { console.error("Movie comment notification error:", e.message); }
+return res.json({ success: true, comment });
+    } catch (error) {
+        console.error("Film yorumu hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Yorum kaydedilemedi."
+        });
+    }
+});
+
+// Tam film izlenmesini kaydet (abonelik gerekir)
+// Yorum sil (sadece sahibi)
+app.delete("/api/comments/:id", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const result = await deleteComment(Number(req.params.id), user.uid);
+        if (!result.deleted) {
+            return res.status(403).json({ success: false, error: "Yorum silinemedi." });
+        }
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Yorum silme hatası:", error);
+        return res.status(500).json({ success: false, error: "Yorum silinemedi." });
+    }
+});
+
+// Yorum raporla
+app.post("/api/comments/:id/report", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const reason = String((req.body && req.body.reason) || "").slice(0, 500);
+        await reportComment(Number(req.params.id), user.uid, reason);
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Yorum rapor hatası:", error);
+        return res.status(500).json({ success: false, error: "Rapor gönderilemedi." });
+    }
+});
+
+// Film puanı (1-5)
+app.post("/api/movies/:id/rating", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const rating = Number(req.body && req.body.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            return res.status(400).json({ success: false, error: "Puan 1-5 arasında olmalı." });
+        }
+
+        await setMovieRating(req.params.id, user.uid, rating);
+        const summary = await getMovieRatingSummary(req.params.id, user.uid);
+        return res.json({ success: true, ...summary });
+    } catch (error) {
+        console.error("Puan hatası:", error);
+        return res.status(500).json({ success: false, error: "Puan kaydedilemedi." });
+    }
+});
+
+app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: "Oturum bulunamadı."
+            });
+        }
+
+        const movie = await getMovie(req.params.id);
+
+        if (!movie || movie.status !== 'published') {
+            return res.status(404).json({
+                success: false,
+                error: "Film bulunamadı."
+            });
+        }
+
+        if (!(await isSubscribed(user.uid))) {
+            return res.status(403).json({
+                success: false,
+                error: "İzlenme kaydı için abonelik gerekir."
+            });
+        }
+
+        // Üretici kendi filmini izleyerek kazanç/popülerlik üretemez
+        if (movie.creator_pi_uid && movie.creator_pi_uid === user.uid) {
+            return res.json({ success: true, counted: false, reason: "self_view" });
+        }
+
+        const counted = await recordView(movie.id, user.uid);
+
+        return res.json({ success: true, counted });
+    } catch (error) {
+        console.error("İzlenme kaydı hatası:", error);
+        return res.status(500).json({
+            success: false,
+            error: "İzlenme kaydedilemedi."
+        });
+    }
+});
+
+// Gelir modeli ve tahmini dağılım (şeffaf özet)
 app.get("/api/revenue", async (req, res) => {
     try {
         const user = await getAuthUser(req);
@@ -959,25 +1645,26 @@ function getSupabaseStorageConfig() {
     return { url, key, bucket };
 }
 
-// Yerel poster kayd? (Supabase yoksa fallback): frontend/assets/posters alt?na yazar
+
+// Yerel poster kaydı (Supabase yoksa fallback): frontend/assets/posters altına yazar
 app.post('/api/uploads/poster-file', async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ success: false, error: 'Oturum bulunamad?.' });
+        if (!user) return res.status(401).json({ success: false, error: 'Oturum bulunamadı.' });
 
         const { dataUrl, fileName } = req.body || {};
         if (typeof dataUrl !== 'string' || !/^data:image\/(png|jpeg|jpg|webp);base64,/.test(dataUrl)) {
-            return res.status(400).json({ success: false, error: 'Ge?ersiz poster dosyas?.' });
+            return res.status(400).json({ success: false, error: 'Geçersiz poster dosyası.' });
         }
         if (dataUrl.length > 1600000) {
-            return res.status(400).json({ success: false, error: 'Poster ?ok b?y?k (maks ~1MB).' });
+            return res.status(400).json({ success: false, error: 'Poster çok büyük (maks ~1MB).' });
         }
 
         const m = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/);
-        if (!m) return res.status(400).json({ success: false, error: 'Ge?ersiz poster dosyas?.' });
+        if (!m) return res.status(400).json({ success: false, error: 'Geçersiz poster dosyası.' });
         const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
         const buf = Buffer.from(m[2], 'base64');
-        if (!buf.length) return res.status(400).json({ success: false, error: 'Ge?ersiz poster dosyas?.' });
+        if (!buf.length) return res.status(400).json({ success: false, error: 'Geçersiz poster dosyası.' });
 
         const postersDir = path.join(STATIC_DIR, 'assets', 'posters');
         fs.mkdirSync(postersDir, { recursive: true });
@@ -994,7 +1681,6 @@ app.post('/api/uploads/poster-file', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Poster kaydedilemedi.' });
     }
 });
-
 app.post("/api/uploads/signed-url", async (req, res) => {
     try {
         const user = await getAuthUser(req);
