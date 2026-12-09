@@ -430,7 +430,8 @@ app.put("/api/movies/:id", async (req, res) => {
         if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
         if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
-        if (poster_url && !/^https?:\/\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https poster linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir poster URL'si gir." });
+        if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster g?rseli ?ok b?y?k. Daha k???k bir g?rsel se?." });
 
         if (isYoutubeUrl(video_url)) {
             const yt = await validateYoutubeEmbeddable(video_url);
@@ -464,7 +465,8 @@ app.post("/api/movies", async (req, res) => {
         if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
         if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
-        if (poster_url && !/^https?:\/\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https poster linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir poster URL'si gir." });
+        if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster g?rseli ?ok b?y?k. Daha k???k bir g?rsel se?." });
 
         if (isYoutubeUrl(video_url)) {
             const yt = await validateYoutubeEmbeddable(video_url);

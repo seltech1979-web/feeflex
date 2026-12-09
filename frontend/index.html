@@ -3118,7 +3118,8 @@ async function submitFilmUpload(event) {
 
     if (!videoUrl) { alert(t('upload_video_required')); return; }
     if (!/^https?:\/\//i.test(videoUrl)) { alert(t('upload_url_invalid')); return; }
-    if (posterUrl && !/^https?:\/\//i.test(posterUrl)) { alert(t('upload_url_invalid')); return; }
+    // Poster dosyadan se?ildiyse URL alan?n? zorunlu/format kontrol?nden muaf tut (sunucuya y?klenip URL ?retilecek)
+    if (!posterFile && posterUrl && !/^https?:\/\//i.test(posterUrl) && !/^data:image\//i.test(posterUrl) && !/^\/assets\/posters\//i.test(posterUrl)) { alert(t('upload_url_invalid')); return; }
 
     btn.disabled = true;
     try {
@@ -5652,11 +5653,13 @@ document.addEventListener("DOMContentLoaded", function () {
             <div id="my-movies-edit" style="display:none; max-width:640px; margin: 0 0 12px;">
                 <label style="display:grid; gap:6px; font-size:14px; color:#e7d9a8;">
                     <span data-i18n="my_movies_edit_label">Filmlerim (d?zenle)</span>
-                    <select id="my-movie-select" class="upload-select" onchange="onMyMovieSelectChange()"></select>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <select id="my-movie-select" class="upload-select" onchange="onMyMovieSelectChange()" style="flex:1;"></select>
+                        <button type="button" class="icon-btn" onclick="clearUploadFormForNew()" aria-label="Temizle" title="Temizle" style="width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                        </button>
+                    </div>
                 </label>
-                <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="btn ghost" onclick="clearUploadFormForNew()" data-i18n="new_movie_btn">Yeni film</button>
-                </div>
                 <p class="muted" style="margin:8px 0 0; font-size:12px;" data-i18n="my_movies_edit_note">Listeden bir film se?ersen posterini veya bilgilerini g?ncelleyebilirsin.</p>
             </div>
                         <form id="upload-form" class="upload-form" onsubmit="submitFilmUpload(event)" style="display:none;">
