@@ -83,6 +83,42 @@ async function createMovie(movie) {
     return rows[0] || null;
 }
 
+async function updateMovieForCreator(movieId, piUid, updates) {
+    if (!hasDb) {
+        const m = (memory.movies || []).find((x) => x.id === movieId && x.creator_pi_uid === piUid && x.status === 'published');
+        if (!m) return null;
+        if (Object.prototype.hasOwnProperty.call(updates, 'title')) m.title = updates.title;
+        if (Object.prototype.hasOwnProperty.call(updates, 'genre')) m.genre = updates.genre;
+        if (Object.prototype.hasOwnProperty.call(updates, 'description')) m.description = updates.description;
+        if (Object.prototype.hasOwnProperty.call(updates, 'poster_url')) m.poster_url = updates.poster_url;
+        if (Object.prototype.hasOwnProperty.call(updates, 'video_url')) m.video_url = updates.video_url;
+        if (Object.prototype.hasOwnProperty.call(updates, 'release_year')) m.release_year = updates.release_year;
+        return m;
+    }
+    const { rows } = await pool.query(
+        `update movies
+         set title = coalesce($3, title),
+             genre = $4,
+             description = $5,
+             poster_url = $6,
+             video_url = coalesce($7, video_url),
+             release_year = $8
+         where id = $1 and creator_pi_uid = $2 and status = 'published'
+         returning *`,
+        [
+            movieId,
+            piUid,
+            updates.title || null,
+            updates.genre || null,
+            updates.description || null,
+            updates.poster_url || null,
+            updates.video_url || null,
+            updates.release_year || null
+        ]
+    );
+    return rows[0] || null;
+}
+
 async function listMoviesByCreator(piUid) {
     if (!hasDb || !piUid) return [];
 
@@ -910,6 +946,7 @@ module.exports = {
     listMoviesByCreator,
     hideMovieForCreator,
     createMovie,
+    updateMovieForCreator,
     getSubscription,
     isSubscribed,
     activateSubscription,
