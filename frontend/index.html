@@ -3048,7 +3048,7 @@ async function openMovie(id, trailerOnly, focusComments) {
         function playerBlock(label, url) {
             const yt = ytEmbedUrl(url);
             const media = yt
-                ? '<iframe class="player" src="' + escapeHtml(yt) + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe>'
+                ? '<iframe class="player" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe>'
                 : '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
                       '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
                   '</video>';
