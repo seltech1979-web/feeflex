@@ -792,10 +792,7 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
             });
         }
 
-        // Üretici kendi filmini izleyerek kazanç/popülerlik üretemez
-        if (movie.creator_pi_uid && movie.creator_pi_uid === user.uid) {
-            return res.json({ success: true, counted: false, reason: "self_view" });
-        }
+        // Not: kendi filminde saya? ?imdilik aktif (kullan?c? iste?i).
 
         const counted = await recordView(movie.id, user.uid);
 
