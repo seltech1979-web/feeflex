@@ -1654,7 +1654,6 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         if (!url || !key) return res.status(500).json({ success: false, error: "Storage yapılandırılmadı (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." });
 
         const kind = String((req.body && req.body.kind) || 'video');
-        const fileName = String((req.body && req.body.fileName) || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
         const contentType = String((req.body && req.body.contentType) || '').toLowerCase();
 
         const allowedVideo = ['video/mp4', 'video/webm', 'video/quicktime'];
@@ -1662,11 +1661,20 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         const isPoster = kind === 'poster';
         const allowed = isPoster ? allowedPoster : allowedVideo;
         if (!allowed.includes(contentType)) {
-            return res.status(400).json({ success: false, error: "Desteklenmeyen dosya türü." });
+            return res.status(400).json({ success: false, error: "Desteklenmeyen dosya t?r?." });
         }
 
-        const safeUid = String(user.uid).replace(/[^a-zA-Z0-9_-]/g, '') || 'user';
-        const objectPath = [(isPoster ? 'posters' : 'videos'), safeUid, Date.now() + '-' + fileName].join('/');
+        const extMap = {
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp',
+            'video/mp4': 'mp4',
+            'video/webm': 'webm',
+            'video/quicktime': 'mov'
+        };
+        const ext = extMap[contentType] || (isPoster ? 'jpg' : 'mp4');
+        const safeUid = String(user.uid || '').replace(/[^a-zA-Z0-9_-]/g, '') || 'user';
+        const objectPath = (isPoster ? 'posters' : 'videos') + '/' + safeUid + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '.' + ext;
         const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
 
         const signRes = await fetch(url + '/storage/v1/object/upload/sign/' + encodeURIComponent(bucket) + '/' + encodedPath, {
