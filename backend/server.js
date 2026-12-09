@@ -387,7 +387,7 @@ async function validateYoutubeEmbeddable(url) {
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
         const response = await fetch(endpoint, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
-        if (!response.ok) return { ok: false, reason: 'Bu YouTube linki oynat?lam?yor veya g?m?l? oynatmaya izin vermiyor.' };
+        if (!response.ok) return { ok: false, reason: 'Bu YouTube linki oynatılamıyor veya gömülü oynatmaya izin vermiyor.' };
         return { ok: true };
     } catch (error) {
         return { ok: false, reason: 'YouTube linki do?rulanamad?. L?tfen linki kontrol et.' };
@@ -418,7 +418,7 @@ app.put("/api/movies/:id", async (req, res) => {
             return res.status(404).json({ success: false, error: "Film bulunamad?." });
         }
         if (existing.creator_pi_uid !== user.uid) {
-            return res.status(403).json({ success: false, error: "Bu i?lem i?in yetkin yok." });
+            return res.status(403).json({ success: false, error: "Bu işlem için yetkin yok." });
         }
 
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
@@ -428,11 +428,11 @@ app.put("/api/movies/:id", async (req, res) => {
         const poster_url = String((req.body && req.body.poster_url) || '').trim();
         const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
 
-        if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
+        if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
         if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
         if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir poster URL'si gir." });
-        if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster g?rseli ?ok b?y?k. Daha k???k bir g?rsel se?." });
+        if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster görseli çok büyük. Daha küçük bir görsel seç." });
 
         if (isYoutubeUrl(video_url)) {
             const yt = await validateYoutubeEmbeddable(video_url);
@@ -445,8 +445,8 @@ app.put("/api/movies/:id", async (req, res) => {
         if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
         return res.json({ success: true, movie });
     } catch (error) {
-        console.error("Film g?ncelleme hatas?:", error);
-        return res.status(500).json({ success: false, error: "Film g?ncellenemedi." });
+        console.error("Film güncelleme hatası:", error);
+        return res.status(500).json({ success: false, error: "Film güncellenemedi." });
     }
 });
 
@@ -463,11 +463,11 @@ app.post("/api/movies", async (req, res) => {
         const trailer_url = String((req.body && req.body.trailer_url) || '').trim();
         const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
 
-        if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
+        if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
         if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
         if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir poster URL'si gir." });
-        if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster g?rseli ?ok b?y?k. Daha k???k bir g?rsel se?." });
+        if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster görseli çok büyük. Daha küçük bir görsel seç." });
 
         if (isYoutubeUrl(video_url)) {
             const yt = await validateYoutubeEmbeddable(video_url);
@@ -507,7 +507,7 @@ app.post("/api/movies/:id/hide", async (req, res) => {
             return res.status(404).json({ success: false, error: "Film bulunamad?." });
         }
         if (movie.creator_pi_uid !== user.uid) {
-            return res.status(403).json({ success: false, error: "Bu i?lem i?in yetkin yok." });
+            return res.status(403).json({ success: false, error: "Bu işlem için yetkin yok." });
         }
 
         const result = await hideMovieForCreator(req.params.id, user.uid);
@@ -517,7 +517,7 @@ app.post("/api/movies/:id/hide", async (req, res) => {
         return res.json({ success: true });
     } catch (error) {
         console.error("Film gizleme hatas?:", error);
-        return res.status(500).json({ success: false, error: "Film kald?r?lamad?." });
+        return res.status(500).json({ success: false, error: "Film kaldırılamadı." });
     }
 });
 
@@ -1775,7 +1775,7 @@ app.get("/api/admin/gainers", async (req, res) => {
         return res.json({ success: true, ...data });
     } catch (error) {
         console.error("Admin gainers error:", error);
-        return res.status(500).json({ success: false, error: "Kazananlar listesi al?namad?." });
+        return res.status(500).json({ success: false, error: "Kazananlar listesi alınamadı." });
     }
 });
 

@@ -575,7 +575,7 @@ async function getAdminEarningsSummary() {
         return { monthlyEarnings: 0, totalEarnings: 0, monthlyCount: 0, totalCount: 0, monthlySeries: [] };
     }
 
-    // Uygulama sahibi kazanc? = platform + rezerv pay? (havuzun %40'?)
+    // Uygulama sahibi kazancı = platform + rezerv payı (havuzun %40'ı)
     const ownerSplit = 0.40;
 
     const { rows: monthRows } = await pool.query(
@@ -597,7 +597,7 @@ async function getAdminEarningsSummary() {
                = date_trunc('month', now() at time zone 'UTC')`
     );
 
-    // ?lk tamamlanan ?deme ay?ndan bug?ne (UTC)
+    // İlk tamamlanan ödeme ayından bugüne (UTC)
     const { rows: firstRows } = await pool.query(
         `select to_char(date_trunc('month', min(coalesce(completed_at, created_at)) at time zone 'UTC'), 'YYYY-MM') as month
          from payments
@@ -633,7 +633,7 @@ async function getAdminEarningsSummary() {
     const currentPool = currentMonth ? (Number(await getProratedMonthPool(currentMonth)) || 0) : 0;
     if (currentMonth) poolMap.set(currentMonth, currentPool);
 
-    // T?m zamanlar: kay?tl? ay havuzlar? + g?ncel ay (?ift say?m? ?nle)
+    // Tüm zamanlar: kayıtlı ay havuzları + güncel ay (çift sayımı önle)
     let totalPool = 0;
     const seen = new Set();
     for (const row of poolRows) {

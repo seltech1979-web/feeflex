@@ -303,15 +303,15 @@ const I18N = {
         moderation_tab_reports: "Raporlar",
         moderation_tab_earnings: "Kazanç",
         moderation_tab_gainers: "Kazananlar",
-        moderation_tab_payments: "?deme ayr?nt?lar?",
-        moderation_payments_title: "?deme ayr?nt?lar?",
-        moderation_payments_error: "?deme detaylar? al?namad?.",
-        moderation_payments_empty: "Hen?z ?deme yok.",
+        moderation_tab_payments: "Ödeme ayrıntıları",
+        moderation_payments_title: "Ödeme ayrıntıları",
+        moderation_payments_error: "Ödeme detayları alınamadı.",
+        moderation_payments_empty: "Henüz ödeme yok.",
         moderation_col_amount: "Tutar",
         moderation_col_status: "Durum",
         moderation_col_txid: "Txid",
-        moderation_monthly_chart_title: "Ayl?k kazan? grafi?i",
-        moderation_chart_empty: "Grafik i?in veri yok.",
+        moderation_monthly_chart_title: "Aylık kazanç grafiği",
+        moderation_chart_empty: "Grafik için veri yok.",
         gainers_monthly_title: "Bu ay en çok kazananlar",
         gainers_alltime_title: "Tüm zamanlar en çok kazananlar",
         gainers_col_user: "Kullanıcı adı",
@@ -746,12 +746,12 @@ const I18N = {
         moderation_tab_payments: "Detalles de pago",
         moderation_payments_title: "Detalles de pago",
         moderation_payments_error: "No se pudieron cargar los detalles de pago.",
-        moderation_payments_empty: "A?n no hay pagos.",
+        moderation_payments_empty: "Aún no hay pagos.",
         moderation_col_amount: "Monto",
         moderation_col_status: "Estado",
         moderation_col_txid: "Txid",
-        moderation_monthly_chart_title: "Gr?fico de ganancias mensuales",
-        moderation_chart_empty: "No hay datos para el gr?fico.",
+        moderation_monthly_chart_title: "Gráfico de ganancias mensuales",
+        moderation_chart_empty: "No hay datos para el gráfico.",
         gainers_monthly_title: "Mayores ganadores de este mes",
         gainers_alltime_title: "Mayores ganadores de todos los tiempos",
         gainers_col_user: "Usuario",
@@ -1623,15 +1623,15 @@ const I18N = {
         moderation_tab_reports: "Signalements",
         moderation_tab_earnings: "Revenus",
         moderation_tab_gainers: "Gagnants",
-        moderation_tab_payments: "D?tails des paiements",
-        moderation_payments_title: "D?tails des paiements",
-        moderation_payments_error: "Impossible de charger les d?tails des paiements.",
+        moderation_tab_payments: "Détails des paiements",
+        moderation_payments_title: "Détails des paiements",
+        moderation_payments_error: "Impossible de charger les détails des paiements.",
         moderation_payments_empty: "Aucun paiement pour le moment.",
         moderation_col_amount: "Montant",
         moderation_col_status: "Statut",
         moderation_col_txid: "Txid",
         moderation_monthly_chart_title: "Graphique des gains mensuels",
-        moderation_chart_empty: "Aucune donn?e pour le graphique.",
+        moderation_chart_empty: "Aucune donnée pour le graphique.",
         gainers_monthly_title: "Meilleurs gains ce mois-ci",
         gainers_alltime_title: "Meilleurs gains de tous les temps",
         gainers_col_user: "Nom d'utilisateur",
@@ -2281,16 +2281,16 @@ const I18N = {
         moderation_title: "Moderering",
         moderation_only: "Endast moderatorer kan se detta.",
         moderation_tab_reports: "Rapporter",
-        moderation_tab_earnings: "Int?kter",
+        moderation_tab_earnings: "Intäkter",
         moderation_tab_gainers: "Toppvinnare",
         moderation_tab_payments: "Betalningsdetaljer",
         moderation_payments_title: "Betalningsdetaljer",
         moderation_payments_error: "Kunde inte ladda betalningsdetaljer.",
-        moderation_payments_empty: "Inga betalningar ?nnu.",
+        moderation_payments_empty: "Inga betalningar ännu.",
         moderation_col_amount: "Belopp",
         moderation_col_status: "Status",
         moderation_col_txid: "Txid",
-        moderation_monthly_chart_title: "M?natligt int?ktsdiagram",
+        moderation_monthly_chart_title: "Månatligt intäktsdiagram",
         moderation_chart_empty: "Ingen diagramdata.",
         gainers_monthly_title: "Mest tj?nade denna m?nad",
         gainers_alltime_title: "Mest tj?nade genom tiderna",
@@ -5953,7 +5953,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <div id="creator-auth-gate" class="muted" style="margin-bottom:12px;"></div>
             <div id="my-movies-edit" style="display:none; max-width:640px; margin: 0 0 12px;">
                 <label style="display:grid; gap:6px; font-size:14px; color:#e7d9a8;">
-                    <span data-i18n="my_movies_edit_label">Filmlerim (d?zenle)</span>
+                    <span data-i18n="my_movies_edit_label">Filmlerim (düzenle)</span>
                     <div style="display:flex; gap:8px; align-items:center;">
                         <select id="my-movie-select" class="upload-select" onchange="onMyMovieSelectChange()" style="flex:1;"></select>
                         <button type="button" class="icon-btn" onclick="clearUploadFormForNew()" aria-label="Temizle" title="Temizle" style="width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;">
@@ -5961,24 +5961,24 @@ document.addEventListener("DOMContentLoaded", function () {
                         </button>
                     </div>
                 </label>
-                <p class="muted" style="margin:8px 0 0; font-size:12px;" data-i18n="my_movies_edit_note">Listeden bir film se?ersen posterini veya bilgilerini g?ncelleyebilirsin.</p>
+                <p class="muted" style="margin:8px 0 0; font-size:12px;" data-i18n="my_movies_edit_note">Listeden bir film seçersen posterini veya bilgilerini güncelleyebilirsin.</p>
             </div>
                         <form id="upload-form" class="upload-form" onsubmit="submitFilmUpload(event)" style="display:none;">
                 <label><span data-i18n="upload_title_label">Film ad?</span><input id="up-title" type="text" maxlength="120" required></label>
-                <label><span data-i18n="upload_genre_label">T?r</span><input id="up-genre" type="text" maxlength="60" data-i18n-placeholder="upload_genre_ph" placeholder="K?sa Film"></label>
-                <label><span data-i18n="upload_desc_label">A??klama</span><textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakk?nda k?sa a??klama"></textarea></label>
-                <label><span data-i18n="upload_year_label">Y?l</span><input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026"></label>
-                <label><span data-i18n="upload_poster_url_label">Poster (iste?e ba?l?)</span>
+                <label><span data-i18n="upload_genre_label">Tür</span><input id="up-genre" type="text" maxlength="60" data-i18n-placeholder="upload_genre_ph" placeholder="Kısa Film"></label>
+                <label><span data-i18n="upload_desc_label">Açıklama</span><textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama"></textarea></label>
+                <label><span data-i18n="upload_year_label">Yıl</span><input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026"></label>
+                <label><span data-i18n="upload_poster_url_label">Poster (isteğe bağlı)</span>
                     <div class="file-picker" style="margin-bottom:8px;">
                         <input id="up-poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden" onchange="syncFilePicker(this)">
-                        <button type="button" class="btn file-btn" onclick="this.previousElementSibling.click()" data-i18n="choose_file">Dosya se?</button>
-                        <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya se?ilmedi</span>
+                        <button type="button" class="btn file-btn" onclick="this.previousElementSibling.click()" data-i18n="choose_file">Dosya seç</button>
+                        <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya seçilmedi</span>
                     </div>
                     <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (poster URL)">
                 </label>
                 <label><span data-i18n="upload_video_hint">Video / YouTube linki</span><input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..." oninput="onVideoUrlInput()" onchange="onVideoUrlInput()"></label>
                 <p id="up-video-duration" class="muted" style="margin:-4px 0 0; font-size:12px;"></p>
-                <button id="up-submit" class="btn" type="submit" data-i18n="upload_submit">Filmi y?kle</button>
+                <button id="up-submit" class="btn" type="submit" data-i18n="upload_submit">Filmi yükle</button>
                 <p id="up-status" class="muted" style="margin-top:10px;"></p>
             </form>
         </section>
@@ -5994,41 +5994,41 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         <section id="moderasyon" class="panel view-panel" hidden>
             <h2 data-i18n="moderation_title">Moderasyon</h2>
-            <p class="muted" style="margin-top:-4px;" data-i18n="moderation_only">Yaln?zca moderat?rler g?rebilir.</p>
+            <p class="muted" style="margin-top:-4px;" data-i18n="moderation_only">Yalnızca moderatörler görebilir.</p>
             <div class="mod-tabs">
                 <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')" data-i18n="moderation_tab_reports">Raporlar</button>
-                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazan?</button>
+                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazanç</button>
                 <button type="button" class="mod-tab" data-modtab="gainers" onclick="setModerationTab('gainers')" data-i18n="moderation_tab_gainers">Kazananlar</button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
                 <div class="payments" id="admin-reports-wrap">
-                    <h3 data-i18n="moderation_comment_reports">Yorum raporlar?</h3>
-                    <div id="admin-reports-body"><p class="muted" data-i18n="loading">Y?kleniyor...</p></div>
+                    <h3 data-i18n="moderation_comment_reports">Yorum raporları</h3>
+                    <div id="admin-reports-body"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
                 </div>
             </div>
 
             <div id="mod-tab-earnings" class="mod-tab-panel" hidden>
                 <div class="profile-grid profile-grid-pair" id="admin-earnings-grid">
-                    <div class="stat"><p class="label" data-i18n="moderation_month_earnings">Bu ay?n kazanc?</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
-                    <div class="stat"><p class="label" data-i18n="moderation_total_earnings">T?m zamanlar kazanc?</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label" data-i18n="moderation_month_earnings">Bu ayın kazancı</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label" data-i18n="moderation_total_earnings">Tüm zamanlar kazancı</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
                 </div>
-                <p class="muted" style="margin-top:14px;" data-i18n="moderation_earnings_note">Kazan?lar, tamamlanan abonelik ?demelerinin toplam?d?r.</p>
+                <p class="muted" style="margin-top:14px;" data-i18n="moderation_earnings_note">Bu değerler platform + rezerv payından gelen uygulama sahibi kazancını gösterir.</p>
 
                 <div class="payments" style="margin-top:16px;">
-                    <h3 data-i18n="moderation_monthly_chart_title">Ayl?k kazan? grafi?i</h3>
-                    <div id="admin-earnings-chart"><p class="muted" data-i18n="loading">Y?kleniyor...</p></div>
+                    <h3 data-i18n="moderation_monthly_chart_title">Aylık kazanç grafiği</h3>
+                    <div id="admin-earnings-chart"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
                 </div>
             </div>
 
             <div id="mod-tab-gainers" class="mod-tab-panel" hidden>
                 <div class="payments gainers-block">
-                    <h3 data-i18n="gainers_monthly_title">Bu ay en ?ok kazananlar</h3>
-                    <div id="admin-gainers-month"><p class="muted" data-i18n="loading">Y?kleniyor...</p></div>
+                    <h3 data-i18n="gainers_monthly_title">Bu ay en çok kazananlar</h3>
+                    <div id="admin-gainers-month"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
                 </div>
                 <div class="payments gainers-block" style="margin-top:16px;">
-                    <h3 data-i18n="gainers_alltime_title">T?m zamanlar en ?ok kazananlar</h3>
-                    <div id="admin-gainers-all"><p class="muted" data-i18n="loading">Y?kleniyor...</p></div>
+                    <h3 data-i18n="gainers_alltime_title">Tüm zamanlar en çok kazananlar</h3>
+                    <div id="admin-gainers-all"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
                 </div>
             </div>
         </section>
