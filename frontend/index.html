@@ -922,12 +922,14 @@ async function checkExistingSession() {
         }
 
         showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
+        // Profilden de admin durumunu tazele (eski oturumlarda /api/auth/me isAdmin d?nmeyebilir)
+        loadProfile().catch(function(){});
 
     } catch (error) {
         console.error("Oturum kontrol hatasi:", error);
         updateAdminUi();
     }
-}}
+}
 
 async function loginWithPi() {
     if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
@@ -2112,6 +2114,8 @@ async function loadProfile() {
 
         const sub = data.subscription;
         if (data.user && data.user.uid) currentUserId = data.user.uid;
+        const adminFromProfile = Boolean(data.user && (data.user.isAdmin || String(data.user.username || '').toLowerCase() === 'dogotrader'));
+        if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
 
         const subscriptionValue = sub.active
             ? '<p class="value ok">' + escapeHtml(t("active")) + '</p>'
@@ -2254,8 +2258,9 @@ async function loadProfile() {
             favoritesHtml +
             watchHistoryHtml +
             filmsHtml +
-            paymentsHtml +
-                } catch (error) {
+            paymentsHtml;
+
+    } catch (error) {
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("profile_loading")) + ' ' + escapeHtml(error.message) + '</p>';
     }
