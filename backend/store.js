@@ -93,6 +93,7 @@ async function updateMovieForCreator(movieId, piUid, updates) {
         if (Object.prototype.hasOwnProperty.call(updates, 'poster_url')) m.poster_url = updates.poster_url;
         if (Object.prototype.hasOwnProperty.call(updates, 'video_url')) m.video_url = updates.video_url;
         if (Object.prototype.hasOwnProperty.call(updates, 'release_year')) m.release_year = updates.release_year;
+        if (Object.prototype.hasOwnProperty.call(updates, 'duration_seconds')) m.duration_seconds = updates.duration_seconds;
         return m;
     }
     const { rows } = await pool.query(
@@ -102,7 +103,8 @@ async function updateMovieForCreator(movieId, piUid, updates) {
              description = $5,
              poster_url = $6,
              video_url = coalesce($7, video_url),
-             release_year = $8
+             release_year = $8,
+             duration_seconds = coalesce($9, duration_seconds)
          where id = $1 and creator_pi_uid = $2 and status = 'published'
          returning *`,
         [
@@ -113,7 +115,8 @@ async function updateMovieForCreator(movieId, piUid, updates) {
             updates.description || null,
             updates.poster_url || null,
             updates.video_url || null,
-            updates.release_year || null
+            updates.release_year || null,
+            updates.duration_seconds || null
         ]
     );
     return rows[0] || null;

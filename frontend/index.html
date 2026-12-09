@@ -356,7 +356,8 @@ const I18N = {
         upload_update_btn: "Filmi güncelle",
         upload_updated: "Film güncellendi.",
         upload_poster_uploading: "Poster yükleniyor...",
-        clear_form_btn: "Temizle"
+        clear_form_btn: "Temizle",
+        video_duration_label: "Video süresi"
     },
     en: {
         nav_home: "Home",
@@ -558,7 +559,8 @@ const I18N = {
         upload_update_btn: "Update film",
         upload_updated: "Film updated.",
         upload_poster_uploading: "Uploading poster...",
-        clear_form_btn: "Clear"
+        clear_form_btn: "Clear",
+        video_duration_label: "Video duration"
     },
     es: {
         nav_home: "Inicio",
@@ -760,7 +762,8 @@ const I18N = {
         upload_update_btn: "Actualizar película",
         upload_updated: "Película actualizada.",
         upload_poster_uploading: "Subiendo póster...",
-        clear_form_btn: "Limpiar"
+        clear_form_btn: "Limpiar",
+        video_duration_label: "Duración del video"
     },
     ar: {
         nav_home: "الرئيسية",
@@ -962,7 +965,8 @@ const I18N = {
         upload_update_btn: "تحديث الفيلم",
         upload_updated: "تم تحديث الفيلم.",
         upload_poster_uploading: "جارٍ رفع الملصق...",
-        clear_form_btn: "مسح"
+        clear_form_btn: "مسح",
+        video_duration_label: "مدة الفيديو"
     },
     zh: {
         nav_home: "首页",
@@ -1164,7 +1168,8 @@ const I18N = {
         upload_update_btn: "更新影片",
         upload_updated: "影片已更新。",
         upload_poster_uploading: "正在上传海报...",
-        clear_form_btn: "清除"
+        clear_form_btn: "清除",
+        video_duration_label: "视频时长"
     },
     ko: {
         nav_home: "홈",
@@ -1366,7 +1371,8 @@ const I18N = {
         upload_update_btn: "영화 업데이트",
         upload_updated: "영화가 업데이트되었습니다.",
         upload_poster_uploading: "포스터 업로드 중...",
-        clear_form_btn: "지우기"
+        clear_form_btn: "지우기",
+        video_duration_label: "영상 길이"
     },
     fr: {
         nav_home: "Accueil",
@@ -1568,7 +1574,8 @@ const I18N = {
         upload_update_btn: "Mettre à jour le film",
         upload_updated: "Film mis à jour.",
         upload_poster_uploading: "Téléversement de l'affiche...",
-        clear_form_btn: "Effacer"
+        clear_form_btn: "Effacer",
+        video_duration_label: "Durée de la vidéo"
     },
     de: {
         nav_home: "Start",
@@ -1770,7 +1777,8 @@ const I18N = {
         upload_update_btn: "Film aktualisieren",
         upload_updated: "Film aktualisiert.",
         upload_poster_uploading: "Poster wird hochgeladen...",
-        clear_form_btn: "Leeren"
+        clear_form_btn: "Leeren",
+        video_duration_label: "Videodauer"
     },
     ru: {
         nav_home: "Главная",
@@ -1972,7 +1980,8 @@ const I18N = {
         upload_update_btn: "Обновить фильм",
         upload_updated: "Фильм обновлён.",
         upload_poster_uploading: "Загрузка постера...",
-        clear_form_btn: "Очистить"
+        clear_form_btn: "Очистить",
+        video_duration_label: "Длительность видео"
     },
     sv: {
         nav_home: "Hem",
@@ -2174,7 +2183,8 @@ const I18N = {
         upload_update_btn: "Uppdatera film",
         upload_updated: "Film uppdaterad.",
         upload_poster_uploading: "Laddar upp poster...",
-        clear_form_btn: "Rensa"
+        clear_form_btn: "Rensa",
+        video_duration_label: "Videolängd"
     }
 };
 
@@ -2977,6 +2987,36 @@ function isYoutubeLink(url) {
 }
 
 function resetFilePickers() { /* no-op: link-based upload */ }
+let _videoMetaTimer = null;
+let _videoMetaLastUrl = '';
+function showUploadVideoDuration(seconds) {
+    const el = document.getElementById('up-video-duration');
+    if (!el) return;
+    if (!seconds || !Number.isFinite(Number(seconds))) { el.textContent = ''; return; }
+    el.textContent = t('video_duration_label') + ': ' + formatDuration(Number(seconds));
+}
+async function fetchUploadVideoMeta(url) {
+    const token = getSessionToken();
+    if (!token || !url || !isYoutubeLink(url)) { showUploadVideoDuration(null); return; }
+    try {
+        const res = await fetch(API_BASE + '/api/video-meta?url=' + encodeURIComponent(url), {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (res.ok && data && data.success) showUploadVideoDuration(data.duration_seconds);
+    } catch (_) { /* sessiz */ }
+}
+function onVideoUrlInput() {
+    const input = document.getElementById('up-video-url');
+    if (!input) return;
+    const url = (input.value || '').trim();
+    if (url === _videoMetaLastUrl) return;
+    _videoMetaLastUrl = url;
+    clearTimeout(_videoMetaTimer);
+    if (!url) { showUploadVideoDuration(null); return; }
+    _videoMetaTimer = setTimeout(function () { fetchUploadVideoMeta(url); }, 500);
+}
+
 function syncFilePicker(input) {
     if (!input) return;
     const nameEl = document.getElementById(input.id + '-name');
@@ -3224,7 +3264,9 @@ async function openMovie(id, trailerOnly, focusComments) {
         function playerBlock(label, url) {
             const yt = ytEmbedUrl(url);
             const media = yt
-                ? '<iframe class="player" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe>'
+                ? '<div class="player-wrap" style="position:relative;">' +
+                      '<iframe id="movie-yt-player" class="player" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1&enablejsapi=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe>' +
+                  '</div>'
                 : '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
                       '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
                   '</video>';
@@ -3349,55 +3391,95 @@ async function openMovie(id, trailerOnly, focusComments) {
             if (focusComments) focusInlineComments();
         });
 
-        // Tam film gerçekten izlendiğinde kaydet:
-        // en az 30 sn veya filmin yarısı (kısa filmlerde alt sınır 5 sn).
-        // Süre birikimli sayılır; ileri sarma/seek izlenme sayılmaz.
+                // Tam film ger?ekten izlendi?inde kaydet (birikimli s?re).
+        // HTML5 video: timeupdate ile ger?ek oynatma. YouTube iframe: t?klama/odak ile saya? ba?lat (fallback).
         if (result.canWatchFull && !showTrailer) {
             const player = body.querySelector("video.player");
+            const ytFrame = body.querySelector("iframe#movie-yt-player");
+            let tracked = false;
+            let watchedSeconds = 0;
+            let lastTick = null;
+            let ytCounting = false;
+            let ytLastTick = null;
+            let ytTimer = null;
+
+            function requiredSeconds() {
+                const d = Number(movie.duration_seconds);
+                if (Number.isFinite(d) && d > 0) return Math.max(5, Math.min(30, d / 2));
+                if (player) {
+                    const pd = Number(player.duration);
+                    if (Number.isFinite(pd) && pd > 0) return Math.max(5, Math.min(30, pd / 2));
+                }
+                return 30;
+            }
+
+            function markWatched() {
+                if (tracked) return;
+                tracked = true;
+                apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
+                    .catch(function (error) {
+                        console.error("?zlenme kaydedilemedi:", error.message);
+                    });
+            }
+
+            function addWatched(delta) {
+                if (tracked) return;
+                watchedSeconds += Math.min(2, Math.max(0, delta || 0));
+                if (watchedSeconds >= requiredSeconds()) markWatched();
+            }
 
             if (player) {
-                let tracked = false;
-                let watchedSeconds = 0;
-                let lastTick = null;
-
-                function requiredSeconds() {
-                    const duration = Number(player.duration);
-                    if (!Number.isFinite(duration) || duration <= 0) return 30;
-                    return Math.max(5, Math.min(30, duration / 2));
-                }
-
-                function markWatched() {
-                    if (tracked) return;
-                    tracked = true;
-
-                    apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
-                        .catch(function (error) {
-                            console.error("İzlenme kaydedilemedi:", error.message);
-                        });
-                }
-
-                player.addEventListener("play", function () {
-                    lastTick = Date.now();
-                });
-
-                player.addEventListener("pause", function () {
-                    lastTick = null;
-                });
-
+                player.addEventListener("play", function () { lastTick = Date.now(); });
+                player.addEventListener("pause", function () { lastTick = null; });
+                player.addEventListener("ended", function () { lastTick = null; });
                 player.addEventListener("timeupdate", function () {
                     if (tracked) return;
-
                     if (lastTick !== null && !player.paused) {
                         const now = Date.now();
-                        const delta = Math.min(2, Math.max(0, (now - lastTick) / 1000));
-                        watchedSeconds += delta;
+                        addWatched((now - lastTick) / 1000);
                         lastTick = now;
                     }
-
-                    if (watchedSeconds >= requiredSeconds()) {
-                        markWatched();
-                    }
                 });
+            } else if (ytFrame) {
+                // YouTube iframe cross-origin oldu?u i?in do?rudan play/pause yakalanamaz.
+                // Kullan?c? oynatmak i?in iframe'e t?klay?nca saya? ba?lat?l?r; sekme gizlenince/odak ??k?nca/modal kapan?nca durur.
+                function stopYtCounting() {
+                    ytCounting = false;
+                    ytLastTick = null;
+                }
+                function startYtCounting() {
+                    if (tracked) return;
+                    ytCounting = true;
+                    ytLastTick = Date.now();
+                }
+                window.addEventListener('blur', function ytBlur() {
+                    if (currentMovieId !== movie.id) { window.removeEventListener('blur', ytBlur); return; }
+                    // iframe t?klamas? pencereyi blur eder; k?sa gecikmeyle odak iframe'deyse sayac? ba?lat
+                    setTimeout(function () {
+                        if (currentMovieId !== movie.id) return;
+                        if (document.activeElement === ytFrame) startYtCounting();
+                    }, 150);
+                });
+                window.addEventListener('focus', function ytFocus() {
+                    if (currentMovieId !== movie.id) { window.removeEventListener('focus', ytFocus); return; }
+                    // Oda?? iframe d???na al?nca (pause/ba?ka yere t?klama) sayac? durdur
+                    if (document.activeElement !== ytFrame) stopYtCounting();
+                });
+                ytFrame.addEventListener('pointerdown', startYtCounting);
+                ytFrame.addEventListener('touchstart', startYtCounting, { passive: true });
+                document.addEventListener('visibilitychange', function ytVis() {
+                    if (currentMovieId !== movie.id) { document.removeEventListener('visibilitychange', ytVis); return; }
+                    if (document.hidden) stopYtCounting();
+                });
+                ytTimer = setInterval(function () {
+                    if (tracked || currentMovieId !== movie.id) { clearInterval(ytTimer); ytTimer = null; return; }
+                    if (ytCounting && ytLastTick !== null && !document.hidden) {
+                        const now = Date.now();
+                        addWatched((now - ytLastTick) / 1000);
+                        ytLastTick = now;
+                    }
+                }, 1000);
+                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } } };
             }
         }
 
@@ -3408,6 +3490,10 @@ async function openMovie(id, trailerOnly, focusComments) {
 
 function stopMovieVideos() {
     const body = document.getElementById("movie-modal-body");
+    if (window.__feeflixYtViewTracker && window.__feeflixYtViewTracker.stop) {
+        try { window.__feeflixYtViewTracker.stop(); } catch (_) {}
+        window.__feeflixYtViewTracker = null;
+    }
 
     if (!body) return;
 
@@ -4501,6 +4587,7 @@ function showView(view) {
         if (btn) btn.textContent = t('upload_submit');
         const pName = document.getElementById('up-poster-file-name');
         if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
+        showUploadVideoDuration(null);
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4571,6 +4658,7 @@ function clearUploadFormForNew() {
     if (btn) btn.textContent = t('upload_submit');
     const pName = document.getElementById('up-poster-file-name');
     if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
+    showUploadVideoDuration(null);
 }
 
 function refreshCreatorGate() {
@@ -5519,7 +5607,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 </label>
                 <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
                     <button type="button" class="btn ghost" onclick="clearUploadFormForNew()" data-i18n="new_movie_btn">Yeni film</button>
-                    <button type="button" class="btn ghost" onclick="clearUploadFormForNew()" data-i18n="clear_form_btn">Temizle</button>
                 </div>
                 <p class="muted" style="margin:8px 0 0; font-size:12px;" data-i18n="my_movies_edit_note">Listeden bir film se?ersen posterini veya bilgilerini g?ncelleyebilirsin.</p>
             </div>
@@ -5536,7 +5623,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                     <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (poster URL)">
                 </label>
-                <label><span data-i18n="upload_video_hint">Video / YouTube linki</span><input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..."></label>
+                <label><span data-i18n="upload_video_hint">Video / YouTube linki</span><input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..." oninput="onVideoUrlInput()" onchange="onVideoUrlInput()"></label>
+                <p id="up-video-duration" class="muted" style="margin:-4px 0 0; font-size:12px;"></p>
                 <button id="up-submit" class="btn" type="submit" data-i18n="upload_submit">Filmi y?kle</button>
                 <p id="up-status" class="muted" style="margin-top:10px;"></p>
             </form>
