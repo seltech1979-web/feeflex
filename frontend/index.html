@@ -184,7 +184,7 @@ const I18N = {
         status_completed: "Tamamlandı", status_approved: "Onaylandı", status_pending: "Bekliyor",
         no_payments: "Henüz ödeme kaydın yok.", extend_sub: "Aboneliği Uzat", upload_avatar: "Avatar yükle", subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
-        monthly_total: "Aylık Toplam Kazanç", active_subs: "Aktif Abone", monthly_pool: "Aylık Havuz", viewers_pool: "İzleyici Havuzu", creators_pool: "Üretici Havuzu", creator_earnings: "Üretici Kazancın", platform_reserve: "Platform + Rezerv",
+        monthly_total: "Aylık Toplam Kazanç", active_subs: "Aktif abone", monthly_pool: "Aylık havuz", viewers_pool: "İzleyici havuzu", creators_pool: "Üretici havuzu", creator_earnings: "Üretici Kazancın", platform_reserve: "Platform + rezerv",
         per_movie_title: "Film Bazında Tahmini Üretici Kazancı", col_movie: "Film", col_views: "İzlenme",
         col_month: "Bu Ay", col_total: "Toplam", my_films: "Filmlerim", no_films: "Henüz film eklemedin.",
         col_last_month: "Bu Ay Kazancı", col_all_time: "Tüm Zamanlar Kazancı",
@@ -2819,7 +2819,7 @@ async function loadRevenue() {
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("revenue_lead", { days: data.periodDays })) + '</p>' +
             earningsHtml +
-            '<div class="profile-grid">' +
+            '<div class="profile-grid profile-grid-pair">' +
                 revenueStat(t("active_subs"), String(data.subscribers)) +
                 revenueStat(t("monthly_pool"), formatPiValue(data.monthlyPool) + " Pi") +
                 revenueStat(t("total_views"), compactNumber(data.totalViews)) +
@@ -3523,12 +3523,14 @@ document.addEventListener("DOMContentLoaded", function () {
             background: linear-gradient(135deg, #2b2140, #211a30);
             border: 1px solid #d9a441;
             color: #f5e6c8;
+            padding: 16px;
         }
         #revenue-body .stat .label {
             color: #f5e6c8;
             opacity: 0.75;
+            font-size: 11px;
         }
-        #revenue-body .stat .value { color: #ffd766; }
+        #revenue-body .stat .value { color: #ffd766; font-size: 17px; }
         #revenue-body .history-picker select {
             border-color: #d9a441;
             background: linear-gradient(135deg, #2b2140, #211a30);
@@ -3568,8 +3570,8 @@ document.addEventListener("DOMContentLoaded", function () {
             margin: 0 0 6px;
             color: #9c91aa;
             font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+            text-transform: none;
+            letter-spacing: normal;
         }
         .stat .value { margin: 0; font-size: 20px; font-weight: bold; }
         .stat .value.ok { color: #7ee0a0; }
