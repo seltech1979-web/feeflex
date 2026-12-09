@@ -3031,25 +3031,74 @@ function syncFilePicker(input) {
     }
 }
 
+function fileToPosterDataUrl(file, maxW, maxH, quality) {
+    return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Poster okunamad?.')); };
+        reader.onload = function (e) {
+            const img = new Image();
+            img.onerror = function () { reject(new Error('Poster okunamad?.')); };
+            img.onload = function () {
+                let w = img.width, h = img.height;
+                const scale = Math.min(1, maxW / w, maxH / h);
+                w = Math.round(w * scale);
+                h = Math.round(h * scale);
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                // boyut ?ok b?y?kse kaliteyi d???r
+                if (dataUrl.length > 700000) dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+                if (dataUrl.length > 900000) dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+                resolve(dataUrl);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
 async function uploadPosterToSignedUrl(file) {
     const token = getSessionToken();
-    const res = await fetch(API_BASE + '/api/uploads/signed-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-        body: JSON.stringify({ kind: 'poster', fileName: file.name, contentType: file.type || 'image/jpeg' })
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.error || t('alert_movie_save_failed'));
-    const put = await fetch(data.signedUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
-        body: file
-    });
-    if (!put.ok) {
-        const txt = await put.text().catch(() => '');
-        throw new Error(t('alert_movie_save_failed') + ' (' + put.status + ')' + (txt ? ': ' + txt.slice(0, 120) : ''));
+    // 1) Supabase signed upload dene
+    try {
+        const res = await fetch(API_BASE + '/api/uploads/signed-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ kind: 'poster', fileName: file.name, contentType: file.type || 'image/jpeg' })
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.signedUrl) {
+            const put = await fetch(data.signedUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
+                body: file
+            });
+            if (put.ok && data.publicUrl) return data.publicUrl;
+        }
+        console.warn('Signed upload ba?ar?s?z, yerel postere d???l?yor.', data && data.error);
+    } catch (e) {
+        console.warn('Signed upload hata, yerel postere d???l?yor:', e);
     }
-    return data.publicUrl;
+
+    // 2) Yerel klas?re kaydet (frontend/assets/posters)
+    const dataUrl = await fileToPosterDataUrl(file, 900, 1350, 0.84);
+    try {
+        const res2 = await fetch(API_BASE + '/api/uploads/poster-file', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ dataUrl: dataUrl, fileName: file.name || 'poster.jpg' })
+        });
+        const data2 = await res2.json();
+        if (res2.ok && data2.success && data2.publicUrl) return data2.publicUrl;
+        console.warn('Yerel poster kayd? ba?ar?s?z:', data2 && data2.error);
+    } catch (e) {
+        console.warn('Yerel poster kayd? hata:', e);
+    }
+
+    // 3) Son ?are: data URL (DB'de saklan?r)
+    return dataUrl;
 }
 
 async function submitFilmUpload(event) {

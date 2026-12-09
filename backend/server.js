@@ -958,6 +958,42 @@ function getSupabaseStorageConfig() {
     return { url, key, bucket };
 }
 
+// Yerel poster kayd? (Supabase yoksa fallback): frontend/assets/posters alt?na yazar
+app.post('/api/uploads/poster-file', async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: 'Oturum bulunamad?.' });
+
+        const { dataUrl, fileName } = req.body || {};
+        if (typeof dataUrl !== 'string' || !/^data:image\/(png|jpeg|jpg|webp);base64,/.test(dataUrl)) {
+            return res.status(400).json({ success: false, error: 'Ge?ersiz poster dosyas?.' });
+        }
+        if (dataUrl.length > 1600000) {
+            return res.status(400).json({ success: false, error: 'Poster ?ok b?y?k (maks ~1MB).' });
+        }
+
+        const m = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/);
+        if (!m) return res.status(400).json({ success: false, error: 'Ge?ersiz poster dosyas?.' });
+        const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+        const buf = Buffer.from(m[2], 'base64');
+        if (!buf.length) return res.status(400).json({ success: false, error: 'Ge?ersiz poster dosyas?.' });
+
+        const postersDir = path.join(STATIC_DIR, 'assets', 'posters');
+        fs.mkdirSync(postersDir, { recursive: true });
+
+        const safeBase = String(fileName || 'poster').replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.[^.]+$/, '').slice(0, 40) || 'poster';
+        const name = safeBase + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        const filePath = path.join(postersDir, name);
+        fs.writeFileSync(filePath, buf);
+
+        const publicUrl = '/assets/posters/' + name;
+        return res.json({ success: true, publicUrl, path: publicUrl });
+    } catch (error) {
+        console.error('Poster upload error:', error);
+        return res.status(500).json({ success: false, error: 'Poster kaydedilemedi.' });
+    }
+});
+
 app.post("/api/uploads/signed-url", async (req, res) => {
     try {
         const user = await getAuthUser(req);
