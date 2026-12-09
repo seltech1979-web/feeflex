@@ -597,15 +597,23 @@ async function getAdminEarningsSummary() {
                = date_trunc('month', now() at time zone 'UTC')`
     );
 
-    // Son 12 ay (UTC) i?in havuzdan platform+rezerv kazanc?
+    // ?lk tamamlanan ?deme ay?ndan bug?ne (UTC)
+    const { rows: firstRows } = await pool.query(
+        `select to_char(date_trunc('month', min(coalesce(completed_at, created_at)) at time zone 'UTC'), 'YYYY-MM') as month
+         from payments
+         where status = 'completed'`
+    );
+    const firstMonth = firstRows[0]?.month || currentMonth;
+
     const { rows: monthList } = await pool.query(
         `select to_char(d, 'YYYY-MM') as month
          from generate_series(
-            date_trunc('month', now() at time zone 'UTC') - interval '11 months',
-            date_trunc('month', now() at time zone 'UTC'),
+            date_trunc('month', $1::date),
+            date_trunc('month', $2::date),
             interval '1 month'
          ) d
-         order by 1`
+         order by 1`,
+        [firstMonth + '-01', currentMonth + '-01']
     );
 
     const byMonthCounts = await pool.query(
@@ -613,8 +621,9 @@ async function getAdminEarningsSummary() {
                 count(*)::int as count
          from payments
          where status = 'completed'
-           and coalesce(completed_at, created_at) >= (date_trunc('month', now() at time zone 'UTC') - interval '11 months')
-         group by 1`
+           and coalesce(completed_at, created_at) >= ($1::date::timestamp at time zone 'UTC')
+         group by 1`,
+        [firstMonth + '-01']
     );
     const countMap = new Map(byMonthCounts.rows.map((r) => [r.month, Number(r.count || 0)]));
 

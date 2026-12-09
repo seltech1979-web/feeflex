@@ -3853,24 +3853,48 @@ function renderEarningsChart(series) {
     if (!rows.length) return '<p class="muted" style="font-size:12pt;">' + escapeHtml(t('moderation_chart_empty')) + '</p>';
     rows.sort(function(a,b){ return String(a.month||'').localeCompare(String(b.month||'')); });
     const maxVal = rows.reduce(function(m, r){ const v = Number(r.total || 0); return v > m ? v : m; }, 0);
-    let scaleMax = 1;
-    while (maxVal > scaleMax) scaleMax += (scaleMax < 10 ? 1 : scaleMax < 100 ? 10 : 100);
+    let scaleMax = Math.ceil(maxVal);
     if (scaleMax < 1) scaleMax = 1;
+    if (scaleMax > 10) {
+        const pow = Math.pow(10, Math.floor(Math.log10(scaleMax)));
+        const nice = pow / 2;
+        scaleMax = Math.ceil(scaleMax / nice) * nice;
+    }
+    const mid = Math.ceil(scaleMax / 2);
+
+    const years = [];
+    rows.forEach(function(r){ const y = String(r.month||'').slice(0,4); if (y && years.indexOf(y) === -1) years.push(y); });
+    const palette = ['linear-gradient(180deg,#ffd766 0%, #a87900 100%)','linear-gradient(180deg,#7fd6ff 0%, #2b6f9e 100%)','linear-gradient(180deg,#8dffb0 0%, #2e8b57 100%)','linear-gradient(180deg,#ff9bd2 0%, #a44a7a 100%)','linear-gradient(180deg,#c9a7ff 0%, #6d52a8 100%)','linear-gradient(180deg,#ffb36b 0%, #b86a2b 100%)'];
+    const colorByYear = {};
+    years.forEach(function(y,i){ colorByYear[y] = palette[i % palette.length]; });
+
     const bars = rows.map(function(r){
         const val = Number(r.total || 0);
-        const pct = Math.max(2, Math.round((val / scaleMax) * 100));
-        const month = escapeHtml(String(r.month || '-'));
+        const pct = val > 0 ? Math.max(4, Math.round((val / scaleMax) * 100)) : 0;
+        const monthStr = String(r.month || '');
+        const year = monthStr.slice(0,4);
+        const monthNum = monthStr.slice(5,7);
+        const monthLabel = monthNum ? String(Number(monthNum)) : '-';
         const label = escapeHtml(formatPiExact(val));
         const count = Number(r.count || 0);
-        return '<div class="earn-bar-col">' +
-            '<div class="earn-bar-track"><div class="earn-bar-fill" style="height:' + pct + '%;" title="' + month + ': ' + label + ' Pi"><span class="earn-bar-val">' + label + '</span></div></div>' +
-            '<div class="earn-bar-month">' + month + '</div>' +
+        const bg = colorByYear[year] || palette[0];
+        return '<div class="earn-bar-col" title="' + escapeHtml(monthStr) + '">' +
+            '<div class="earn-bar-track"><div class="earn-bar-fill" style="height:' + pct + '%;background:' + bg + ';" title="' + escapeHtml(monthStr) + ': ' + label + ' Pi">' +
+            (val > 0 ? '<span class="earn-bar-val">' + label + '</span>' : '') +
+            '</div></div>' +
+            '<div class="earn-bar-month">' + escapeHtml(monthLabel) + '</div>' +
             '<div class="earn-bar-count">' + count + '</div>' +
         '</div>';
     }).join('');
-    return '<div class="earn-chart-wrap">' +
-        '<div class="earn-chart-y"><span>' + escapeHtml(formatPiExact(scaleMax)) + '</span><span>' + escapeHtml(formatPiExact(scaleMax/2)) + '</span><span>0</span></div>' +
-        '<div class="earn-chart-bars">' + bars + '</div>' +
+
+    const legend = years.length > 1 ? '<div class="earn-chart-legend">' + years.map(function(y){
+        return '<span class="earn-legend-item"><span class="earn-legend-dot" style="background:' + (colorByYear[y] || palette[0]) + '"></span>' + escapeHtml(y) + '</span>';
+    }).join('') + '</div>' : '';
+
+    return legend +
+    '<div class="earn-chart-wrap">' +
+        '<div class="earn-chart-y"><span>' + scaleMax + '</span><span>' + mid + '</span><span>0</span></div>' +
+        '<div class="earn-chart-scroll"><div class="earn-chart-bars">' + bars + '</div></div>' +
     '</div>';
 }
 
@@ -5610,15 +5634,19 @@ document.addEventListener("DOMContentLoaded", function () {
         .gainers-table th:nth-child(4), .gainers-table td:nth-child(4) { text-align: right; white-space: nowrap; }
         .gainers-table th:nth-child(2), .gainers-table td:nth-child(2) { text-align: left; }
 
-        .earn-chart-wrap { display:flex; gap:10px; align-items:stretch; min-height:220px; padding:10px 4px 0; overflow-x:auto; }
-        .earn-chart-y { display:flex; flex-direction:column; justify-content:space-between; min-width:36px; color:#9a93aa; font-size:10px; padding-bottom:34px; text-align:right; }
-        .earn-chart-bars { display:flex; gap:10px; align-items:flex-end; min-width:max-content; flex:1; border-left:1px solid #3a3450; border-bottom:1px solid #3a3450; padding:0 10px 0 8px; min-height:200px; }
-        .earn-bar-col { width:56px; min-width:56px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; }
-        .earn-bar-track { width:38px; height:170px; display:flex; align-items:flex-end; }
-        .earn-bar-fill { width:100%; min-height:18px; background:linear-gradient(180deg,#ffd766 0%, #a87900 100%); border-radius:6px 6px 0 0; position:relative; display:flex; align-items:center; justify-content:center; padding:4px 0; overflow:hidden; }
-        .earn-bar-val { writing-mode: vertical-rl; transform: rotate(180deg); font-size:9px; line-height:1; color:#1a1200; font-weight:700; white-space:nowrap; max-height:160px; overflow:hidden; text-overflow:ellipsis; }
-        .earn-bar-month { font-size:10px; color:#d6d0e0; white-space:nowrap; margin-top:4px; }
-        .earn-bar-count { font-size:9px; color:#8f88a3; }
+        .earn-chart-wrap { display:flex; gap:8px; align-items:stretch; min-height:240px; padding:10px 0 0; overflow:hidden; }
+        .earn-chart-y { display:flex; flex-direction:column; justify-content:space-between; min-width:34px; width:34px; flex:0 0 34px; color:#9a93aa; font-size:11px; padding-bottom:34px; text-align:right; background:#1a1627; position:sticky; left:0; z-index:2; }
+        .earn-chart-scroll { overflow-x:auto; overflow-y:hidden; flex:1; min-width:0; }
+        .earn-chart-bars { display:flex; gap:10px; align-items:flex-end; min-width:max-content; border-left:1px solid #3a3450; border-bottom:1px solid #3a3450; padding:0 10px 0 8px; min-height:200px; }
+        .earn-bar-col { width:48px; min-width:48px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; }
+        .earn-bar-track { width:34px; height:170px; display:flex; align-items:flex-end; }
+        .earn-bar-fill { width:100%; min-height:0; border-radius:6px 6px 0 0; position:relative; display:flex; align-items:center; justify-content:center; padding:4px 0; overflow:hidden; }
+        .earn-bar-val { writing-mode: vertical-rl; transform: rotate(180deg); font-size:9px; line-height:1; color:#1a1200; font-weight:700; white-space:nowrap; max-height:160px; overflow:hidden; text-overflow:ellipsis; text-shadow:0 0 2px rgba(255,255,255,0.25); }
+        .earn-bar-month { font-size:11px; color:#d6d0e0; white-space:nowrap; margin-top:4px; }
+        .earn-bar-count { font-size:9px; color:#8f88a3; min-height:12px; }
+        .earn-chart-legend { display:flex; gap:12px; flex-wrap:wrap; margin:0 0 6px 42px; font-size:11px; color:#d6d0e0; }
+        .earn-legend-item { display:inline-flex; align-items:center; gap:6px; }
+        .earn-legend-dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
         .gainers-table-wrap { overflow-x:auto; }
         .mod-btn { color:#f0c060; }
         .mod-btn:hover { color:#fff; }
