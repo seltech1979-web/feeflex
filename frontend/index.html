@@ -769,6 +769,12 @@ function applyLanguage(lang, skipRender) {
     document.querySelectorAll("[data-i18n]").forEach(function (element) {
         element.textContent = t(element.getAttribute("data-i18n"));
     });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (element) {
+        element.setAttribute("aria-label", t(element.getAttribute("data-i18n-aria")));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function (element) {
+        element.setAttribute("title", t(element.getAttribute("data-i18n-title")));
+    });
 
     const langMenu = document.getElementById("lang-menu");
     if (langMenu && langMenu.tagName === "SELECT") {
@@ -1975,15 +1981,15 @@ async function loadAdminEarnings() {
     try {
         const res = await fetch(API_BASE + '/api/admin/earnings', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Kazanç özeti alınamadı.');
+        if (!res.ok || !data.success) throw new Error(data.error || t('moderation_earnings_error'));
         if (monthEl) monthEl.textContent = formatPiExact(data.monthlyEarnings) + ' Pi';
         if (totalEl) totalEl.textContent = formatPiExact(data.totalEarnings) + ' Pi';
-        if (monthCountEl) monthCountEl.textContent = String(data.monthlyCount || 0) + ' tamamlanan ödeme';
-        if (totalCountEl) totalCountEl.textContent = String(data.totalCount || 0) + ' tamamlanan ödeme';
+        if (monthCountEl) monthCountEl.textContent = t('moderation_payments_count', { n: String(data.monthlyCount || 0) });
+        if (totalCountEl) totalCountEl.textContent = t('moderation_payments_count', { n: String(data.totalCount || 0) });
     } catch (err) {
         if (monthEl) monthEl.textContent = '-';
         if (totalEl) totalEl.textContent = '-';
-        if (monthCountEl) monthCountEl.textContent = err.message || 'Yüklenemedi.';
+        if (monthCountEl) monthCountEl.textContent = err.message || t('moderation_earnings_error');
     }
 }
 
@@ -1991,31 +1997,31 @@ async function loadAdminReports() {
     const el = document.getElementById('admin-reports-body');
     if (!el) return;
     const token = getSessionToken();
-    if (!token) { el.innerHTML = '<p class="muted">Oturum yok.</p>'; return; }
+    if (!token) { el.innerHTML = '<p class="muted">' + escapeHtml(t('moderation_no_session')) + '</p>'; return; }
     try {
         const res = await fetch(API_BASE + '/api/admin/reports', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Raporlar alınamadı.');
+        if (!res.ok || !data.success) throw new Error(data.error || t('moderation_reports_error'));
         const reports = Array.isArray(data.reports) ? data.reports : [];
-        if (!reports.length) { el.innerHTML = '<p class="muted">Rapor yok.</p>'; return; }
-        el.innerHTML = '<table><thead><tr><th>Tarih</th><th>Film</th><th>Yorum</th><th>Raporlayan</th><th>??lem</th></tr></thead><tbody>' +
+        if (!reports.length) { el.innerHTML = '<p class="muted">' + escapeHtml(t('moderation_no_reports')) + '</p>'; return; }
+        el.innerHTML = '<table><thead><tr><th>' + escapeHtml(t('moderation_col_date')) + '</th><th>' + escapeHtml(t('moderation_col_film')) + '</th><th>' + escapeHtml(t('moderation_col_comment')) + '</th><th>' + escapeHtml(t('moderation_col_reporter')) + '</th><th>' + escapeHtml(t('moderation_col_action')) + '</th></tr></thead><tbody>' +
             reports.map(function(r) {
                 const who = r.comment_username || r.comment_pi_uid || '-';
                 const movie = r.movie_title || r.movie_id || '-';
-                const txt = (r.comment_content || '(silinmi? yorum)');
+                const txt = (r.comment_content || t('moderation_deleted_comment'));
                 return '<tr>' +
                     '<td>' + escapeHtml(formatDate(r.reported_at)) + '</td>' +
                     '<td>' + escapeHtml(String(movie)) + '</td>' +
                     '<td><strong>' + escapeHtml(String(who)) + ':</strong> ' + escapeHtml(String(txt)) + '</td>' +
                     '<td>' + escapeHtml(String(r.reporter_username || r.reporter_pi_uid || '-')) + '</td>' +
                     '<td style="white-space:nowrap;">' +
-                        (r.comment_id ? '<button class="btn small" style="margin-right:6px;" onclick="adminDeleteComment(' + Number(r.comment_id) + ')">Yorumu sil</button>' : '') +
-                        '<button class="btn small" onclick="adminResolveReport(' + Number(r.report_id) + ')">Kapat</button>' +
+                        (r.comment_id ? '<button class="btn small" style="margin-right:6px;" onclick="adminDeleteComment(' + Number(r.comment_id) + ')">' + escapeHtml(t('moderation_delete_comment')) + '</button>' : '') +
+                        '<button class="btn small" onclick="adminResolveReport(' + Number(r.report_id) + ')">' + escapeHtml(t('moderation_close_report')) + '</button>' +
                     '</td>' +
                 '</tr>';
             }).join('') + '</tbody></table>';
     } catch (err) {
-        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || 'Raporlar alınamadı.') + '</p>';
+        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || t('moderation_reports_error')) + '</p>';
     }
 }
 
@@ -3792,7 +3798,7 @@ document.addEventListener("DOMContentLoaded", function () {
         </a>
 
         <div class="header-actions">
-            <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" style="display:none;">
+            <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
             </button>
             <div class="notif-wrap">
@@ -3895,27 +3901,27 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 
 
-        <section id="moderasyon" class="panel view-panel" hidden>
-            <h2>Moderasyon</h2>
-            <p class="muted" style="margin-top:-4px;">Yalnızca moderatörler görebilir.</p>
+                        <section id="moderasyon" class="panel view-panel" hidden>
+            <h2 data-i18n="moderation_title">Moderasyon</h2>
+            <p class="muted" style="margin-top:-4px;" data-i18n="moderation_only">Yaln?zca moderat?rler g?rebilir.</p>
             <div class="mod-tabs">
-                <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')">Raporlar</button>
-                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')">Kazanç</button>
+                <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')" data-i18n="moderation_tab_reports">Raporlar</button>
+                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazan?</button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
                 <div class="payments" id="admin-reports-wrap">
-                    <h3>Yorum raporları</h3>
-                    <div id="admin-reports-body"><p class="muted">Yükleniyor...</p></div>
+                    <h3 data-i18n="moderation_comment_reports">Yorum raporlar?</h3>
+                    <div id="admin-reports-body"><p class="muted" data-i18n="loading">Y?kleniyor...</p></div>
                 </div>
             </div>
 
             <div id="mod-tab-earnings" class="mod-tab-panel" hidden>
                 <div class="profile-grid profile-grid-pair" id="admin-earnings-grid">
-                    <div class="stat"><p class="label">Bu ayın kazancı</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
-                    <div class="stat"><p class="label">Tüm zamanlar kazancı</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label" data-i18n="moderation_month_earnings">Bu ay?n kazanc?</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label" data-i18n="moderation_total_earnings">T?m zamanlar kazanc?</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
                 </div>
-                <p class="muted" style="margin-top:14px;">Kazançlar, tamamlanan abonelik ödemelerinin toplamıdır.</p>
+                <p class="muted" style="margin-top:14px;" data-i18n="moderation_earnings_note">Kazan?lar, tamamlanan abonelik ?demelerinin toplam?d?r.</p>
             </div>
         </section>
     <nav class="bottom-nav" aria-label="Uygulama menüsü">
