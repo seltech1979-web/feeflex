@@ -4864,13 +4864,13 @@ async function loadRevenue() {
             earningsHtml +
             '<div class="profile-grid profile-grid-pair">' +
                 revenueStat(t("active_subs"), String(data.subscribers)) +
-                revenueStat(t("monthly_pool"), formatPiValue(data.monthlyPool) + " Pi") +
+                revenueStat(t("creators_pool") + " (" + creatorsPct + "%)", formatPiExact(data.amounts.creators) + " Pi") +
                 revenueStat(t("total_views"), compactNumber(data.totalViews)) +
-                revenueStat(t("viewers_pool") + " (" + viewersPct + "%)", formatPiValue(data.amounts.viewers) + " Pi") +
-                revenueStat(t("creators_pool") + " (" + creatorsPct + "%)", formatPiValue(data.amounts.creators) + " Pi") +
+                revenueStat(t("viewers_pool") + " (" + viewersPct + "%)", formatPiExact(data.amounts.viewers) + " Pi") +
+                revenueStat(t("monthly_pool"), formatPiExact(data.monthlyPool) + " Pi") +
                 revenueStat(
                     t("platform_reserve") + " (" + platformPct + "% + " + reservePct + "%)",
-                    formatPiValue(data.amounts.platform + data.amounts.reserve) + " Pi"
+                    formatPiExact(data.amounts.platform + data.amounts.reserve) + " Pi"
                 ) +
             '</div>' +
             perMovieHtml +
