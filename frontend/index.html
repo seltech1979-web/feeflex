@@ -307,7 +307,7 @@ const I18N = {
         gainers_alltime_title: "Tüm zamanlar en çok kazananlar",
         gainers_col_user: "Kullanıcı adı",
         gainers_col_views: "İzleme sayısı",
-        gainers_col_earnings: "Kazanç",
+        gainers_col_earnings: "Kazanç (Pi)",
         gainers_empty: "Henüz veri yok.",
         gainers_error: "Kazananlar listesi alınamadı.",
         moderation_comment_reports: "Yorum raporları",
@@ -518,7 +518,7 @@ const I18N = {
         gainers_alltime_title: "Top earners of all time",
         gainers_col_user: "Username",
         gainers_col_views: "Views",
-        gainers_col_earnings: "Earnings",
+        gainers_col_earnings: "Earnings (Pi)",
         gainers_empty: "No data yet.",
         gainers_error: "Could not load gainers list.",
         moderation_comment_reports: "Comment reports",
@@ -729,7 +729,7 @@ const I18N = {
         gainers_alltime_title: "Mayores ganadores de todos los tiempos",
         gainers_col_user: "Usuario",
         gainers_col_views: "Vistas",
-        gainers_col_earnings: "Ganancia",
+        gainers_col_earnings: "Ganancia (Pi)",
         gainers_empty: "Aún no hay datos.",
         gainers_error: "No se pudo cargar la lista de ganadores.",
         moderation_comment_reports: "Reportes de comentarios",
@@ -940,7 +940,7 @@ const I18N = {
         gainers_alltime_title: "?????? ????? ??? ???????",
         gainers_col_user: "??? ????????",
         gainers_col_views: "??? ?????????",
-        gainers_col_earnings: "???????",
+        gainers_col_earnings: "??????? (Pi)",
         gainers_empty: "?? ???? ?????? ???.",
         gainers_error: "???? ????? ????? ????????.",
         moderation_comment_reports: "بلاغات التعليقات",
@@ -1151,7 +1151,7 @@ const I18N = {
         gainers_alltime_title: "???????",
         gainers_col_user: "???",
         gainers_col_views: "????",
-        gainers_col_earnings: "??",
+        gainers_col_earnings: "?? (Pi)",
         gainers_empty: "?????",
         gainers_error: "?????????",
         moderation_comment_reports: "评论举报",
@@ -1362,7 +1362,7 @@ const I18N = {
         gainers_alltime_title: "?? ?? ?? ??",
         gainers_col_user: "????",
         gainers_col_views: "?? ?",
-        gainers_col_earnings: "??",
+        gainers_col_earnings: "?? (Pi)",
         gainers_empty: "???? ????.",
         gainers_error: "?? ??? ???? ?????.",
         moderation_comment_reports: "댓글 신고",
@@ -1573,7 +1573,7 @@ const I18N = {
         gainers_alltime_title: "Meilleurs gains de tous les temps",
         gainers_col_user: "Nom d'utilisateur",
         gainers_col_views: "Vues",
-        gainers_col_earnings: "Gains",
+        gainers_col_earnings: "Gains (Pi)",
         gainers_empty: "Pas encore de données.",
         gainers_error: "Impossible de charger la liste des gagnants.",
         moderation_comment_reports: "Signalements de commentaires",
@@ -1784,7 +1784,7 @@ const I18N = {
         gainers_alltime_title: "Top-Verdiener aller Zeiten",
         gainers_col_user: "Benutzername",
         gainers_col_views: "Aufrufe",
-        gainers_col_earnings: "Verdienst",
+        gainers_col_earnings: "Verdienst (Pi)",
         gainers_empty: "Noch keine Daten.",
         gainers_error: "Gewinnerliste konnte nicht geladen werden.",
         moderation_comment_reports: "Kommentar-Meldungen",
@@ -1995,7 +1995,7 @@ const I18N = {
         gainers_alltime_title: "?????? ?? ?????? ?? ??? ?????",
         gainers_col_user: "??? ????????????",
         gainers_col_views: "?????????",
-        gainers_col_earnings: "?????",
+        gainers_col_earnings: "????? (Pi)",
         gainers_empty: "???? ??? ??????.",
         gainers_error: "?? ??????? ????????? ?????? ???????.",
         moderation_comment_reports: "Жалобы на комментарии",
@@ -2206,7 +2206,7 @@ const I18N = {
         gainers_alltime_title: "Mest tj?nade genom tiderna",
         gainers_col_user: "Anv?ndarnamn",
         gainers_col_views: "Visningar",
-        gainers_col_earnings: "Int?kt",
+        gainers_col_earnings: "Int?kt (Pi)",
         gainers_empty: "Ingen data ?nnu.",
         gainers_error: "Kunde inte ladda vinnarlistan.",
         moderation_comment_reports: "Kommentarsrapporter",
@@ -3728,7 +3728,7 @@ function renderGainersTable(rows) {
                 '<td>' + (i + 1) + '</td>' +
                 '<td>' + escapeHtml(String(r.username || '-')) + '</td>' +
                 '<td>' + escapeHtml(String(Number(r.views || 0))) + '</td>' +
-                '<td>' + escapeHtml(formatPiExact(r.earningsPi || 0)) + ' Pi</td>' +
+                '<td>' + escapeHtml(formatPiExact(r.earningsPi || 0)) + '</td>' +
                 '</tr>';
         }).join('') +
         '</tbody></table>';
