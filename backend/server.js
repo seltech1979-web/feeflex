@@ -90,6 +90,7 @@ const rateLimitMiddleware = (bucket, limit, windowMs) => (req, res, next) => {
     next();
 };
 const authLimiter = rateLimitMiddleware('auth', 30, 60 * 1000);
+const paymentLimiter = rateLimitMiddleware('payment', 30, 60 * 1000);
 const viewLimiter = rateLimitMiddleware('view', 30, 60 * 1000);
 
 
