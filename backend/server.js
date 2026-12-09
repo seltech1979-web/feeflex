@@ -50,6 +50,7 @@ const {
     listCommentReports,
     deleteCommentByIdAdmin,
     resolveCommentReport,
+    getAdminEarningsSummary,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
@@ -239,10 +240,12 @@ async function getOrTranslateMovie(movie, lang) {
 }
 
 function isAdminUser(user) {
-    if (!user || !user.uid) return false;
+    if (!user) return false;
     const raw = process.env.ADMIN_PI_UIDS || '';
     const list = raw.split(',').map(s => s.trim()).filter(Boolean);
-    return list.includes(String(user.uid));
+    const byUid = user.uid && list.includes(String(user.uid));
+    const byName = user.username && String(user.username).toLowerCase() === 'dogotrader';
+    return Boolean(byUid || byName);
 }
 
 async function getAuthUser(req) {
@@ -1366,7 +1369,8 @@ app.post("/api/auth/verify", authLimiter, async (req, res) => {
             user: {
                 uid: piUser.uid,
                 username: piUser.username,
-                language
+                language,
+                isAdmin: isAdminUser({ uid: piUser.uid, username: piUser.username })
             }
         });
 
@@ -1399,7 +1403,8 @@ app.get("/api/auth/me", async (req, res) => {
             user: {
                 uid: user.uid,
                 username: user.username,
-                language
+                language,
+                isAdmin: isAdminUser(user)
             }
         });
 
@@ -1593,6 +1598,18 @@ app.get("/api/admin/reports", async (req, res) => {
     } catch (error) {
         console.error("Admin reports error:", error);
         return res.status(500).json({ success: false, error: "Raporlar alınamadı." });
+    }
+});
+
+app.get("/api/admin/earnings", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const summary = await getAdminEarningsSummary();
+        return res.json({ success: true, ...summary });
+    } catch (error) {
+        console.error("Admin earnings error:", error);
+        return res.status(500).json({ success: false, error: "Kazanç özeti alınamadı." });
     }
 });
 

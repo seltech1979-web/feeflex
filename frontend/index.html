@@ -715,6 +715,7 @@ let currentLang = "en";
 
 let currentUsername = null;
 let currentUserId = null;
+let currentIsAdmin = false;
 
 // Açık olan film penceresi (giriş sonrası yeniden çizmek için)
 let currentMovieId = null;
@@ -828,9 +829,11 @@ function escapeHtml(value) {
     });
 }
 
-function showLoggedIn(username, language) {
+function showLoggedIn(username, language, isAdmin) {
     currentUsername = username;
+    currentIsAdmin = Boolean(isAdmin || (String(username||'').toLowerCase() === 'dogotrader'));
     updateLoginButton();
+    updateAdminUi();
     loadNotifications();
     refreshCreatorGate();
 
@@ -845,19 +848,20 @@ function showLoggedIn(username, language) {
 function logoutFromFeeFlix() {
     const token = getSessionToken();
 
-    // Sunucuda da oturumu iptal et (eski token geçersiz olsun)
+    // Sunucuda da oturumu iptal et (eski token gecersiz olsun)
     if (token) {
         fetch(API_BASE + "/api/auth/logout", {
             method: "POST",
             headers: { "Authorization": "Bearer " + token }
         }).catch(function (error) {
-            console.error("Sunucu çıkışı tamamlanamadı:", error.message);
+            console.error("Sunucu cikisi tamamlanamadi:", error.message);
         });
     }
 
     sessionStorage.removeItem("feeflixSession");
     currentUsername = null;
     currentUserId = null;
+    currentIsAdmin = false;
     for (const k in likedMovieIds) delete likedMovieIds[k];
     for (const k in favoritedMovieIds) delete favoritedMovieIds[k];
     const notifBadge = document.getElementById('notif-badge');
@@ -866,7 +870,7 @@ function logoutFromFeeFlix() {
     notificationsCache = [];
     renderNotifications();
     refreshCreatorGate();
-
+    updateAdminUi();
     // Giriş yapılmamışken referans dil İngilizce
     applyLanguage("en");
 
@@ -884,10 +888,22 @@ function logoutFromFeeFlix() {
     alert(t("alert_logged_out"));
 }
 
+function updateAdminUi() {
+    const modBtn = document.getElementById('mod-btn');
+    if (modBtn) modBtn.style.display = currentIsAdmin ? 'inline-flex' : 'none';
+    if (!currentIsAdmin) {
+        const modPanel = document.getElementById('moderasyon');
+        if (modPanel && !modPanel.hidden) showView('home');
+    }
+}
+
 async function checkExistingSession() {
     const token = getSessionToken();
 
-    if (!token) return;
+    if (!token) {
+        updateAdminUi();
+        return;
+    }
 
     try {
         const response = await fetch(API_BASE + "/api/auth/me", {
@@ -900,15 +916,18 @@ async function checkExistingSession() {
 
         if (!response.ok || !result.success) {
             sessionStorage.removeItem("feeflixSession");
+            currentIsAdmin = false;
+            updateAdminUi();
             return;
         }
 
-        showLoggedIn(result.user.username, result.user.language);
+        showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
 
     } catch (error) {
-        console.error("Oturum kontrol hatası:", error);
+        console.error("Oturum kontrol hatasi:", error);
+        updateAdminUi();
     }
-}
+}}
 
 async function loginWithPi() {
     if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
@@ -960,7 +979,7 @@ async function loginWithPi() {
         sessionStorage.setItem("feeflixSession", result.sessionToken);
         currentUserId = result.user.uid || result.user.pi_uid || null;
 
-        showLoggedIn(result.user.username, result.user.language);
+        showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
 
         alert(t("alert_welcome", { name: result.user.username }));
 
@@ -1927,6 +1946,45 @@ function paymentStatusLabel(status) {
     return labels[status] || status || "-";
 }
 
+function setModerationTab(tab) {
+    const tabs = ['reports', 'earnings'];
+    tabs.forEach(function (name) {
+        const panel = document.getElementById('mod-tab-' + name);
+        const btn = document.querySelector('.mod-tab[data-modtab="' + name + '"]');
+        if (panel) panel.hidden = name !== tab;
+        if (btn) btn.classList.toggle('active', name === tab);
+    });
+    if (tab === 'reports') loadAdminReports();
+    if (tab === 'earnings') loadAdminEarnings();
+}
+
+async function loadModeration() {
+    if (!currentIsAdmin) { showView('home'); return; }
+    setModerationTab('reports');
+}
+
+async function loadAdminEarnings() {
+    const monthEl = document.getElementById('admin-earn-month');
+    const totalEl = document.getElementById('admin-earn-total');
+    const monthCountEl = document.getElementById('admin-earn-month-count');
+    const totalCountEl = document.getElementById('admin-earn-total-count');
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+        const res = await fetch(API_BASE + '/api/admin/earnings', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kazan? ?zeti al?namad?.');
+        if (monthEl) monthEl.textContent = formatPiExact(data.monthlyEarnings) + ' Pi';
+        if (totalEl) totalEl.textContent = formatPiExact(data.totalEarnings) + ' Pi';
+        if (monthCountEl) monthCountEl.textContent = String(data.monthlyCount || 0) + ' tamamlanan ?deme';
+        if (totalCountEl) totalCountEl.textContent = String(data.totalCount || 0) + ' tamamlanan ?deme';
+    } catch (err) {
+        if (monthEl) monthEl.textContent = '-';
+        if (totalEl) totalEl.textContent = '-';
+        if (monthCountEl) monthCountEl.textContent = err.message || 'Y?klenemedi.';
+    }
+}
+
 async function loadAdminReports() {
     const el = document.getElementById('admin-reports-body');
     if (!el) return;
@@ -1935,14 +1993,14 @@ async function loadAdminReports() {
     try {
         const res = await fetch(API_BASE + '/api/admin/reports', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Raporlar alınamadı.');
+        if (!res.ok || !data.success) throw new Error(data.error || 'Raporlar al?namad?.');
         const reports = Array.isArray(data.reports) ? data.reports : [];
         if (!reports.length) { el.innerHTML = '<p class="muted">Rapor yok.</p>'; return; }
-        el.innerHTML = '<table><thead><tr><th>Tarih</th><th>Film</th><th>Yorum</th><th>Raporlayan</th><th>İşlem</th></tr></thead><tbody>' +
+        el.innerHTML = '<table><thead><tr><th>Tarih</th><th>Film</th><th>Yorum</th><th>Raporlayan</th><th>??lem</th></tr></thead><tbody>' +
             reports.map(function(r) {
                 const who = r.comment_username || r.comment_pi_uid || '-';
                 const movie = r.movie_title || r.movie_id || '-';
-                const txt = (r.comment_content || '(silinmiş yorum)');
+                const txt = (r.comment_content || '(silinmi? yorum)');
                 return '<tr>' +
                     '<td>' + escapeHtml(formatDate(r.reported_at)) + '</td>' +
                     '<td>' + escapeHtml(String(movie)) + '</td>' +
@@ -1955,7 +2013,7 @@ async function loadAdminReports() {
                 '</tr>';
             }).join('') + '</tbody></table>';
     } catch (err) {
-        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || 'Raporlar alınamadı.') + '</p>';
+        el.innerHTML = '<p class="muted">' + escapeHtml(err.message || 'Raporlar al?namad?.') + '</p>';
     }
 }
 
@@ -2197,11 +2255,7 @@ async function loadProfile() {
             watchHistoryHtml +
             filmsHtml +
             paymentsHtml +
-            (data.user && data.user.isAdmin ? '<div class="payments" id="admin-reports-wrap"><h3>Moderasyon / Raporlar</h3><div id="admin-reports-body"><p class="muted">Yükleniyor...</p></div></div>' : '');
-
-        if (data.user && data.user.isAdmin) loadAdminReports();
-
-    } catch (error) {
+                } catch (error) {
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("profile_loading")) + ' ' + escapeHtml(error.message) + '</p>';
     }
@@ -2845,8 +2899,9 @@ async function loadRevenue() {
 // ---- Görünümler (alt menü) ----
 
 function showView(view) {
-    const views = ["home", "movies", "creator", "revenue", "profile"];
+    const views = ["home", "movies", "creator", "revenue", "profile", "moderation"];
 
+    if (view === "moderation" && !currentIsAdmin) view = "home";
     if (!views.includes(view)) view = "home";
 
     const homeView = document.getElementById("home-view");
@@ -2854,7 +2909,8 @@ function showView(view) {
         movies: document.getElementById("kesfet"),
         profile: document.getElementById("profil"),
         revenue: document.getElementById("gelir"),
-        creator: document.getElementById("creator")
+        creator: document.getElementById("creator"),
+        moderation: document.getElementById("moderasyon")
     };
 
     const showHome = view === "home";
@@ -2879,6 +2935,7 @@ function showView(view) {
 
     if (view === "profile") loadProfile();
     if (view === "revenue") loadRevenue();
+    if (view === "moderation") loadModeration();
 }
 
 function startFilmUpload() {
@@ -3508,6 +3565,13 @@ document.addEventListener("DOMContentLoaded", function () {
         .profile-grid-pair {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+
+        .mod-tabs { display:flex; gap:10px; margin: 14px 0 18px; flex-wrap:wrap; }
+        .mod-tab { background:#211a30; color:#d8cfe8; border:1px solid #3a2d4e; border-radius:999px; padding:9px 14px; cursor:pointer; font:inherit; font-size:14px; }
+        .mod-tab.active { background:#2b2140; border-color:#d9a441; color:#ffd766; }
+        .mod-tab-panel[hidden] { display:none !important; }
+        .mod-btn { color:#f0c060; }
+        .mod-btn:hover { color:#fff; }
         .revenue-total {
             margin-top: 16px;
             padding: 16px 18px;
@@ -3723,6 +3787,9 @@ document.addEventListener("DOMContentLoaded", function () {
         </a>
 
         <div class="header-actions">
+            <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" style="display:none;">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
+            </button>
             <div class="notif-wrap">
                 <button id="notif-btn" class="notif-btn" type="button" onclick="toggleNotifPanel()" aria-label="Bildirimler">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
@@ -3822,6 +3889,30 @@ document.addEventListener("DOMContentLoaded", function () {
         </section>
     </div>
 
+
+        <section id="moderasyon" class="panel view-panel" hidden>
+            <h2>Moderasyon</h2>
+            <p class="muted" style="margin-top:-4px;">Yaln?zca moderat?rler g?rebilir.</p>
+            <div class="mod-tabs">
+                <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')">Raporlar</button>
+                <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')">Kazan?</button>
+            </div>
+
+            <div id="mod-tab-reports" class="mod-tab-panel">
+                <div class="payments" id="admin-reports-wrap">
+                    <h3>Yorum raporlar?</h3>
+                    <div id="admin-reports-body"><p class="muted">Y?kleniyor...</p></div>
+                </div>
+            </div>
+
+            <div id="mod-tab-earnings" class="mod-tab-panel" hidden>
+                <div class="profile-grid profile-grid-pair" id="admin-earnings-grid">
+                    <div class="stat"><p class="label">Bu ayki kazan?</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label">T?m zamanlar kazanc?</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
+                </div>
+                <p class="muted" style="margin-top:14px;">Kazan?lar, tamamlanan abonelik ?demelerinin toplam?d?r.</p>
+            </div>
+        </section>
     <nav class="bottom-nav" aria-label="Uygulama menüsü">
         <button class="bottom-item" type="button" data-view="home" onclick="showView('home')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>

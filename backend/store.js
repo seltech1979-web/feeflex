@@ -514,6 +514,33 @@ async function getCommentById(commentId) {
     return rows[0] || null;
 }
 
+async function getAdminEarningsSummary() {
+    if (!hasDb) {
+        return { monthlyEarnings: 0, totalEarnings: 0, monthlyCount: 0, totalCount: 0 };
+    }
+
+    const total = await pool.query(
+        `select coalesce(sum(amount), 0) as total, count(*)::int as count
+         from payments
+         where status = 'completed'`
+    );
+
+    const monthly = await pool.query(
+        `select coalesce(sum(amount), 0) as total, count(*)::int as count
+         from payments
+         where status = 'completed'
+           and date_trunc('month', coalesce(completed_at, created_at) at time zone 'UTC')
+               = date_trunc('month', now() at time zone 'UTC')`
+    );
+
+    return {
+        totalEarnings: Number(total.rows[0]?.total || 0),
+        totalCount: Number(total.rows[0]?.count || 0),
+        monthlyEarnings: Number(monthly.rows[0]?.total || 0),
+        monthlyCount: Number(monthly.rows[0]?.count || 0)
+    };
+}
+
 async function createNotification(piUid, type, title, body, data) {
     if (!hasDb || !piUid) return null;
     const { rows } = await pool.query(
@@ -907,6 +934,7 @@ module.exports = {
     listCommentReports,
     deleteCommentByIdAdmin,
     resolveCommentReport,
+    getAdminEarningsSummary,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
