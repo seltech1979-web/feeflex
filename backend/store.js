@@ -575,57 +575,93 @@ async function getAdminEarningsSummary() {
         return { monthlyEarnings: 0, totalEarnings: 0, monthlyCount: 0, totalCount: 0, monthlySeries: [] };
     }
 
+    // Uygulama sahibi kazanc? = platform + rezerv pay? (havuzun %40'?)
+    const ownerSplit = 0.40;
+
+    const { rows: monthRows } = await pool.query(
+        `select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`
+    );
+    const currentMonth = monthRows[0]?.month;
+
     const total = await pool.query(
-        `select coalesce(sum(amount), 0) as total, count(*)::int as count
+        `select count(*)::int as count
          from payments
          where status = 'completed'`
     );
 
     const monthly = await pool.query(
-        `select coalesce(sum(amount), 0) as total, count(*)::int as count
+        `select count(*)::int as count
          from payments
          where status = 'completed'
            and date_trunc('month', coalesce(completed_at, created_at) at time zone 'UTC')
                = date_trunc('month', now() at time zone 'UTC')`
     );
 
-    const byMonth = await pool.query(
+    // Son 12 ay (UTC) i?in havuzdan platform+rezerv kazanc?
+    const { rows: monthList } = await pool.query(
+        `select to_char(d, 'YYYY-MM') as month
+         from generate_series(
+            date_trunc('month', now() at time zone 'UTC') - interval '11 months',
+            date_trunc('month', now() at time zone 'UTC'),
+            interval '1 month'
+         ) d
+         order by 1`
+    );
+
+    const byMonthCounts = await pool.query(
         `select to_char(date_trunc('month', coalesce(completed_at, created_at) at time zone 'UTC'), 'YYYY-MM') as month,
-                coalesce(sum(amount), 0) as total,
                 count(*)::int as count
          from payments
          where status = 'completed'
            and coalesce(completed_at, created_at) >= (date_trunc('month', now() at time zone 'UTC') - interval '11 months')
-         group by 1
-         order by 1`
+         group by 1`
     );
+    const countMap = new Map(byMonthCounts.rows.map((r) => [r.month, Number(r.count || 0)]));
+
+    const { rows: poolRows } = await pool.query(`select month, pool_pi from monthly_pools`);
+    const poolMap = new Map(poolRows.map((r) => [r.month, Number(r.pool_pi || 0)]));
+
+    const currentPool = currentMonth ? (Number(await getProratedMonthPool(currentMonth)) || 0) : 0;
+    if (currentMonth) poolMap.set(currentMonth, currentPool);
+
+    // T?m zamanlar: kay?tl? ay havuzlar? + g?ncel ay (?ift say?m? ?nle)
+    let totalPool = 0;
+    const seen = new Set();
+    for (const row of poolRows) {
+        seen.add(row.month);
+        if (row.month === currentMonth) continue; // currentMonth canl? hesaplanacak
+        totalPool += Number(row.pool_pi || 0);
+    }
+    totalPool += currentPool;
+
+    const monthlySeries = [];
+    for (const row of monthList) {
+        const month = row.month;
+        let poolVal = 0;
+        if (month === currentMonth) {
+            poolVal = currentPool;
+        } else if (poolMap.has(month)) {
+            poolVal = Number(poolMap.get(month) || 0);
+        } else {
+            poolVal = Number(await getProratedMonthPool(month)) || 0;
+        }
+        monthlySeries.push({
+            month,
+            total: Number((poolVal * ownerSplit).toFixed(6)),
+            count: countMap.get(month) || 0
+        });
+    }
+
+    const monthlyEarnings = Number((currentPool * ownerSplit).toFixed(6));
+    const totalEarnings = Number((totalPool * ownerSplit).toFixed(6));
 
     return {
-        totalEarnings: Number(total.rows[0]?.total || 0),
+        totalEarnings,
         totalCount: Number(total.rows[0]?.count || 0),
-        monthlyEarnings: Number(monthly.rows[0]?.total || 0),
+        monthlyEarnings,
         monthlyCount: Number(monthly.rows[0]?.count || 0),
-        monthlySeries: byMonth.rows.map((r) => ({
-            month: r.month,
-            total: Number(r.total || 0),
-            count: Number(r.count || 0)
-        }))
+        monthlySeries
     };
-}
-
-async function listAdminPayments(limit = 100) {
-    if (!hasDb) return [];
-    const lim = Math.max(1, Math.min(500, Number(limit) || 100));
-    const { rows } = await pool.query(
-        `select p.payment_id, p.pi_uid, p.amount, p.status, p.txid, p.created_at, p.completed_at,
-                u.username
-         from payments p
-         left join users u on u.pi_uid = p.pi_uid
-         order by coalesce(p.completed_at, p.created_at) desc
-         limit $1`,
-        [lim]
-    );
-    return rows;
 }
 
 async function getAdminTopEarners(limit = 10) {
@@ -1132,7 +1168,6 @@ module.exports = {
     resolveCommentReport,
     getAdminEarningsSummary,
     getAdminTopEarners,
-    listAdminPayments,
     upsertUser,
     getUserLanguage,
     setUserLanguage,
