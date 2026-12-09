@@ -344,7 +344,8 @@ const I18N = {
         upload_youtube_invalid: "Bu YouTube linki oynatılamıyor veya gömülü oynatmaya izin vermiyor.",
         upload_saving: "Film kaydediliyor...",
         upload_saved: "Film kaydedildi.",
-        upload_failed: "Yükleme başarısız."
+        upload_failed: "Yükleme başarısız.",
+        open_on_youtube: "YouTube'da aç"
     },
     en: {
         nav_home: "Home",
@@ -534,7 +535,8 @@ const I18N = {
         upload_youtube_invalid: "This YouTube link cannot be played or embedding is not allowed.",
         upload_saving: "Saving movie...",
         upload_saved: "Movie saved.",
-        upload_failed: "Upload failed."
+        upload_failed: "Upload failed.",
+        open_on_youtube: "Open on YouTube"
     },
     es: {
         nav_home: "Inicio",
@@ -724,7 +726,8 @@ const I18N = {
         upload_youtube_invalid: "Este enlace de YouTube no se puede reproducir o no permite inserción.",
         upload_saving: "Guardando película...",
         upload_saved: "Película guardada.",
-        upload_failed: "La subida falló."
+        upload_failed: "La subida falló.",
+        open_on_youtube: "Abrir en YouTube"
     },
     ar: {
         nav_home: "الرئيسية",
@@ -914,7 +917,8 @@ const I18N = {
         upload_youtube_invalid: "لا يمكن تشغيل رابط YouTube هذا أو أن التضمين غير مسموح.",
         upload_saving: "جارٍ حفظ الفيلم...",
         upload_saved: "تم حفظ الفيلم.",
-        upload_failed: "فشل التحميل."
+        upload_failed: "فشل التحميل.",
+        open_on_youtube: "افتح على YouTube"
     },
     zh: {
         nav_home: "首页",
@@ -1104,7 +1108,8 @@ const I18N = {
         upload_youtube_invalid: "此 YouTube 链接无法播放或不允许嵌入。",
         upload_saving: "正在保存电影...",
         upload_saved: "电影已保存。",
-        upload_failed: "上传失败。"
+        upload_failed: "上传失败。",
+        open_on_youtube: "在 YouTube 打开"
     },
     ko: {
         nav_home: "홈",
@@ -1294,7 +1299,8 @@ const I18N = {
         upload_youtube_invalid: "이 YouTube 링크는 재생할 수 없거나 퍼가기가 허용되지 않습니다.",
         upload_saving: "영화 저장 중...",
         upload_saved: "영화가 저장되었습니다.",
-        upload_failed: "업로드 실패."
+        upload_failed: "업로드 실패.",
+        open_on_youtube: "YouTube에서 열기"
     },
     fr: {
         nav_home: "Accueil",
@@ -1484,7 +1490,8 @@ const I18N = {
         upload_youtube_invalid: "Ce lien YouTube ne peut pas être lu ou l'intégration n'est pas autorisée.",
         upload_saving: "Enregistrement du film...",
         upload_saved: "Film enregistré.",
-        upload_failed: "Échec du téléversement."
+        upload_failed: "Échec du téléversement.",
+        open_on_youtube: "Ouvrir sur YouTube"
     },
     de: {
         nav_home: "Start",
@@ -1674,7 +1681,8 @@ const I18N = {
         upload_youtube_invalid: "Dieser YouTube-Link kann nicht abgespielt werden oder Einbettung ist nicht erlaubt.",
         upload_saving: "Film wird gespeichert...",
         upload_saved: "Film gespeichert.",
-        upload_failed: "Hochladen fehlgeschlagen."
+        upload_failed: "Hochladen fehlgeschlagen.",
+        open_on_youtube: "Auf YouTube öffnen"
     },
     ru: {
         nav_home: "Главная",
@@ -1864,7 +1872,8 @@ const I18N = {
         upload_youtube_invalid: "Эту ссылку YouTube нельзя воспроизвести или встраивание запрещено.",
         upload_saving: "Сохранение фильма...",
         upload_saved: "Фильм сохранён.",
-        upload_failed: "Ошибка загрузки."
+        upload_failed: "Ошибка загрузки.",
+        open_on_youtube: "Открыть на YouTube"
     },
     sv: {
         nav_home: "Hem",
@@ -2054,7 +2063,8 @@ const I18N = {
         upload_youtube_invalid: "Den här YouTube-länken kan inte spelas upp eller inbäddning är inte tillåten.",
         upload_saving: "Sparar film...",
         upload_saved: "Film sparad.",
-        upload_failed: "Uppladdning misslyckades."
+        upload_failed: "Uppladdning misslyckades.",
+        open_on_youtube: "Öppna på YouTube"
     }
 };
 
@@ -3048,7 +3058,7 @@ async function openMovie(id, trailerOnly, focusComments) {
         function playerBlock(label, url) {
             const yt = ytEmbedUrl(url);
             const media = yt
-                ? '<iframe class="player" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe>'
+                ? '<iframe class="player" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe><p style="margin:8px 0 0;"><a class="btn ghost" href="' + escapeHtml(movie.video_url || '') + '" target="_blank" rel="noopener" data-i18n="open_on_youtube">' + escapeHtml(t('open_on_youtube')) + '</a></p>'
                 : '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
                       '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
                   '</video>';
