@@ -370,10 +370,33 @@ app.get("/api/movies", async (req, res) => {
 });
 
 // Film detayı (tam film yalnızca aktif aboneye açılır)
+function isYoutubeUrl(url) {
+    try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        return host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be';
+    } catch (_) { return false; }
+}
+
+async function validateYoutubeEmbeddable(url) {
+    const endpoint = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(url) + '&format=json';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch(endpoint, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+        if (!response.ok) return { ok: false, reason: 'Bu YouTube linki oynat?lam?yor veya g?m?l? oynatmaya izin vermiyor.' };
+        return { ok: true };
+    } catch (error) {
+        return { ok: false, reason: 'YouTube linki do?rulanamad?. L?tfen linki kontrol et.' };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 app.post("/api/movies", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
 
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
         const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
@@ -383,11 +406,18 @@ app.post("/api/movies", async (req, res) => {
         const trailer_url = String((req.body && req.body.trailer_url) || '').trim();
         const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
 
-        if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
-        if (!video_url) return res.status(400).json({ success: false, error: "Video gerekli." });
+        if (!title) return res.status(400).json({ success: false, error: "Ba?l?k gerekli." });
+        if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
+        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https poster linki gir." });
+
+        if (isYoutubeUrl(video_url)) {
+            const yt = await validateYoutubeEmbeddable(video_url);
+            if (!yt.ok) return res.status(400).json({ success: false, error: yt.reason });
+        }
 
         const base = title.toLowerCase()
-            .replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c')
+            .replace(/\u0131/g,'i').replace(/\u011f/g,'g').replace(/\u00fc/g,'u').replace(/\u015f/g,'s').replace(/\u00f6/g,'o').replace(/\u00e7/g,'c')
             .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0, 60) || 'film';
         const id = base + '-' + Date.now().toString(36).slice(-6);
 
@@ -404,7 +434,7 @@ app.post("/api/movies", async (req, res) => {
         if (!movie) return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
         return res.json({ success: true, movie });
     } catch (error) {
-        console.error("Film oluşturma hatası:", error);
+        console.error("Film olu?turma hatas?:", error);
         return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
     }
 });
