@@ -3562,7 +3562,7 @@ function closeMovie() {
     const body = document.getElementById("movie-modal-body");
     const wasOpen = modal.classList.contains("open");
 
-    // Oynatıcıyı tamamen durdur: modal kapanınca ses arkada devam etmesin
+    // Oynat?c?y? tamamen durdur: modal kapan?nca ses arkada devam etmesin
     stopMovieVideos();
 
     if (body) body.innerHTML = "";
@@ -3571,8 +3571,14 @@ function closeMovie() {
 
     if (wasOpen) restoreModalFocus();
 
+    const viewedMovieId = currentMovieId;
     currentMovieId = null;
     currentTrailerOnly = false;
+
+    // Saya? g?ncellendiyse karttaki izlenme say?s? kapatma sonras? yenilensin
+    if (wasOpen && viewedMovieId) {
+        loadMovies().catch(function () {});
+    }
 }
 
 // ---- Profil ----
@@ -5562,9 +5568,9 @@ document.addEventListener("DOMContentLoaded", function () {
 </head>
 <body>
     <header>
-        <a class="brand" href="#" aria-label="FeeFlix">
+        <a class="brand" href="#" aria-label="FeeFlixPi">
             <img src="assets/FeeFlix_Logo_1024_under_1MB.jpeg" alt="FeeFlix Logo" class="brand-logo">
-            <span class="brand-text" aria-hidden="true"><span class="brand-fee">Fee</span><span class="brand-flix">Flix</span></span>
+            <span class="brand-text" aria-hidden="true"><span class="brand-fee">Fee</span><span class="brand-flix">Flix</span><span class="brand-fee">Pi</span></span>
         </a>
 
         <div class="header-actions">
