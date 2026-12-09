@@ -3071,7 +3071,7 @@ async function openMovie(id, trailerOnly, focusComments) {
                 else if (u.searchParams.get('v')) id = u.searchParams.get('v');
                 else if (u.pathname.startsWith('/embed/')) id = u.pathname.split('/embed/')[1];
                 if (!id) return null;
-                return 'https://www.youtube.com/embed/' + encodeURIComponent(id);
+                return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id);
             } catch (e) { return null; }
         }
 

@@ -137,8 +137,8 @@ app.use(function (req, res, next) {
             "media-src 'self' blob: https:",
             "font-src 'self' data:",
             "connect-src 'self' https://*.minepi.com https://minepi.com wss://*.minepi.com wss://minepi.com https://*.pinet.com https://pinet.com wss://*.pinet.com wss://pinet.com https://socialchain.app https://*.socialchain.app wss://socialchain.app wss://*.socialchain.app",
-            "frame-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
-            "child-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
+            "frame-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
+            "child-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
             "frame-ancestors 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "worker-src 'self' blob: https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
             "object-src 'none'",
@@ -468,7 +468,7 @@ app.get("/api/movies/:id", async (req, res) => {
     try {
         const movie = await getMovie(req.params.id);
 
-        if (!movie) {
+        if (!movie || movie.status !== 'published') {
             return res.status(404).json({
                 success: false,
                 error: "Film bulunamadı."
@@ -722,7 +722,7 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
 
         const movie = await getMovie(req.params.id);
 
-        if (!movie) {
+        if (!movie || movie.status !== 'published') {
             return res.status(404).json({
                 success: false,
                 error: "Film bulunamadı."
