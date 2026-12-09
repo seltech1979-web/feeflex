@@ -10,6 +10,7 @@ const {
     listMovies,
     getMovie,
     listMoviesByCreator,
+    hideMovieForCreator,
     createMovie,
     getSubscription,
     isSubscribed,
@@ -436,6 +437,30 @@ app.post("/api/movies", async (req, res) => {
     } catch (error) {
         console.error("Film olu?turma hatas?:", error);
         return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
+    }
+});
+
+app.post("/api/movies/:id/hide", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+
+        const movie = await getMovie(req.params.id);
+        if (!movie || movie.status !== 'published') {
+            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+        }
+        if (movie.creator_pi_uid !== user.uid) {
+            return res.status(403).json({ success: false, error: "Bu i?lem i?in yetkin yok." });
+        }
+
+        const result = await hideMovieForCreator(req.params.id, user.uid);
+        if (!result.hidden) {
+            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+        }
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Film gizleme hatas?:", error);
+        return res.status(500).json({ success: false, error: "Film kald?r?lamad?." });
     }
 });
 

@@ -98,6 +98,23 @@ async function listMoviesByCreator(piUid) {
     return rows;
 }
 
+async function hideMovieForCreator(movieId, piUid) {
+    if (!hasDb) {
+        const m = (memory.movies || []).find((x) => x.id === movieId && x.creator_pi_uid === piUid);
+        if (!m || m.status !== 'published') return { hidden: false };
+        m.status = 'hidden';
+        return { hidden: true };
+    }
+
+    const { rowCount } = await pool.query(
+        `update movies
+         set status = 'hidden'
+         where id = $1 and creator_pi_uid = $2 and status = 'published'`,
+        [movieId, piUid]
+    );
+    return { hidden: rowCount > 0 };
+}
+
 async function getSubscription(piUid) {
     if (!piUid) return { active: false, endsAt: null };
 
@@ -891,6 +908,7 @@ module.exports = {
     listMovies,
     getMovie,
     listMoviesByCreator,
+    hideMovieForCreator,
     createMovie,
     getSubscription,
     isSubscribed,
