@@ -128,7 +128,7 @@ async function setMovieStatus(movieId, status, fromStatus) {
     return rows[0] || null;
 }
 
-// Y?kleme ?creti ?demesinin daha ?nce kullan?l?p kullan?lmad???n? settings i?inde tutar.
+// Yükleme ücreti ödemesinin daha önce kullanılıp kullanılmadığını settings içinde tutar.
 async function getUploadPaymentUse(paymentId) {
     if (!paymentId) return null;
     const raw = await getSetting('upload_payment_uses');
@@ -729,7 +729,7 @@ async function getAdminEarningsSummary() {
         };
     }
 
-    // Sahip c?zdan?na giren ger?ek ?demeler (abonelik + y?kleme + ?ne ??karma)
+    // Sahip cüzdanına giren gerçek ödemeler (abonelik + yükleme + öne çıkarma)
 
     const { rows: monthRows } = await pool.query(
         `select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`
@@ -738,7 +738,7 @@ async function getAdminEarningsSummary() {
 
     await ensureMovieFeaturesTable().catch(() => {});
 
-    // Sahip c?zdan?na giren ger?ek ?demeler: abonelik + film y?kleme + ?ne ??karma
+    // Sahip cüzdanına giren gerçek ödemeler: abonelik + film yükleme + öne çıkarma
     const totalSub = await pool.query(
         `select count(*)::int as count, coalesce(sum(p.amount), 0)::float as total
          from payments p
@@ -804,7 +804,7 @@ async function getAdminEarningsSummary() {
            and created_at < date_trunc('day', now() at time zone 'UTC') + interval '1 day'`
     );
 
-    // ?lk tamamlanan ?deme ay?ndan bug?ne (UTC)
+    // İlk tamamlanan ödeme ayından bugüne (UTC)
     const { rows: firstRows } = await pool.query(
         `select to_char(date_trunc('month', min(coalesce(completed_at, created_at)) at time zone 'UTC'), 'YYYY-MM') as month
          from payments
@@ -1032,7 +1032,7 @@ async function computeTopEarnersForMonthList(months, limit) {
         }
     }
 
-    // Y?kleyici olmayan ama kazanc? olan kullan?c?lar? da listede tut (eski liste kaybolmas?n)
+    // Yükleyici olmayan ama kazancı olan kullanıcıları da listede tut (eski liste kaybolmasın)
 
     const list = Array.from(totals.values());
     const uids = list.map(x => x.pi_uid);
@@ -1320,7 +1320,7 @@ async function listUserWatchHistory(piUid, limit = 50) {
     return rows;
 }
 
-// Tarife: abonelik fiyat?/s?resi, y?kleme ?creti ve havuz da??l?m?. settings tablosunda 'pricing_config' JSON olarak tutulur.
+// Tarife: abonelik fiyatı/süresi, yükleme ücreti ve havuz dağılımı. settings tablosunda 'pricing_config' JSON olarak tutulur.
 const DEFAULT_PRICING = {
     subscriptionPrice: SUBSCRIPTION_PRICE,
     subscriptionDays: SUBSCRIPTION_DAYS,
@@ -1558,7 +1558,7 @@ async function createMovieFeature({ movieId, piUid, paymentId, amountPi, months 
     if (!hasDb) return null;
     await ensureMovieFeaturesTable();
     const m = featurePlanMonths(months);
-    if (!m) throw new Error('Ge?ersiz ?ne ??karma s?resi.');
+    if (!m) throw new Error('Geçersiz öne çıkarma süresi.');
     const amt = Number(amountPi) || 0;
     const { rows } = await pool.query(
         `insert into movie_features (movie_id, pi_uid, payment_id, amount_pi, months, starts_at, ends_at)

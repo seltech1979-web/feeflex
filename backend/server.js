@@ -591,11 +591,11 @@ async function validateYoutubeEmbeddable(url) {
 app.get("/api/my-movies", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
         const movies = await listMoviesByCreator(user.uid);
         return res.json({ success: true, movies });
     } catch (error) {
-        console.error("Filmlerim hatas?:", error);
+        console.error("Filmlerim hatası:", error);
         return res.status(500).json({ success: false, error: "Filmler yüklenemedi." });
     }
 });
@@ -603,11 +603,11 @@ app.get("/api/my-movies", async (req, res) => {
 app.put("/api/movies/:id", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
 
         const existing = await getMovie(req.params.id);
         if (!existing || existing.status !== 'published') {
-            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
         if (existing.creator_pi_uid !== user.uid) {
             return res.status(403).json({ success: false, error: "Bu işlem için yetkin yok." });
@@ -669,7 +669,7 @@ app.put("/api/movies/:id", async (req, res) => {
 app.post("/api/movies", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
 
         // K3: Film eklemek icin aktif abonelik + 0.25 Pi yukleme ucreti zorunlu.
         if (!(await isSubscribed(user.uid))) {
@@ -789,11 +789,11 @@ app.post("/api/movies", async (req, res) => {
 app.post("/api/movies/:id/hide", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
 
         const movie = await getMovie(req.params.id);
         if (!movie || movie.status !== 'published') {
-            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
         if (movie.creator_pi_uid !== user.uid) {
             return res.status(403).json({ success: false, error: "Bu işlem için yetkin yok." });
@@ -801,7 +801,7 @@ app.post("/api/movies/:id/hide", async (req, res) => {
 
         const result = await hideMovieForCreator(req.params.id, user.uid);
         if (!result.hidden) {
-            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
 
         // Gizlenen filmin Supabase posterini sil (best-effort)
@@ -813,7 +813,7 @@ app.post("/api/movies/:id/hide", async (req, res) => {
         }
         return res.json({ success: true });
     } catch (error) {
-        console.error("Film gizleme hatas?:", error);
+        console.error("Film gizleme hatası:", error);
         return res.status(500).json({ success: false, error: "Film kaldırılamadı." });
     }
 });
@@ -1112,7 +1112,7 @@ app.get("/api/revenue", async (req, res) => {
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
         const movies = await listMovies();
 
-        // Gelir sayfas? kazanc? takvim ay?na g?re hesaplan?r (Kazananlar ile ayn? d?nem)
+        // Gelir sayfası kazancı takvim ayına göre hesaplanır (Kazananlar ile aynı dönem)
         const currentMonth = new Date().toISOString().slice(0, 7);
         const monthViewRows = await getMonthViewRows(currentMonth, user ? user.uid : null);
 
@@ -1589,20 +1589,20 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
             requiredAmount = pricingForPayment.uploadFee;
         } else if (paymentPurpose === 'feature_fee') {
             featureMonths = featurePlanMonths(meta.months);
-            if (!featureMonths) return res.status(400).json({ success: false, error: "?ne ??karma s?resi ge?ersiz." });
+            if (!featureMonths) return res.status(400).json({ success: false, error: "Öne çıkarma süresi geçersiz." });
             requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
             const movie = await getMovie(String(meta.movieId || ''));
-            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
-            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini ?ne ??karabilirsin." });
+            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini öne çıkarabilirsin." });
         }
         if (Number(payment.amount) < Number(requiredAmount)) {
             return res.status(400).json({
                 success: false,
                 error: paymentPurpose === 'upload_fee'
-                    ? "?deme tutar? y?kleme ?cretinden d???k."
+                    ? "Ödeme tutarı yükleme ücretinden düşük."
                     : (paymentPurpose === 'feature_fee'
-                        ? "?deme tutar? ?ne ??karma ?cretinden d???k."
-                        : "?deme tutar? abonelik ?cretinden d???k.")
+                        ? "Ödeme tutarı öne çıkarma ücretinden düşük."
+                        : "Ödeme tutarı abonelik ücretinden düşük.")
             });
         }
 
@@ -1702,20 +1702,20 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             requiredAmount = pricingForPayment.uploadFee;
         } else if (paymentPurpose === 'feature_fee') {
             featureMonths = featurePlanMonths(meta.months);
-            if (!featureMonths) return res.status(400).json({ success: false, error: "?ne ??karma s?resi ge?ersiz." });
+            if (!featureMonths) return res.status(400).json({ success: false, error: "Öne çıkarma süresi geçersiz." });
             requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
             const movie = await getMovie(String(meta.movieId || ''));
-            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
-            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini ?ne ??karabilirsin." });
+            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini öne çıkarabilirsin." });
         }
         if (Number(payment.amount) < Number(requiredAmount)) {
             return res.status(400).json({
                 success: false,
                 error: paymentPurpose === 'upload_fee'
-                    ? "?deme tutar? y?kleme ?cretinden d???k."
+                    ? "Ödeme tutarı yükleme ücretinden düşük."
                     : (paymentPurpose === 'feature_fee'
-                        ? "?deme tutar? ?ne ??karma ?cretinden d???k."
-                        : "?deme tutar? abonelik ?cretinden d???k.")
+                        ? "Ödeme tutarı öne çıkarma ücretinden düşük."
+                        : "Ödeme tutarı abonelik ücretinden düşük.")
             });
         }
 
@@ -2331,26 +2331,26 @@ app.post("/api/admin/pricing", async (req, res) => {
         const reserveShare = Number(body.reserveShare);
 
         if (!Number.isFinite(subscriptionPrice) || subscriptionPrice <= 0 || subscriptionPrice > 10000) {
-            return res.status(400).json({ success: false, error: "Abonelik fiyat? 0'dan b?y?k olmal?." });
+            return res.status(400).json({ success: false, error: "Abonelik fiyatı 0'dan büyük olmalı." });
         }
         if (!Number.isFinite(subscriptionDays) || subscriptionDays < 1 || subscriptionDays > 3650) {
-            return res.status(400).json({ success: false, error: "Abonelik s?resi 1-3650 g?n aras?nda olmal?." });
+            return res.status(400).json({ success: false, error: "Abonelik süresi 1-3650 gün arasında olmalı." });
         }
         if (!Number.isFinite(uploadFee) || uploadFee < 0 || uploadFee > 10000) {
-            return res.status(400).json({ success: false, error: "Y?kleme ?creti 0-10000 Pi aras?nda olmal?." });
+            return res.status(400).json({ success: false, error: "Yükleme ücreti 0-10000 Pi arasında olmalı." });
         }
 
         if (!Number.isFinite(featureFee) || featureFee < 0 || featureFee > 10000) {
-            return res.status(400).json({ success: false, error: "?ne ??karma ?creti 0-10000 Pi aras?nda olmal?." });
+            return res.status(400).json({ success: false, error: "Öne çıkarma ücreti 0-10000 Pi arasında olmalı." });
         }
 
         const shares = [viewerShare, creatorShare, platformShare, reserveShare];
         if (shares.some((n) => !Number.isFinite(n) || n < 0 || n > 100)) {
-            return res.status(400).json({ success: false, error: "Havuz paylar? 0-100 aras?nda olmal?." });
+            return res.status(400).json({ success: false, error: "Havuz payları 0-100 arasında olmalı." });
         }
         const shareSum = shares.reduce((a, b) => a + b, 0);
         if (Math.abs(shareSum - 100) > 0.001) {
-            return res.status(400).json({ success: false, error: "Havuz paylar? toplam? 100 olmal?." });
+            return res.status(400).json({ success: false, error: "Havuz payları toplamı 100 olmalı." });
         }
 
         const pricing = await setPricingConfig({
@@ -2372,7 +2372,7 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.json({ success: true, ...result });
     } catch (error) {
         console.error("Poster migration endpoint error:", error);
-        return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
+        return res.status(500).json({ success: false, error: error.message || "Migration başarısız." });
     }
 });
 app.get("/api/admin/users/lookup", async (req, res) => {
@@ -2384,7 +2384,7 @@ app.get("/api/admin/users/lookup", async (req, res) => {
         const found = await getUserByUsername(username);
         return res.json({ success: true, user: found || null });
     } catch (error) {
-        return res.status(500).json({ success: false, error: "Kullan?c? bulunamad?." });
+        return res.status(500).json({ success: false, error: "Kullanıcı bulunamadı." });
     }
 });
 
@@ -2461,7 +2461,7 @@ app.get("/api/admin/movies/search", async (req, res) => {
         return res.json({ success: true, movies });
     } catch (error) {
         console.error("Admin movie search error:", error);
-        return res.status(500).json({ success: false, error: "Arama yap?lamad?." });
+        return res.status(500).json({ success: false, error: "Arama yapılamadı." });
     }
 });
 
@@ -2618,7 +2618,7 @@ async function cleanupHiddenMoviePosters() {
         }
         return { cleaned };
     } catch (error) {
-        console.warn('Gizli film posteri temizleme hatas?:', error.message);
+        console.warn('Gizli film posteri temizleme hatası:', error.message);
         return { cleaned: 0, error: error.message };
     }
 }
@@ -2649,7 +2649,7 @@ async function cleanupMissingLocalMediaUrls() {
         }
         return { cleared };
     } catch (error) {
-        console.warn('Local medya URL temizleme hatas?:', error.message);
+        console.warn('Local medya URL temizleme hatası:', error.message);
         return { cleared: 0, error: error.message };
     }
 }
@@ -2745,7 +2745,7 @@ async function fixRequestedMovieCreators() {
     try {
         const creator = await getUserByUsername('yunusks');
         if (!creator || !creator.pi_uid) {
-            console.log('fixRequestedMovieCreators: yunusks kullan?c?s? bulunamad?');
+            console.log('fixRequestedMovieCreators: yunusks kullanıcısı bulunamadı.');
             return { ok: false, reason: 'user_not_found' };
         }
         const movie = await getMovie('big-buck-bunny');
@@ -2756,12 +2756,12 @@ async function fixRequestedMovieCreators() {
         const { pool } = require('./db');
         if (pool) {
             await pool.query(`update movies set creator_pi_uid = $2 where id = $1`, ['big-buck-bunny', creator.pi_uid]);
-            console.log('Big Buck Bunny creator g?ncellendi:', creator.pi_uid);
+            console.log('Big Buck Bunny creator güncellendi:', creator.pi_uid);
             return { ok: true, creator_pi_uid: creator.pi_uid };
         }
         return { ok: false, reason: 'no_db' };
     } catch (error) {
-        console.warn('fixRequestedMovieCreators hatas?:', error.message);
+        console.warn('fixRequestedMovieCreators hatası:', error.message);
         return { ok: false, reason: error.message };
     }
 }
@@ -2769,8 +2769,23 @@ async function fixRequestedMovieCreators() {
 async function seedRequestedMovies() {
     try {
         const wantedId = 'elephants-dream-2006';
+        const wantedDescription = 'Elephants Dream, Blender Vakfı tarafından üretilen ve tamamen açık kaynak araçlarla yapılan ilk açık film. İki karakterin gerçeklik ve hayal arasında sürüklenen yolculuğunu anlatır.';
         const existing = await getMovie(wantedId);
-        if (existing) return { skipped: 'already_exists' };
+        if (existing) {
+            // Bozuk Türkçe açıklamayı bir sonraki açılışta düzelt (poster/video'ya dokunmaz).
+            if (existing.description !== wantedDescription) {
+                try {
+                    const { pool } = require('./db');
+                    if (pool) {
+                        await pool.query('update movies set description = $2 where id = $1', [wantedId, wantedDescription]);
+                        return { ok: true, id: wantedId, fixed: 'description' };
+                    }
+                } catch (e) {
+                    console.warn('Seed film açıklama düzeltme hatası:', e.message);
+                }
+            }
+            return { skipped: 'already_exists' };
+        }
 
         const creator = await getUserByUsername('DoGoTrader');
         const creatorUid = creator && creator.pi_uid ? creator.pi_uid : null;
@@ -2779,7 +2794,7 @@ async function seedRequestedMovies() {
             id: wantedId,
             title: 'Elephants Dream (2006)',
             genre: 'Animation, Sci-Fi, Short',
-            description: 'Elephants Dream, Blender Vakf? taraf?ndan ?retilen ve tamamen a??k kaynak ara?larla yap?lan ilk a??k film. ?ki karakterin ger?eklik ve hayal aras?nda s?r?klenen yolculu?unu anlat?r.',
+            description: wantedDescription,
             poster_url: 'https://img.youtube.com/vi/TLkA0RELQ1g/maxresdefault.jpg',
             trailer_url: null,
             video_url: 'https://www.youtube.com/watch?v=TLkA0RELQ1g',
@@ -2795,7 +2810,7 @@ async function seedRequestedMovies() {
         }
         return { ok: false, reason: 'not_created' };
     } catch (error) {
-        console.warn('Seed film hatas?:', error.message);
+        console.warn('Seed film hatası:', error.message);
         return { ok: false, reason: error.message };
     }
 }
@@ -2808,7 +2823,7 @@ async function migrateLocalPostersToSupabase() {
     try {
         movies = await listMovies();
     } catch (error) {
-        console.warn('Poster migration: film listesi al?namad?:', error.message);
+        console.warn('Poster migration: film listesi alınamadı:', error.message);
         return { migrated: 0, skipped: 'list_failed', error: error.message, details: [] };
     }
 
@@ -2843,7 +2858,7 @@ async function migrateLocalPostersToSupabase() {
                 } catch (e) { /* sonraki aday? dene */ }
             }
             if (!buffer) {
-                console.warn('Poster migration: dosya bulunamad?, atland?:', movie.id, fileName);
+                console.warn('Poster migration: dosya bulunamadı, atlandı:', movie.id, fileName);
                 details.push({ id: movie.id, ok: false, reason: 'file_not_found' });
                 continue;
             }
@@ -2864,7 +2879,7 @@ async function migrateLocalPostersToSupabase() {
             console.log("Poster Supabase'e ta??nd?:", movie.id, '->', publicUrl);
             details.push({ id: movie.id, ok: true, source, publicUrl });
         } catch (error) {
-            console.warn('Poster migration ba?ar?s?z:', movie.id, error.message);
+            console.warn('Poster migration başarısız:', movie.id, error.message);
             details.push({ id: movie.id, ok: false, reason: error.message });
         }
     }
@@ -2876,22 +2891,22 @@ app.listen(PORT, "0.0.0.0", () => {
     logSupabaseBucketStatus().catch(() => {});
     migrateLocalPostersToSupabase()
         .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
-        .catch((e) => console.warn('Poster migration hatas?:', e.message));
+        .catch((e) => console.warn('Poster migration hatası:', e.message));
     seedRequestedMovies()
         .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
-        .catch((e) => console.warn('Seed film hatas?:', e.message));
+        .catch((e) => console.warn('Seed film hatası:', e.message));
     cleanupMissingLocalMediaUrls()
         .then((r) => { if (r && r.cleared) console.log('Local medya URL temizli?i:', r); })
-        .catch((e) => console.warn('Local medya URL temizleme hatas?:', e.message));
+        .catch((e) => console.warn('Local medya URL temizleme hatası:', e.message));
     cleanupHiddenMoviePosters()
         .then((r) => { if (r && r.cleaned) console.log('Gizli film posteri temizli?i:', r); })
-        .catch((e) => console.warn('Gizli film posteri temizleme hatas?:', e.message));
+        .catch((e) => console.warn('Gizli film posteri temizleme hatası:', e.message));
     fixRequestedMovieCreators()
         .then((r) => { if (r && r.ok) console.log('Creator fix:', r); })
-        .catch((e) => console.warn('Creator fix hatas?:', e.message));
+        .catch((e) => console.warn('Creator fix hatası:', e.message));
     seedYunusksFilms()
         .then((r) => { if (r && r.ok) console.log('Yunusks film seed:', r); })
-        .catch((e) => console.warn('Yunusks film seed hatasi:', e.message));
+        .catch((e) => console.warn('Yunusks film seed hatası:', e.message));
     (async () => {
         try {
             const { pool } = require('./db');

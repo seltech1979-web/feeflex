@@ -2905,46 +2905,6 @@ const I18N = {
         new_movie_btn: "Новый фильм",
         my_movies_edit_note: "Выберите фильм из списка, чтобы обновить постер или информацию.",
         my_movies_edit_hint: "Выбранный фильм загружен в форму. Измените данные и нажмите «Обновить фильм».",
-        upload_sub_required: "En prenumeration krävs för att lägga till en film.",
-        pay_with_pi: "Betala med Pi",
-        moderation_tab_pricing: "Prissättning",
-        pricing_title: "Priser för betalningar i appen",
-        pricing_subscription_price: "Prenumerationspris (Pi)",
-        pricing_subscription_days: "Prenumerationens längd (dagar)",
-        pricing_upload_fee: "Uppladdningsavgift för film (Pi)",
-        pricing_save: "Spara priser",
-        pricing_saved: "Priserna har sparats.",
-        pricing_save_error: "Det gick inte att spara priserna.",
-        pricing_split_title: "Poolfördelning (%) — summan måste vara 100",
-        pricing_viewer_share: "Tittarandel (%)",
-        pricing_creator_share: "Skaparandel (%)",
-        pricing_platform_share: "Plattformsandel (%)",
-        pricing_reserve_share: "Reservandel (%)",
-        upload_title_required: "Filmtitel krävs.",
-        upload_preview_title: "Förhandsgranskning",
-        upload_preview_note: "Förhandsgranskningen påverkar inte visningsräknarna.",
-        upload_preview_confirm: "Betala och skicka för granskning",
-        upload_preview_close: "Avbryt",
-        upload_fee_note: "Uppladdningsavgift: {fee} Pi. Filmen skickas för granskning efter betalning.",
-        upload_payment_waiting: "Väntar på betalning...",
-        upload_payment_cancelled: "Betalningen avbröts.",
-        upload_pending: "Filmen har skickats för granskning. Den publiceras efter godkännande.",
-        moderation_tab_badcontent: "Skadligt innehåll",
-        moderation_badcontent_title: "Granskning av skadligt innehåll",
-        moderation_badcontent_search_ph: "Sök efter film eller användarnamn...",
-        moderation_badcontent_search_btn: "Sök",
-        moderation_badcontent_empty: "Inga resultat hittades.",
-        moderation_badcontent_reason: "Orsak till borttagning att skicka till användaren",
-        moderation_badcontent_send_delete: "Skicka meddelande och ta bort",
-        moderation_badcontent_deleted: "Filmen borttagen och användaren meddelad.",
-        moderation_badcontent_reason_required: "Skriv en orsak till borttagningen.",
-        moderation_tab_pending: "Granskning",
-        moderation_pending_title: "Filmer som väntar på godkännande",
-        moderation_pending_empty: "Inga filmer väntar på godkännande.",
-        moderation_col_creator: "Skapare",
-        moderation_approve: "Godkänn",
-        moderation_reject: "Avvisa",
-        moderation_action_error: "Åtgärden kunde inte slutföras.",
         upload_update_btn: "Обновить фильм",
         upload_updated: "Фильм обновлён.",
         upload_poster_uploading: "Загрузка постера...",
@@ -3215,7 +3175,47 @@ const I18N = {
         upload_updated: "Film uppdaterad.",
         upload_poster_uploading: "Laddar upp poster...",
         clear_form_btn: "Rensa",
-        video_duration_label: "Videolängd"
+        video_duration_label: "Videolängd",
+        upload_sub_required: "En prenumeration krävs för att lägga till en film.",
+        pay_with_pi: "Betala med Pi",
+        moderation_tab_pricing: "Prissättning",
+        pricing_title: "Priser för betalningar i appen",
+        pricing_subscription_price: "Prenumerationspris (Pi)",
+        pricing_subscription_days: "Prenumerationens längd (dagar)",
+        pricing_upload_fee: "Uppladdningsavgift för film (Pi)",
+        pricing_save: "Spara priser",
+        pricing_saved: "Priserna har sparats.",
+        pricing_save_error: "Det gick inte att spara priserna.",
+        pricing_split_title: "Poolfördelning (%) — summan måste vara 100",
+        pricing_viewer_share: "Tittarandel (%)",
+        pricing_creator_share: "Skaparandel (%)",
+        pricing_platform_share: "Plattformsandel (%)",
+        pricing_reserve_share: "Reservandel (%)",
+        upload_title_required: "Filmtitel krävs.",
+        upload_preview_title: "Förhandsgranskning",
+        upload_preview_note: "Förhandsgranskningen påverkar inte visningsräknarna.",
+        upload_preview_confirm: "Betala och skicka för granskning",
+        upload_preview_close: "Avbryt",
+        upload_fee_note: "Uppladdningsavgift: {fee} Pi. Filmen skickas för granskning efter betalning.",
+        upload_payment_waiting: "Väntar på betalning...",
+        upload_payment_cancelled: "Betalningen avbröts.",
+        upload_pending: "Filmen har skickats för granskning. Den publiceras efter godkännande.",
+        moderation_tab_badcontent: "Skadligt innehåll",
+        moderation_badcontent_title: "Granskning av skadligt innehåll",
+        moderation_badcontent_search_ph: "Sök efter film eller användarnamn...",
+        moderation_badcontent_search_btn: "Sök",
+        moderation_badcontent_empty: "Inga resultat hittades.",
+        moderation_badcontent_reason: "Orsak till borttagning att skicka till användaren",
+        moderation_badcontent_send_delete: "Skicka meddelande och ta bort",
+        moderation_badcontent_deleted: "Filmen borttagen och användaren meddelad.",
+        moderation_badcontent_reason_required: "Skriv en orsak till borttagningen.",
+        moderation_tab_pending: "Granskning",
+        moderation_pending_title: "Filmer som väntar på godkännande",
+        moderation_pending_empty: "Inga filmer väntar på godkännande.",
+        moderation_col_creator: "Skapare",
+        moderation_approve: "Godkänn",
+        moderation_reject: "Avvisa",
+        moderation_action_error: "Åtgärden kunde inte slutföras.",
     }
 };
 
@@ -3818,7 +3818,7 @@ function sortedHomeMovies() {
         });
     }
 
-    // Son Eklenenler: aktif ?ne ??karma olanlar ?nce (?deme desc, sonra puan desc), sonra en yeni
+    // Son Eklenenler: aktif öne çıkarma olanlar önce (ödeme desc, sonra puan desc), sonra en yeni
     return list.sort(function (a, b) {
         const af = a.featured_active ? 1 : 0;
         const bf = b.featured_active ? 1 : 0;
@@ -4468,7 +4468,7 @@ async function startUploadPayment() {
         return;
     }
 
-    // Not: loadConfig burada await edilmez; config init/admin-save s?ras?nda g?ncellenir.
+    // Not: loadConfig burada await edilmez; config init/admin-save sırasında güncellenir.
     const fee = getUploadFee();
     if (status) status.textContent = t('upload_payment_waiting');
 
@@ -5837,7 +5837,7 @@ async function payForFeature(movieId) {
                 if (btn) btn.disabled = false;
             },
             onError: function (error, payment) {
-                console.error("?ne ??karma ?deme hatas?:", error, payment);
+                console.error("Öne çıkarma ödeme hatası:", error, payment);
                 alert(t("alert_payment_error"));
                 if (btn) btn.disabled = false;
             }
@@ -7970,14 +7970,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
             <div id="mod-tab-earnings" class="mod-tab-panel" hidden>
                 <div class="profile-grid" id="admin-earnings-grid" style="grid-template-columns:1fr;">
-                    <div class="stat"><p class="label" data-i18n="moderation_today_earnings">Bug?n?n kazanc?</p><p class="value" id="admin-earn-today">-</p><p class="muted small" id="admin-earn-today-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label" data-i18n="moderation_today_earnings">Bugünün kazancı</p><p class="value" id="admin-earn-today">-</p><p class="muted small" id="admin-earn-today-count" style="margin:6px 0 0;"></p></div>
                     <div class="stat"><p class="label" data-i18n="moderation_month_earnings">Bu ayın kazancı</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
                     <div class="stat"><p class="label" data-i18n="moderation_total_earnings">Tüm zamanlar kazancı</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
                 </div>
                 <p class="muted" style="margin-top:14px;" data-i18n="moderation_earnings_note">Bu değerler platform + rezerv payından gelen uygulama sahibi kazancını gösterir.</p>
 
                                 <div class="payments" style="margin-top:16px;">
-                    <div id="admin-earnings-breakdown"><p class="muted" data-i18n="loading">Y?kleniyor...</p></div>
+                    <div id="admin-earnings-breakdown"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
                 </div>
 
 <div class="payments" style="margin-top:16px;">

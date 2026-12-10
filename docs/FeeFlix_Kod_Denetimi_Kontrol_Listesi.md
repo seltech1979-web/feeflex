@@ -2,7 +2,7 @@
 
 - **Tarih:** 11 Aralık 2026
 - **Kapsam:** `backend/server.js`, `backend/store.js`, `backend/schema.sql`, `frontend/index.html`
-- **Durum:** Paket A tamamlandı. Paket B, C ve D bekliyor.
+- **Durum:** Paket A ve B tamamlandı. Paket C ve D bekliyor.
 - **İşaretler:** `[x]` tamamlandı, `[ ]` bekliyor, `[~]` devam ediyor.
 
 > Kural: Yeni Türkçe metinlerde `ı, İ, ş, Ş, ğ, Ğ, ü, Ü, ö, Ö, ç, Ç` karakterleri doğru kullanılmalı; ASCII karşılığı veya bozuk `?` kullanılmamalı.
@@ -64,16 +64,18 @@
 
 ### B-3. Rusça paketinde İsveççe anahtarlar
 
-- [ ] `frontend/index.html` içindeki 40 İsveççe anahtar `ru` paketinden çıkarılmalı.
-- [ ] Aynı anahtarlar `sv` paketine taşınmalı.
-- [ ] 10 dil paketinin anahtar sayıları karşılaştırılmalı; eksik anahtar kalmamalı.
+- [x] `frontend/index.html` içindeki 40 İsveççe anahtar `ru` paketinden çıkarıldı.
+- [x] Aynı anahtarlar `sv` paketine taşındı.
+- [x] 10 dil paketinin anahtar sayıları karşılaştırıldı; tüm diller **304** anahtar.
 
 ### B-4. Kullanıcıya görünen bozuk Türkçe metinler
 
-- [ ] `backend/server.js` içindeki `?` bozulmaları düzeltilmeli (ödeme, Tarife, moderasyon, bildirim metinleri).
-- [ ] `backend/store.js` içindeki bozuk öne çıkarma süresi hatası düzeltilmeli.
-- [ ] Seed film açıklaması (`server.js`) düzeltilmeli; veritabanındaki mevcut kayıt da güncellenmeli.
-- [ ] `frontend/index.html` içindeki `?` ayırıcıları `·` ile değiştirilmeli.
+- [x] `backend/server.js` içindeki bozuk Türkçe mesajlar düzeltildi (ödeme, Tarife, moderasyon, bildirim, doğrulama/log metinleri).
+- [x] `backend/store.js` içindeki bozuk öne çıkarma süresi hatası ve bozuk Türkçe yorumlar düzeltildi.
+- [x] Seed film açıklaması (`server.js`) doğru Türkçe karakterlerle düzeltildi.
+- [x] Seed açılışında `elephants-dream-2006` açıklaması bozuksa yalnızca açıklama alanı otomatik düzeltilir (poster/video'ya dokunmaz).
+- [x] `frontend/index.html` içindeki `?` ayırıcıları `·` ile değiştirildi; görünen bozuk fallback etiketler düzeltildi.
+- [ ] Canlı veritabanındaki mevcut bozuk film açıklaması kaydı, deploy sonrası seed/self-heal ile güncellenmeli (bu ortamdan canlı DB'ye yazılmadı).
 
 ---
 
@@ -139,6 +141,8 @@
 | 11.12.2026 | A-2 | `duration_days`, gerçek tutar/süre ile havuz hesabı, Tarife kaynaklı fiyat | `node --check` |
 | 11.12.2026 | A-5 | Sunucu tarafı Reels/süre kontrolü, süre kaydı, video değişince yeniden moderasyon | `node --check` + inline script kontrolü |
 | 11.12.2026 | A-12 | Approve/reject durum kontrolü, zorunlu silme gerekçesi, feature temizliği, admin bildirimi | `node --check` |
+| 11.12.2026 | B-3 | `ru` içindeki 40 İsveççe anahtar `sv` paketine taşındı | Anahtar sayısı kontrolü (10 dil × 304) |
+| 11.12.2026 | B-4 | Bozuk Türkçe mesajlar/ayırıcılar düzeltildi; seed açıklaması self-heal eklendi | `node --check` + metin taraması |
 
 ---
 
