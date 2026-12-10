@@ -4263,6 +4263,20 @@ function setModerationTab(tab) {
 async function loadModeration() {
     if (!currentIsAdmin) { showView('home'); return; }
     setModerationTab('reports');
+    // Onay bekleyen say?s?n? sekmede g?ster
+    loadAdminPendingCount();
+}
+
+async function loadAdminPendingCount() {
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+        const res = await fetch(API_BASE + '/api/admin/movies/pending', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (res.ok && data && data.success) {
+            setPendingCount((data.movies || []).length);
+        }
+    } catch (e) { /* sessiz */ }
 }
 
 function pricingField(id, label, value, step) {
@@ -4327,6 +4341,14 @@ async function saveAdminPricing() {
     }
 }
 
+function setPendingCount(count) {
+    const el = document.getElementById('mod-pending-count');
+    if (!el) return;
+    const n = Number(count) || 0;
+    el.textContent = '(' + n + ')';
+    el.style.display = 'inline';
+}
+
 async function loadAdminPending() {
     const body = document.getElementById('admin-pending-body');
     if (!body) return;
@@ -4341,6 +4363,7 @@ async function loadAdminPending() {
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('moderation_action_error'));
         const rows = Array.isArray(data.movies) ? data.movies : [];
+        setPendingCount(rows.length);
         if (!rows.length) {
             body.innerHTML = '<p class="muted" style="font-size:12pt;">' + escapeHtml(t('moderation_pending_empty')) + '</p>';
             return;
@@ -6613,7 +6636,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')" data-i18n="moderation_tab_reports">Raporlar</button>
                 <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazanç</button>
                 <button type="button" class="mod-tab" data-modtab="gainers" onclick="setModerationTab('gainers')" data-i18n="moderation_tab_gainers">Kazananlar</button>
-                <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')" data-i18n="moderation_tab_pending">Onay</button>
+                <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')"><span data-i18n="moderation_tab_pending">Onay</span> <span id="mod-pending-count" class="mod-count-badge" style="display:none;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
             </div>
 
