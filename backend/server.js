@@ -73,7 +73,13 @@ const {
     getPricingConfig,
     setPricingConfig,
     revenueSplitFromPricing,
-    getProratedMonthPool
+    getProratedMonthPool,
+    listUserFeaturedMovies,
+    createMovieFeature,
+    featurePlanMonths,
+    featurePriceForMonths,
+    getActiveFeaturedBoostMap,
+    ensureMovieFeaturesTable
 } = require("./store");
 
 const app = express();
