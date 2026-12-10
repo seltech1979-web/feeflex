@@ -2359,6 +2359,13 @@ app.post("/api/admin/movies/:id/delete", async (req, res) => {
             return res.status(500).json({ success: false, error: "Film silinemedi." });
         }
 
+        // Poster dosyas?n? da temizle (best-effort)
+        const posterPath = supabasePosterPath(movie.poster_url || "");
+        if (posterPath) {
+            deleteSupabaseObject(posterPath).catch((e) => console.warn("Silinen film posteri silinemedi:", e.message));
+            clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
+        }
+
         if (movie.creator_pi_uid && reason) {
             try {
                 await createNotification(
