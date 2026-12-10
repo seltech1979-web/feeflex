@@ -381,6 +381,7 @@ const I18N = {
         gainers_empty: "Henüz veri yok.",
         gainers_error: "Kazananlar listesi alınamadı.",
         moderation_comment_reports: "Yorum raporları",
+        moderation_today_earnings: "Bugünün kazancı",
         moderation_month_earnings: "Bu ayın kazancı",
         moderation_total_earnings: "Tüm zamanlar kazancı",
         moderation_earnings_note: "Bu değerler sahibin cüzdanına giren abonelik, film yükleme ve öne çıkarma ödemelerinin toplamını gösterir.",
@@ -672,6 +673,7 @@ const I18N = {
         gainers_empty: "No data yet.",
         gainers_error: "Could not load gainers list.",
         moderation_comment_reports: "Comment reports",
+        moderation_today_earnings: "Today's earnings",
         moderation_month_earnings: "This month's earnings",
         moderation_total_earnings: "All-time earnings",
         moderation_earnings_note: "These values show total payments received in the owner wallet: subscriptions, film upload fees, and featured placement earnings.",
@@ -963,6 +965,7 @@ const I18N = {
         gainers_empty: "Aún no hay datos.",
         gainers_error: "No se pudo cargar la lista de ganadores.",
         moderation_comment_reports: "Reportes de comentarios",
+        moderation_today_earnings: "Ganancias de hoy",
         moderation_month_earnings: "Ganancias de este mes",
         moderation_total_earnings: "Ganancias totales",
         moderation_earnings_note: "Estos valores muestran las ganancias del propietario por la parte de plataforma + reserva.",
@@ -1254,6 +1257,7 @@ const I18N = {
         gainers_empty: "لا توجد بيانات بعد.",
         gainers_error: "???? ????? ????? ????????.",
         moderation_comment_reports: "بلاغات التعليقات",
+        moderation_today_earnings: "أرباح اليوم",
         moderation_month_earnings: "أرباح هذا الشهر",
         moderation_total_earnings: "إجمالي الأرباح",
         moderation_earnings_note: "هذه القيم تعرض أرباح مالك التطبيق من حصة المنصة + الاحتياطي.",
@@ -1545,6 +1549,7 @@ const I18N = {
         gainers_empty: "暂无数据。",
         gainers_error: "?????????",
         moderation_comment_reports: "评论举报",
+        moderation_today_earnings: "今日收益",
         moderation_month_earnings: "本月收益",
         moderation_total_earnings: "总收益",
         moderation_earnings_note: "这些数值显示平台+储备份额带来的应用所有者收益。",
@@ -1836,6 +1841,7 @@ const I18N = {
         gainers_empty: "아직 데이터가 없습니다.",
         gainers_error: "?? ??? ???? ?????.",
         moderation_comment_reports: "댓글 신고",
+        moderation_today_earnings: "오늘 수익",
         moderation_month_earnings: "이번 달 수익",
         moderation_total_earnings: "전체 수익",
         moderation_earnings_note: "이 값은 플랫폼+예비비 몸에서 발생한 앱 소유자 수익을 보여줍니다.",
@@ -2127,6 +2133,7 @@ const I18N = {
         gainers_empty: "Pas encore de données.",
         gainers_error: "Impossible de charger la liste des gagnants.",
         moderation_comment_reports: "Signalements de commentaires",
+        moderation_today_earnings: "Gains d'aujourd'hui",
         moderation_month_earnings: "Revenus de ce mois",
         moderation_total_earnings: "Revenus totaux",
         moderation_earnings_note: "Ces valeurs montrent les revenus du propriétaire issus de la part plateforme + réserve.",
@@ -2418,6 +2425,7 @@ const I18N = {
         gainers_empty: "Noch keine Daten.",
         gainers_error: "Gewinnerliste konnte nicht geladen werden.",
         moderation_comment_reports: "Kommentar-Meldungen",
+        moderation_today_earnings: "Heutige Einnahmen",
         moderation_month_earnings: "Einnahmen dieses Monats",
         moderation_total_earnings: "Gesamteinnahmen",
         moderation_earnings_note: "Diese Werte zeigen die Inhabereinnahmen aus dem Plattform- + Reserve-Anteil und den Film-Upload-Geb?hren.",
@@ -2709,6 +2717,7 @@ const I18N = {
         gainers_empty: "Пока нет данных.",
         gainers_error: "?? ??????? ????????? ?????? ???????.",
         moderation_comment_reports: "Жалобы на комментарии",
+        moderation_today_earnings: "Доход за сегодня",
         moderation_month_earnings: "Доход за этот месяц",
         moderation_total_earnings: "Доход за всё время",
         moderation_earnings_note: "Эти значения показывают доход владельца приложения от доли платформа + резерв.",
@@ -3000,6 +3009,7 @@ const I18N = {
         gainers_empty: "Ingen data ännu.",
         gainers_error: "Kunde inte ladda vinnarlistan.",
         moderation_comment_reports: "Kommentarsrapporter",
+        moderation_today_earnings: "Dagens intäkter",
         moderation_month_earnings: "Denna månads intäkter",
         moderation_total_earnings: "Totala intäkter",
         moderation_earnings_note: "Dessa värden visar ägarens intäkter från plattform + reservandelen.",
@@ -5074,8 +5084,10 @@ function renderEarningsChart(series) {
 
 
 async function loadAdminEarnings() {
+    const todayEl = document.getElementById('admin-earn-today');
     const monthEl = document.getElementById('admin-earn-month');
     const totalEl = document.getElementById('admin-earn-total');
+    const todayCountEl = document.getElementById('admin-earn-today-count');
     const monthCountEl = document.getElementById('admin-earn-month-count');
     const totalCountEl = document.getElementById('admin-earn-total-count');
     const chartEl = document.getElementById('admin-earnings-chart');
@@ -5088,27 +5100,34 @@ async function loadAdminEarnings() {
         const res = await fetch(API_BASE + '/api/admin/earnings', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('moderation_earnings_error'));
+        if (todayEl) todayEl.textContent = formatPiExact(data.dailyEarnings || 0) + ' Pi';
         if (monthEl) monthEl.textContent = formatPiExact(data.monthlyEarnings) + ' Pi';
         if (totalEl) totalEl.textContent = formatPiExact(data.totalEarnings) + ' Pi';
 
         const b = data.breakdown || {};
+        const subD = Number(b.subscriptionCountDaily || 0);
         const subM = Number(b.subscriptionCountMonthly || 0);
         const subT = Number(b.subscriptionCountTotal || 0);
+        const upD = Number(b.uploadCountDaily || 0);
         const upM = Number(b.uploadCountMonthly || 0);
         const upT = Number(b.uploadCountTotal || 0);
+        const featD = Number(b.featureCountDaily || 0);
         const featM = Number(b.featureCountMonthly || 0);
         const featT = Number(b.featureCountTotal || 0);
         const countLine = function(sub, up, feat) {
             return t('earn_row_subscriptions') + ': ' + sub + '  ' + t('earn_row_upload_fees') + ': ' + up + '  ' + t('earn_row_feature_fees') + ': ' + feat;
         };
+        if (todayCountEl) todayCountEl.textContent = countLine(subD, upD, featD);
         if (monthCountEl) monthCountEl.textContent = countLine(subM, upM, featM);
         if (totalCountEl) totalCountEl.textContent = countLine(subT, upT, featT);
 
         if (breakdownEl) breakdownEl.innerHTML = renderEarningsBreakdown(data);
         if (chartEl) chartEl.innerHTML = renderEarningsChart(data.monthlySeries || []);
     } catch (err) {
+        if (todayEl) todayEl.textContent = '-';
         if (monthEl) monthEl.textContent = '-';
         if (totalEl) totalEl.textContent = '-';
+        if (todayCountEl) todayCountEl.textContent = err.message || t('moderation_earnings_error');
         if (monthCountEl) monthCountEl.textContent = err.message || t('moderation_earnings_error');
         if (breakdownEl) breakdownEl.innerHTML = '<p class="muted">' + escapeHtml(err.message || t('moderation_earnings_error')) + '</p>';
         if (chartEl) chartEl.innerHTML = '<p class="muted">' + escapeHtml(err.message || t('moderation_earnings_error')) + '</p>';
@@ -7571,7 +7590,8 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
 
             <div id="mod-tab-earnings" class="mod-tab-panel" hidden>
-                <div class="profile-grid profile-grid-pair" id="admin-earnings-grid">
+                <div class="profile-grid" id="admin-earnings-grid" style="grid-template-columns:1fr;">
+                    <div class="stat"><p class="label" data-i18n="moderation_today_earnings">Bug?n?n kazanc?</p><p class="value" id="admin-earn-today">-</p><p class="muted small" id="admin-earn-today-count" style="margin:6px 0 0;"></p></div>
                     <div class="stat"><p class="label" data-i18n="moderation_month_earnings">Bu ayın kazancı</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
                     <div class="stat"><p class="label" data-i18n="moderation_total_earnings">Tüm zamanlar kazancı</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
                 </div>

@@ -685,16 +685,16 @@ async function getCommentById(commentId) {
 async function getAdminEarningsSummary() {
     if (!hasDb) {
         return {
-            monthlyEarnings: 0, totalEarnings: 0,
-            monthlyCount: 0, totalCount: 0,
+            dailyEarnings: 0, monthlyEarnings: 0, totalEarnings: 0,
+            dailyCount: 0, monthlyCount: 0, totalCount: 0,
             monthlySeries: [],
             breakdown: {
-                subscriptionFeeMonthly: 0, subscriptionFeeTotal: 0,
-                uploadFeeMonthly: 0, uploadFeeTotal: 0,
-                featureFeeMonthly: 0, featureFeeTotal: 0,
-                subscriptionCountMonthly: 0, subscriptionCountTotal: 0,
-                uploadCountMonthly: 0, uploadCountTotal: 0,
-                featureCountMonthly: 0, featureCountTotal: 0
+                subscriptionFeeDaily: 0, subscriptionFeeMonthly: 0, subscriptionFeeTotal: 0,
+                uploadFeeDaily: 0, uploadFeeMonthly: 0, uploadFeeTotal: 0,
+                featureFeeDaily: 0, featureFeeMonthly: 0, featureFeeTotal: 0,
+                subscriptionCountDaily: 0, subscriptionCountMonthly: 0, subscriptionCountTotal: 0,
+                uploadCountDaily: 0, uploadCountMonthly: 0, uploadCountTotal: 0,
+                featureCountDaily: 0, featureCountMonthly: 0, featureCountTotal: 0
             }
         };
     }
@@ -748,6 +748,30 @@ async function getAdminEarningsSummary() {
            and not exists (select 1 from movie_features f where f.payment_id = p.payment_id)
            and date_trunc('month', coalesce(p.completed_at, p.created_at) at time zone 'UTC')
                = date_trunc('month', now() at time zone 'UTC')`
+    );
+
+    const dailySub = await pool.query(
+        `select count(*)::int as count, coalesce(sum(p.amount), 0)::float as total
+         from payments p
+         where p.status = 'completed'
+           and exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+           and date_trunc('day', coalesce(p.completed_at, p.created_at) at time zone 'UTC')
+               = date_trunc('day', now() at time zone 'UTC')`
+    );
+    const dailyUpload = await pool.query(
+        `select count(*)::int as count, coalesce(sum(p.amount), 0)::float as total
+         from payments p
+         where p.status = 'completed'
+           and not exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+           and not exists (select 1 from movie_features f where f.payment_id = p.payment_id)
+           and date_trunc('day', coalesce(p.completed_at, p.created_at) at time zone 'UTC')
+               = date_trunc('day', now() at time zone 'UTC')`
+    );
+    const dailyFeature = await pool.query(
+        `select count(*)::int as count, coalesce(sum(amount_pi), 0)::float as total
+         from movie_features
+         where created_at >= date_trunc('day', now() at time zone 'UTC')
+           and created_at < date_trunc('day', now() at time zone 'UTC') + interval '1 day'`
     );
 
     // ?lk tamamlanan ?deme ay?ndan bug?ne (UTC)
@@ -825,11 +849,15 @@ async function getAdminEarningsSummary() {
 
     const subscriptionFeeMonthly = Number(Number(monthlySub.rows[0]?.total || 0).toFixed(7));
     const subscriptionFeeTotal = Number(Number(totalSub.rows[0]?.total || 0).toFixed(7));
+    const subscriptionFeeDaily = Number(Number(dailySub.rows[0]?.total || 0).toFixed(7));
     const uploadFeeMonthly = Number(Number(monthlyUpload.rows[0]?.total || 0).toFixed(7));
+    const uploadFeeDaily = Number(Number(dailyUpload.rows[0]?.total || 0).toFixed(7));
     const featureFeeMonthly = Number(Number(monthlyFeature.rows[0]?.total || 0).toFixed(7));
+    const featureFeeDaily = Number(Number(dailyFeature.rows[0]?.total || 0).toFixed(7));
     const uploadFeeTotal = Number(Number(totalUpload.rows[0]?.total || 0).toFixed(7));
     const featureFeeTotal = Number(Number(totalFeature.rows[0]?.total || 0).toFixed(7));
 
+    const dailyEarnings = Number((subscriptionFeeDaily + uploadFeeDaily + featureFeeDaily).toFixed(7));
     const monthlyEarnings = Number((subscriptionFeeMonthly + uploadFeeMonthly + featureFeeMonthly).toFixed(7));
     const totalEarnings = Number((subscriptionFeeTotal + uploadFeeTotal + featureFeeTotal).toFixed(7));
 
@@ -838,18 +866,26 @@ async function getAdminEarningsSummary() {
         totalCount: Number(totalSub.rows[0]?.count || 0) + Number(totalUpload.rows[0]?.count || 0) + Number(totalFeature.rows[0]?.count || 0),
         monthlyEarnings,
         monthlyCount: Number(monthlySub.rows[0]?.count || 0) + Number(monthlyUpload.rows[0]?.count || 0) + Number(monthlyFeature.rows[0]?.count || 0),
+        dailyEarnings,
+        dailyCount: Number(dailySub.rows[0]?.count || 0) + Number(dailyUpload.rows[0]?.count || 0) + Number(dailyFeature.rows[0]?.count || 0),
         monthlySeries,
         breakdown: {
+            subscriptionFeeDaily,
             subscriptionFeeMonthly,
             subscriptionFeeTotal,
+            uploadFeeDaily,
             uploadFeeMonthly,
             uploadFeeTotal,
+            featureFeeDaily,
             featureFeeMonthly,
             featureFeeTotal,
+            subscriptionCountDaily: Number(dailySub.rows[0]?.count || 0),
             subscriptionCountMonthly: Number(monthlySub.rows[0]?.count || 0),
             subscriptionCountTotal: Number(totalSub.rows[0]?.count || 0),
+            uploadCountDaily: Number(dailyUpload.rows[0]?.count || 0),
             uploadCountMonthly: Number(monthlyUpload.rows[0]?.count || 0),
             uploadCountTotal: Number(totalUpload.rows[0]?.count || 0),
+            featureCountDaily: Number(dailyFeature.rows[0]?.count || 0),
             featureCountMonthly: Number(monthlyFeature.rows[0]?.count || 0),
             featureCountTotal: Number(totalFeature.rows[0]?.count || 0)
         }
