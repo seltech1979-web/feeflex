@@ -5660,9 +5660,9 @@ async function loadProfile() {
                     '<p class="label">' + escapeHtml(t("remaining")) + '</p>' +
                     remainingValue +
                 '</div>' +
-                '<div class="stat">' +
+                '<div class="stat" style="display:flex;flex-direction:column;">' +
                     '<p class="label">' + escapeHtml(t("end_date")) + '</p>' +
-                    '<p class="value">' + (sub.active ? escapeHtml(formatDate(sub.endsAt)) : "-") + '</p>' +
+                    '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + (sub.active ? escapeHtml(formatDate(sub.endsAt)) : "-") + '</p>' +
                 '</div>' +
             '</div>' +
             spendingHtml +
