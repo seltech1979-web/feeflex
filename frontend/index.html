@@ -3252,7 +3252,7 @@ function fileToPosterDataUrl(file, maxW, maxH, quality) {
     });
 }
 
-async function uploadPosterToSignedUrl(file) {
+async function uploadPosterToSignedUrl(file, movieId) {
     const token = getSessionToken();
     // Tek adim: tarayicida kucult, sunucuya gonder. Sunucu Supabase Storage'a yukler (kalici depo).
     // Boylece tarayici -> Supabase PUT'u CORS/CSP engeline takilmaz ve poster deploy sonrasi kaybolmaz.
@@ -3261,7 +3261,7 @@ async function uploadPosterToSignedUrl(file) {
         const res = await fetch(API_BASE + '/api/uploads/poster-file', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ dataUrl: dataUrl, fileName: file.name || 'poster.jpg' })
+            body: JSON.stringify({ dataUrl: dataUrl, fileName: file.name || 'poster.jpg', movieId: movieId || '' })
         });
         const data = await res.json();
         if (res.ok && data.success && data.publicUrl) {
@@ -3302,7 +3302,7 @@ async function submitFilmUpload(event) {
     try {
         if (posterFile) {
             status.textContent = t('upload_poster_uploading');
-            posterUrl = await uploadPosterToSignedUrl(posterFile);
+            posterUrl = await uploadPosterToSignedUrl(posterFile, selectedId);
         }
         status.textContent = isYoutubeLink(videoUrl) ? t('upload_checking_youtube') : t('upload_saving');
         const isEdit = Boolean(selectedId);

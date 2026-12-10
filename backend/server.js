@@ -6,6 +6,7 @@ const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const {
     listMovies,
     getMovie,
@@ -443,6 +444,15 @@ app.put("/api/movies/:id", async (req, res) => {
             title, genre, description, poster_url: poster_url || null, video_url, release_year
         });
         if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
+
+        // Poster degistiyse eski Supabase dosyasini sil (depolama sismesin).
+        const oldPosterUrl = existing.poster_url || '';
+        const newPosterUrl = movie.poster_url || '';
+        if (oldPosterUrl && oldPosterUrl !== newPosterUrl) {
+            const oldPath = supabasePosterPath(oldPosterUrl);
+            if (oldPath) deleteSupabaseObject(oldPath).catch(() => {});
+        }
+
         return res.json({ success: true, movie });
     } catch (error) {
         console.error("Film güncelleme hatası:", error);
@@ -1651,14 +1661,17 @@ function getSupabaseStorageConfig() {
 
 // Poster binary'sini dogrudan Supabase Storage'a yukler (service role key ile, sunucu tarafi).
 // Basarili olursa public URL, olmazsa null doner. Boylece tarayici CORS/CSP engeline takilmaz.
-async function uploadPosterBufferToSupabase(buf, contentType, ext, userLabel) {
+async function uploadPosterBufferToSupabase(buf, contentType, ext, userLabel, baseName) {
     const { url, key, bucket } = getSupabaseStorageConfig();
     if (!url || !key) {
         console.error('Supabase poster upload skipped: missing SUPABASE_URL or service role key');
         return null;
     }
     const safeUid = String(userLabel || 'user').replace(/[^a-zA-Z0-9_-]/g, '') || 'user';
-    const objectPath = 'posters/' + safeUid + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + '.' + ext;
+    // Icerik adresli dosya adi: ayni gorsel tekrar yuklenirse ayni dosyanin uzerine yazilir (depolama sismez).
+    const hash = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 10);
+    const safeBase = String(baseName || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
+    const objectPath = 'posters/' + safeUid + '/' + (safeBase ? safeBase + '-' : '') + hash + '.' + ext;
     const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
     const endpoint = url + '/storage/v1/object/' + encodeURIComponent(bucket) + '/' + encodedPath;
 
@@ -1705,6 +1718,43 @@ async function uploadPosterBufferToSupabase(buf, contentType, ext, userLabel) {
     }
 }
 
+// Supabase Storage'dan bir nesneyi siler (poster degisince eski dosya depolamada kalmasin).
+async function deleteSupabaseObject(objectPath) {
+    const { url, key, bucket } = getSupabaseStorageConfig();
+    if (!url || !key || !objectPath) return false;
+    try {
+        const r = await fetch(url + '/storage/v1/object/' + encodeURIComponent(bucket), {
+            method: 'DELETE',
+            headers: {
+                'Authorization': 'Bearer ' + key,
+                'apikey': key,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ prefixes: [objectPath] })
+        });
+        if (!r.ok) {
+            const detail = await r.text().catch(() => '');
+            console.error('Supabase delete error:', r.status, detail);
+            return false;
+        }
+        return true;
+    } catch (error) {
+        console.error('Supabase delete exception:', error && error.message ? error.message : error);
+        return false;
+    }
+}
+
+// Poster URL'si bizim bucket'imizdeyse nesne yolunu cikarir (yoksa null).
+function supabasePosterPath(posterUrl) {
+    const { url, bucket } = getSupabaseStorageConfig();
+    if (!url || !posterUrl) return null;
+    const marker = '/storage/v1/object/public/' + bucket + '/';
+    const idx = String(posterUrl).indexOf(marker);
+    if (idx < 0) return null;
+    const rest = String(posterUrl).slice(idx + marker.length).split('?')[0];
+    try { return decodeURIComponent(rest); } catch (e) { return rest; }
+}
+
 
 // Yerel poster kaydı (Supabase yoksa fallback): frontend/assets/posters altına yazar
 app.post('/api/uploads/poster-file', async (req, res) => {
@@ -1712,7 +1762,8 @@ app.post('/api/uploads/poster-file', async (req, res) => {
         const user = await getAuthUser(req);
         if (!user) return res.status(401).json({ success: false, error: 'Oturum bulunamadı.' });
 
-        const { dataUrl, fileName } = req.body || {};
+        const { dataUrl, fileName, movieId } = req.body || {};
+        const safeMovieId = String(movieId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
         if (typeof dataUrl !== 'string' || !/^data:image\/(png|jpeg|jpg|webp);base64,/.test(dataUrl)) {
             return res.status(400).json({ success: false, error: 'Geçersiz poster dosyası.' });
         }
@@ -1728,7 +1779,7 @@ app.post('/api/uploads/poster-file', async (req, res) => {
 
         // 1) Kalıcı depo: Supabase Storage (deploy sonrası kaybolmaz)
         const contentType = ext === 'jpg' ? 'image/jpeg' : ('image/' + ext);
-        const supabaseUrl = await uploadPosterBufferToSupabase(buf, contentType, ext, user.uid);
+        const supabaseUrl = await uploadPosterBufferToSupabase(buf, contentType, ext, user.uid, safeMovieId ? ('movie-' + safeMovieId) : '');
         if (supabaseUrl) {
             console.log('Poster Supabase Storage\'a yuklendi:', supabaseUrl);
             return res.json({ success: true, publicUrl: supabaseUrl, path: supabaseUrl, storage: 'supabase' });
