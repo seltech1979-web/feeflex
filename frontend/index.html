@@ -6693,6 +6693,9 @@ document.addEventListener("DOMContentLoaded", function () {
             background: #14101f;
             border-bottom: 1px solid #241b33;
             overflow-x: auto;
+            position: sticky;
+            top: 78px;
+            z-index: 49;
         }
         .subnav a {
             color: #c9bfd8;
@@ -6706,8 +6709,11 @@ document.addEventListener("DOMContentLoaded", function () {
             text-align: center;
             background: linear-gradient(135deg, #25153c, #100d1b);
             max-width: 760px;
-            margin: 18px auto 0;
+            margin: 0 auto;
             border-radius: 16px;
+            position: sticky;
+            top: 118px;
+            z-index: 30;
         }
         .hero h1 { font-size: 44px; margin: 0 0 10px; }
         .hero p { color: #c9bfd8; font-size: 18px; margin: 0 0 18px; }
@@ -7269,11 +7275,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         @media(max-width:600px) {
             .hero h1 { font-size: 34px; }
+            .hero { top: 98px; margin: 0 auto; }
             header { padding: 10px 4%; gap: 8px; }
             .brand-logo { height: 44px; width: 44px; }
             .brand-text { font-size: 20px; }
             .login-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
-            .subnav { gap: 14px; padding: 8px 5%; }
+            .subnav { gap: 14px; padding: 8px 5%; top: 64px; }
         }
 
         [hidden] { display: none !important; }
