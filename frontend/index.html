@@ -3009,7 +3009,7 @@ async function startSubscription() {
         return;
     }
 
-    await loadConfig();
+    // Not: burada await kullanma; Pi Browser'da createPayment kullan?c? jesti zincirinde kalmal?.
     const config = getSubConfig();
 
     if (!config.paymentsEnabled) {
@@ -3681,7 +3681,7 @@ async function startUploadPayment() {
         return;
     }
 
-    await loadConfig();
+    // Not: loadConfig burada await edilmez; config init/admin-save s?ras?nda g?ncellenir.
     const fee = getUploadFee();
     if (status) status.textContent = t('upload_payment_waiting');
 
