@@ -917,13 +917,12 @@ async function computeTopEarnersForMonthList(months, limit) {
             for (const m of movieOwnerRows) creatorByMovie.set(m.id, m.creator_pi_uid);
         }
 
-        // viewer earnings (from watching) - ayda film basina 1 kez, kendi filminde izleyici kazanci yok
+        // viewer earnings (from watching) - ayda film basina 1 kez (uretici kendi filminde de kazanabilir)
         for (const r of viewRows) {
             const uid = r.pi_uid;
             const v = Math.min(1, Number(r.views || 0));
             const mv = movieTotals.get(r.movie_id) || 0;
             if (!uid || v <= 0 || mv <= 0) continue;
-            if (creatorByMovie.get(r.movie_id) === uid) continue;
             const movieViewerPool = viewersPool * (mv / totalViews);
             const earned = movieViewerPool * (v / mv);
             const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
