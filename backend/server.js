@@ -640,7 +640,7 @@ app.put("/api/movies/:id", async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
 
         const existing = await getMovie(req.params.id);
-        if (!existing || !['published', 'pending'].includes(existing.status)) {
+        if (!existing || existing.status !== 'published') {
             return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
         if (existing.creator_pi_uid !== user.uid) {
