@@ -360,10 +360,10 @@ async function listUserPayments(piUid, limit = 10) {
 
 // İzlenme kaydı: aynı kullanıcı aynı filmi 24 saatte bir kez sayılır
 async function recordView(movieId, piUid) {
+    // Kural: ayn? kullan?c? + ayn? film = takvim ay?nda 1 kez saya?/kazan?
     if (!hasDb) {
-        const key = `${movieId}:${piUid}`;
-        const last = memory.views.get(key) || 0;
-        if (Date.now() - last < 24 * 60 * 60 * 1000) return false;
+        const key = `${movieId}:${piUid}:${new Date().toISOString().slice(0, 7)}`;
+        if (memory.views.get(key)) return false;
         memory.views.set(key, Date.now());
         return true;
     }
@@ -374,7 +374,7 @@ async function recordView(movieId, piUid) {
          where not exists (
              select 1 from views
              where movie_id = $1 and pi_uid = $2
-               and created_at > now() - interval '24 hours'
+               and date_trunc('month', created_at at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
          )
          returning id`,
         [movieId, piUid]
@@ -907,37 +907,39 @@ async function computeTopEarnersForMonthList(months, limit) {
             movieTotals.set(r.movie_id, (movieTotals.get(r.movie_id) || 0) + Number(r.views || 0));
         }
 
-        // viewer earnings (from watching)
+        const movieIds = Array.from(movieTotals.keys());
+        const creatorByMovie = new Map();
+        if (movieIds.length) {
+            const { rows: movieOwnerRows } = await pool.query(
+                `select id, creator_pi_uid from movies where id = any($1::text[])`,
+                [movieIds]
+            );
+            for (const m of movieOwnerRows) creatorByMovie.set(m.id, m.creator_pi_uid);
+        }
+
+        // viewer earnings (from watching) - ayda film basina 1 kez, kendi filminde izleyici kazanci yok
         for (const r of viewRows) {
             const uid = r.pi_uid;
-            const v = Number(r.views || 0);
+            const v = Math.min(1, Number(r.views || 0));
             const mv = movieTotals.get(r.movie_id) || 0;
             if (!uid || v <= 0 || mv <= 0) continue;
+            if (creatorByMovie.get(r.movie_id) === uid) continue;
             const movieViewerPool = viewersPool * (mv / totalViews);
             const earned = movieViewerPool * (v / mv);
-            const rec = totals.get(uid) || { pi_uid: uid, views: 0, earnings: 0 };
+            const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
             rec.views += v;
-            rec.earnings += earned;
+            rec.watchEarnings += earned;
             totals.set(uid, rec);
         }
 
         // creator earnings (from own movies' views)
-        const movieIds = Array.from(movieTotals.keys());
-        if (movieIds.length) {
-            const { rows: movies } = await pool.query(
-                `select id, creator_pi_uid from movies where id = any($1::text[])`,
-                [movieIds]
-            );
-            const creatorByMovie = new Map();
-            for (const m of movies) creatorByMovie.set(m.id, m.creator_pi_uid);
-            for (const [movieId, mv] of movieTotals.entries()) {
-                const creatorUid = creatorByMovie.get(movieId);
-                if (!creatorUid || mv <= 0) continue;
-                const earned = creatorsPool * (mv / totalViews);
-                const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, earnings: 0 };
-                rec.earnings += earned;
-                totals.set(creatorUid, rec);
-            }
+        for (const [movieId, mv] of movieTotals.entries()) {
+            const creatorUid = creatorByMovie.get(movieId);
+            if (!creatorUid || mv <= 0) continue;
+            const earned = creatorsPool * (mv / totalViews);
+            const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
+            rec.creatorEarnings += earned;
+            totals.set(creatorUid, rec);
         }
     }
 
