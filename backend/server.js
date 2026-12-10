@@ -2365,7 +2365,7 @@ async function seedYunusksFilms() {
                 title: 'Night of the Living Dead (1968)',
                 genre: 'Horror',
                 description: 'George A. Romero classic. Public Domain.',
-                poster_url: 'https://archive.org/services/img/night_of_the_living_dead',
+                poster_url: 'https://image.tmdb.org/t/p/w500/rb2NWyb008u1EcKCOyXs2Nmj0ra.jpg',
                 trailer_url: null,
                 video_url: 'https://archive.org/details/night_of_the_living_dead',
                 creator_pi_uid: uid,
@@ -2378,7 +2378,7 @@ async function seedYunusksFilms() {
                 title: 'Big Buck Bunny (2008) - PeerTube',
                 genre: 'Animation',
                 description: 'Blender Foundation open movie. CC BY. (PeerTube source)',
-                poster_url: 'https://spectra.video/lazy-static/thumbnails/b0e35802-f916-4707-89d9-556a43d86616.jpg',
+                poster_url: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/maxresdefault.jpg',
                 trailer_url: null,
                 video_url: 'https://spectra.video/videos/watch/bc8ebeb0-2154-45b6-9868-c3f355e4aa1d',
                 creator_pi_uid: uid,
@@ -2391,7 +2391,14 @@ async function seedYunusksFilms() {
         let created = 0;
         for (const film of films) {
             const existing = await getMovie(film.id);
-            if (existing) continue;
+            if (existing) {
+                // poster duzeltmesi (varsa guncelle)
+                if (film.poster_url && existing.poster_url !== film.poster_url) {
+                    const { pool } = require('./db');
+                    if (pool) await pool.query('update movies set poster_url=$2 where id=$1', [film.id, film.poster_url]);
+                }
+                continue;
+            }
             await createMovie(film);
             created++;
         }
