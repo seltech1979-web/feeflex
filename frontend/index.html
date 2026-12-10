@@ -4571,7 +4571,8 @@ async function moderateMovie(movieId, action) {
 function renderGainersTable(rows) {
     const list = Array.isArray(rows) ? rows : [];
     if (!list.length) return '<p class="muted" style="font-size:12pt;">' + escapeHtml(t('gainers_empty')) + '</p>';
-    return '<table class="gainers-table">' +
+    return '<div style="max-height:420px; overflow-y:auto; overflow-x:auto;">' +
+        '<table class="gainers-table">' +
         '<thead><tr>' +
         '<th>#</th>' +
         '<th>' + escapeHtml(t('gainers_col_user')) + '</th>' +
@@ -4586,7 +4587,7 @@ function renderGainersTable(rows) {
                 '<td>' + escapeHtml(formatPiExact(r.earningsPi || 0)) + '</td>' +
                 '</tr>';
         }).join('') +
-        '</tbody></table>';
+        '</tbody></table></div>';
 }
 
 async function loadAdminGainers() {
@@ -4601,7 +4602,7 @@ async function loadAdminGainers() {
     try {
         if (monthEl) monthEl.innerHTML = '<p class="muted" style="font-size:12pt;">' + escapeHtml(t('loading')) + '</p>';
         if (allEl) allEl.innerHTML = '<p class="muted" style="font-size:12pt;">' + escapeHtml(t('loading')) + '</p>';
-        const res = await fetch(API_BASE + '/api/admin/gainers?limit=10', { headers: { 'Authorization': 'Bearer ' + token } });
+        const res = await fetch(API_BASE + '/api/admin/gainers?limit=50', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('gainers_error'));
         if (monthEl) monthEl.innerHTML = renderGainersTable(data.monthly || []);
