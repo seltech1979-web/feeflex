@@ -5362,7 +5362,7 @@ function openFeatureModal(movieId) {
     document.body.appendChild(modal);
     syncBodyScrollLock();
     syncFeaturePayButton();
-    refreshFeatureModalDays(movieId);
+    try { refreshFeatureModalDays(movieId); } catch (_) {}
 }
 
 function featurePlanOptionHtml(months, movieId) {
@@ -5444,7 +5444,7 @@ async function payForFeature(movieId) {
                         if (!row) { row = { movie_id: movieId, days_left: 0 }; data.featured.push(row); }
                         row.days_left = Number(afterDays || 0) + (Number(months || 0) * 30);
                     }
-                    refreshFeatureModalDays(movieId);
+                    try { refreshFeatureModalDays(movieId); } catch (_) {}
                     loadMovies().catch(function () {});
                     await new Promise(function (r) { setTimeout(r, 60); });
                     alert(t("feature_payment_success"));
