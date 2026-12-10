@@ -1473,14 +1473,21 @@ async function listUserFeaturedMovies(piUid) {
     if (!hasDb || !piUid) return [];
     await ensureMovieFeaturesTable();
     const { rows } = await pool.query(
-        `select f.id, f.movie_id, f.amount_pi, f.months, f.starts_at, f.ends_at, f.created_at,
-                m.title, m.poster_url,
-                greatest(0, ceil(extract(epoch from (f.ends_at - now())) / 86400))::int as days_left,
-                (f.ends_at > now()) as is_active
+        `select f.movie_id,
+                sum(f.amount_pi)::float as amount_pi,
+                sum(f.months)::int as months,
+                min(f.starts_at) as starts_at,
+                max(f.ends_at) as ends_at,
+                max(f.created_at) as created_at,
+                max(m.title) as title,
+                max(m.poster_url) as poster_url,
+                sum(greatest(0, ceil(extract(epoch from (f.ends_at - now())) / 86400)))::int as days_left,
+                bool_or(f.ends_at > now()) as is_active
          from movie_features f
          left join movies m on m.id = f.movie_id
          where f.pi_uid = $1
-         order by f.created_at desc
+         group by f.movie_id
+         order by bool_or(f.ends_at > now()) desc, sum(f.amount_pi) desc, max(f.created_at) desc
          limit 100`,
         [piUid]
     );
@@ -1493,7 +1500,7 @@ async function getActiveFeaturedBoostMap() {
     await ensureMovieFeaturesTable();
     const { rows } = await pool.query(
         `select movie_id,
-                max(amount_pi)::float as max_amount,
+                sum(amount_pi)::float as total_amount,
                 max(ends_at) as ends_at
          from movie_features
          where ends_at > now()
@@ -1503,7 +1510,7 @@ async function getActiveFeaturedBoostMap() {
     for (const r of rows) {
         const endsAt = r.ends_at ? new Date(r.ends_at).getTime() : 0;
         const daysLeft = Math.max(0, Math.ceil((endsAt - Date.now()) / 86400000));
-        map.set(r.movie_id, { maxAmount: Number(r.max_amount || 0), daysLeft });
+        map.set(r.movie_id, { maxAmount: Number(r.total_amount || 0), daysLeft });
     }
     return map;
 }

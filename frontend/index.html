@@ -5135,11 +5135,11 @@ function openFeatureModal(movieId) {
         +     '<p style="margin:0 0 6px;color:#f3ecdf;font-weight:700;font-size:16px;">' + escapeHtml(film.title || movieId) + '</p>'
         +     (meta ? '<p style="margin:0 0 10px;color:#cbbfde;font-size:13px;">' + escapeHtml(meta) + '</p>' : '')
         +     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;color:#d8cfee;font-size:13px;">'
-        +       '<span title="' + escapeHtml(t('col_views')) + '">?? ' + escapeHtml(String(viewCount)) + '</span>'
-        +       '<span title="' + escapeHtml(t('like')) + '">? ' + escapeHtml(String(likeCount)) + '</span>'
-        +       '<span title="' + escapeHtml(t('comments_title')) + '">?? ' + escapeHtml(String(commentCount)) + '</span>'
-        +       '<span title="' + escapeHtml(t('favorites_title')) + '">?? ' + escapeHtml(String(favCount)) + '</span>'
-        +       '<span title="' + escapeHtml(t('rating_avg')) + '" style="grid-column:1/-1;">? ' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ')</span>'
+        +       '<span title="' + escapeHtml(t('col_views')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + escapeHtml(String(viewCount)) + '</span>'
+        +       '<span title="' + escapeHtml(t('like')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.6a4.5 4.5 0 00-7.8-3L12 6.6l-1-1a4.5 4.5 0 00-7.8 3c0 1.4.6 2.7 1.6 3.6L12 19l7.2-6.8c1-.9 1.6-2.2 1.6-3.6z"/></svg>' + escapeHtml(String(likeCount)) + '</span>'
+        +       '<span title="' + escapeHtml(t('comments_title')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>' + escapeHtml(String(commentCount)) + '</span>'
+        +       '<span title="' + escapeHtml(t('favorites_title')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>' + escapeHtml(String(favCount)) + '</span>'
+        +       '<span title="' + escapeHtml(t('rating_avg')) + '" style="grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="#e3b341" stroke="#e3b341" stroke-width="1.2" aria-hidden="true"><path d="M12 2.8l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 17.9 6.1 21l1.13-6.58L2.45 9.74l6.6-.96L12 2.8z"/></svg>' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ')</span>'
         +     '</div>'
         +   '</div>'
         + '</div>'
@@ -5189,10 +5189,8 @@ async function payForFeature(movieId) {
         alert(t("alert_login_required"));
         return;
     }
-    if (!piReady) {
-        await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]);
-    }
     if (!window.Pi || !piReady) {
+        initPi();
         alert(t("alert_sdk_not_ready"));
         return;
     }
@@ -5444,10 +5442,10 @@ async function loadProfile() {
                 '</div>' +
             '</div>' +
             '<div class="profile-actions">' + actionButton + '</div>' +
-            favoritesHtml +
-            watchHistoryHtml +
             filmsHtml +
             featuredHtml +
+            favoritesHtml +
+            watchHistoryHtml +
             paymentsHtml;
 
     } catch (error) {
