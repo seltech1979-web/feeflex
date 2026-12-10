@@ -712,16 +712,17 @@ app.post("/api/movies/:id/hide", async (req, res) => {
 app.get("/api/movies/:id", async (req, res) => {
     try {
         const movie = await getMovie(req.params.id);
+        const user = await getAuthUser(req);
+        const admin = isAdminUser(user);
 
-        if (!movie || movie.status !== 'published') {
+        if (!movie || (movie.status !== 'published' && !admin)) {
             return res.status(404).json({
                 success: false,
                 error: "Film bulunamadı."
             });
         }
 
-        const user = await getAuthUser(req);
-        const canWatchFull = user ? await isSubscribed(user.uid) : false;
+        const canWatchFull = user ? (admin || await isSubscribed(user.uid)) : false;
         let likedByMe = false;
         let favoritedByMe = false;
         if (user) {

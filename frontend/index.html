@@ -432,6 +432,8 @@ const I18N = {
         upload_video_required: "Video linki gerekli.",
         upload_url_invalid: "Lütfen geçerli bir http/https linki gir.",
         upload_checking_youtube: "YouTube linki kontrol ediliyor...",
+        upload_checking_duration: "Video süresi kontrol ediliyor...",
+        upload_duration_zero: "Video süresi 0 görünüyor. Bu video eklenemez.",
         upload_youtube_invalid: "Bu YouTube linki oynatılamıyor veya gömülü oynatmaya izin vermiyor.",
         upload_saving: "Film kaydediliyor...",
         upload_saved: "Film kaydedildi.",
@@ -725,6 +727,8 @@ const I18N = {
         upload_video_required: "Video link is required.",
         upload_url_invalid: "Please enter a valid http/https link.",
         upload_checking_youtube: "Checking YouTube link...",
+        upload_checking_duration: "Checking video duration...",
+        upload_duration_zero: "Video duration is 0. This video cannot be added.",
         upload_youtube_invalid: "This YouTube link cannot be played or embedding is not allowed.",
         upload_saving: "Saving movie...",
         upload_saved: "Movie saved.",
@@ -1018,6 +1022,8 @@ const I18N = {
         upload_video_required: "El enlace del video es obligatorio.",
         upload_url_invalid: "Introduce un enlace http/https válido.",
         upload_checking_youtube: "Comprobando el enlace de YouTube...",
+        upload_checking_duration: "Comprobando la duración del video...",
+        upload_duration_zero: "La duración del video es 0. Este video no se puede agregar.",
         upload_youtube_invalid: "Este enlace de YouTube no se puede reproducir o no permite inserción.",
         upload_saving: "Guardando película...",
         upload_saved: "Película guardada.",
@@ -1311,6 +1317,8 @@ const I18N = {
         upload_video_required: "رابط الفيديو مطلوب.",
         upload_url_invalid: "يرجى إدخال رابط http/https صالح.",
         upload_checking_youtube: "جارٍ التحقق من رابط YouTube...",
+        upload_checking_duration: "جارٍ التحقق من مدة الفيديو...",
+        upload_duration_zero: "مدة الفيديو 0. لا يمكن إضافة هذا الفيديو.",
         upload_youtube_invalid: "لا يمكن تشغيل رابط YouTube هذا أو أن التضمين غير مسموح.",
         upload_saving: "جارٍ حفظ الفيلم...",
         upload_saved: "تم حفظ الفيلم.",
@@ -1604,6 +1612,8 @@ const I18N = {
         upload_video_required: "视频链接为必填项。",
         upload_url_invalid: "请输入有效的 http/https 链接。",
         upload_checking_youtube: "正在检查 YouTube 链接...",
+        upload_checking_duration: "正在检查视频时长...",
+        upload_duration_zero: "视频时长为 0，无法添加此视频。",
         upload_youtube_invalid: "此 YouTube 链接无法播放或不允许嵌入。",
         upload_saving: "正在保存电影...",
         upload_saved: "电影已保存。",
@@ -1897,6 +1907,8 @@ const I18N = {
         upload_video_required: "동영상 링크가 필요합니다.",
         upload_url_invalid: "유효한 http/https 링크를 입력하세요.",
         upload_checking_youtube: "YouTube 링크 확인 중...",
+        upload_checking_duration: "동영상 길이 확인 중...",
+        upload_duration_zero: "동영상 길이가 0입니다. 이 동영상은 추가할 수 없습니다.",
         upload_youtube_invalid: "이 YouTube 링크는 재생할 수 없거나 퍼가기가 허용되지 않습니다.",
         upload_saving: "영화 저장 중...",
         upload_saved: "영화가 저장되었습니다.",
@@ -2190,6 +2202,8 @@ const I18N = {
         upload_video_required: "Le lien vidéo est requis.",
         upload_url_invalid: "Veuillez entrer un lien http/https valide.",
         upload_checking_youtube: "Vérification du lien YouTube...",
+        upload_checking_duration: "Vérification de la durée de la vidéo...",
+        upload_duration_zero: "La durée de la vidéo est 0. Cette vidéo ne peut pas être ajoutée.",
         upload_youtube_invalid: "Ce lien YouTube ne peut pas être lu ou l'intégration n'est pas autorisée.",
         upload_saving: "Enregistrement du film...",
         upload_saved: "Film enregistré.",
@@ -2483,6 +2497,8 @@ const I18N = {
         upload_video_required: "Video-Link ist erforderlich.",
         upload_url_invalid: "Bitte gib einen gültigen http/https-Link ein.",
         upload_checking_youtube: "YouTube-Link wird geprüft...",
+        upload_checking_duration: "Videodauer wird geprüft...",
+        upload_duration_zero: "Die Videodauer ist 0. Dieses Video kann nicht hinzugefügt werden.",
         upload_youtube_invalid: "Dieser YouTube-Link kann nicht abgespielt werden oder Einbettung ist nicht erlaubt.",
         upload_saving: "Film wird gespeichert...",
         upload_saved: "Film gespeichert.",
@@ -2776,6 +2792,8 @@ const I18N = {
         upload_video_required: "Нужна ссылка на видео.",
         upload_url_invalid: "Введите корректную ссылку http/https.",
         upload_checking_youtube: "Проверка ссылки YouTube...",
+        upload_checking_duration: "Проверка длительности видео...",
+        upload_duration_zero: "Длительность видео равна 0. Это видео нельзя добавить.",
         upload_youtube_invalid: "Эту ссылку YouTube нельзя воспроизвести или встраивание запрещено.",
         upload_saving: "Сохранение фильма...",
         upload_saved: "Фильм сохранён.",
@@ -3069,6 +3087,8 @@ const I18N = {
         upload_video_required: "Videolänk krävs.",
         upload_url_invalid: "Ange en giltig http/https-länk.",
         upload_checking_youtube: "Kontrollerar YouTube-länken...",
+        upload_checking_duration: "Kontrollerar videolängd...",
+        upload_duration_zero: "Videons längd är 0. Den här videon kan inte läggas till.",
         upload_youtube_invalid: "Den här YouTube-länken kan inte spelas upp eller inbäddning är inte tillåten.",
         upload_saving: "Sparar film...",
         upload_saved: "Film sparad.",
@@ -3286,6 +3306,9 @@ function updateAdminUi() {
     if (!currentIsAdmin) {
         const modPanel = document.getElementById('moderasyon');
         if (modPanel && !modPanel.hidden) showView('home');
+    } else {
+        loadAdminPendingCount();
+        loadAdminReportsCount();
     }
 }
 
@@ -4001,6 +4024,47 @@ async function fetchUploadVideoMeta(url) {
         if (res.ok && data && data.success) showUploadVideoDuration(data.duration_seconds);
     } catch (_) { /* sessiz */ }
 }
+function probeVideoDuration(url) {
+    return new Promise(function (resolve) {
+        try {
+            const v = document.createElement('video');
+            let done = false;
+            const finish = function (val) {
+                if (done) return;
+                done = true;
+                try { v.removeAttribute('src'); v.load(); } catch (_) {}
+                resolve(val);
+            };
+            const timer = setTimeout(function () { finish(null); }, 8000);
+            v.preload = 'metadata';
+            v.onloadedmetadata = function () {
+                clearTimeout(timer);
+                const d = Number(v.duration);
+                finish(Number.isFinite(d) ? d : null);
+            };
+            v.onerror = function () { clearTimeout(timer); finish(null); };
+            v.src = url;
+        } catch (_) { resolve(null); }
+    });
+}
+
+async function getVideoDurationSeconds(url) {
+    if (!url) return null;
+    if (isYoutubeLink(url)) {
+        const token = getSessionToken();
+        if (!token) return null;
+        try {
+            const res = await fetch(API_BASE + '/api/video-meta?url=' + encodeURIComponent(url), {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await res.json();
+            if (res.ok && data && data.success) return Number(data.duration_seconds || 0);
+            return null;
+        } catch (_) { return null; }
+    }
+    return await probeVideoDuration(url);
+}
+
 function onVideoUrlInput() {
     const input = document.getElementById('up-video-url');
     if (!input) return;
@@ -4299,6 +4363,18 @@ async function submitFilmUpload(event, paymentId) {
     // Poster dosyadan seçildiyse URL alanını zorunlu/format kontrolünden muaf tut (sunucuya yüklenip URL üretilecek)
     if (!posterFile && posterUrl && !/^https?:\/\//i.test(posterUrl) && !/^data:image\//i.test(posterUrl) && !/^\/assets\/posters\//i.test(posterUrl)) { alert(t('upload_url_invalid')); return; }
 
+    if (status) status.textContent = t('upload_checking_duration');
+    try {
+        const durationSec = await getVideoDurationSeconds(videoUrl);
+        if (durationSec !== null && Number(durationSec) <= 0) {
+            if (status) status.textContent = t('upload_duration_zero');
+            alert(t('upload_duration_zero'));
+            return;
+        }
+    } catch (_) {
+        // Süre okunamazsa (CORS vb.) yüklemeyi durdurma; sadece süre 0 ise engellenir.
+    }
+
     btn.disabled = true;
     try {
         if (posterFile) {
@@ -4438,12 +4514,13 @@ function syncBodyScrollLock() {
     document.body.style.overflow = (movieOpen || featureOpen) ? 'hidden' : '';
 }
 
-async function openMovie(id, trailerOnly, focusComments) {
+async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
     currentMovieId = id;
     currentTrailerOnly = trailerOnly === true;
+    const isAdminPreview = adminPreview === true;
 
     // Önceki oynatıcı varsa sesi arkada kalmasın
     stopMovieVideos();
@@ -4652,6 +4729,7 @@ async function openMovie(id, trailerOnly, focusComments) {
             function markWatched() {
                 if (tracked) return;
                 tracked = true;
+                if (isAdminPreview || movie.status !== 'published') return;
                 apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
                     .catch(function (error) {
                         console.error("?zlenme kaydedilemedi:", error.message);
@@ -4837,6 +4915,7 @@ async function loadModeration() {
     setModerationTab('reports');
     // Onay bekleyen say?s?n? sekmede g?ster
     loadAdminPendingCount();
+    loadAdminReportsCount();
 }
 
 async function loadAdminPendingCount() {
@@ -4847,6 +4926,18 @@ async function loadAdminPendingCount() {
         const data = await res.json();
         if (res.ok && data && data.success) {
             setPendingCount((data.movies || []).length);
+        }
+    } catch (e) { /* sessiz */ }
+}
+
+async function loadAdminReportsCount() {
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+        const res = await fetch(API_BASE + '/api/admin/reports', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (res.ok && data && data.success) {
+            setReportsCount((data.reports || []).length);
         }
     } catch (e) { /* sessiz */ }
 }
@@ -4927,12 +5018,25 @@ async function saveAdminPricing() {
     }
 }
 
+let _modPendingCount = 0;
+let _modReportsCount = 0;
+function syncModButtonBadge() {
+    const badge = document.getElementById('mod-total-badge');
+    const total = (Number(_modPendingCount) || 0) + (Number(_modReportsCount) || 0);
+    if (badge) {
+        badge.textContent = String(total);
+        badge.style.display = total > 0 ? 'inline-flex' : 'none';
+    }
+}
 function setPendingCount(count) {
     const el = document.getElementById('mod-pending-count');
-    if (!el) return;
     const n = Number(count) || 0;
-    el.textContent = '(' + n + ')';
-    el.style.display = 'inline';
+    _modPendingCount = n;
+    if (el) {
+        el.textContent = '(' + n + ')';
+        el.style.display = 'inline';
+    }
+    syncModButtonBadge();
 }
 
 async function loadAdminPending() {
@@ -4964,10 +5068,11 @@ async function loadAdminPending() {
             rows.map(function (m) {
                 const id = escapeHtml(String(m.id));
                 return '<tr>' +
-                    '<td>' + escapeHtml(String(m.title || m.id)) + '</td>' +
+                    '<td><button type="button" class="film-link" onclick="openMovie(\'' + id + '\', false, false, true)">' + escapeHtml(String(m.title || m.id)) + '</button></td>' +
                     '<td>' + escapeHtml(String(m.creator_username || m.creator_pi_uid || '-')) + '</td>' +
                     '<td>' + escapeHtml(formatDate(m.created_at)) + '</td>' +
                     '<td class="pending-actions">' +
+                        '<button type="button" class="btn ghost" style="padding:4px 10px;font-size:12pt;" onclick="openMovie(\'' + id + '\', false, false, true)">' + escapeHtml(t('upload_preview_title')) + '</button> ' +
                         '<button type="button" class="btn" style="padding:4px 10px;font-size:12pt;" onclick="moderateMovie(\'' + id + '\', \'approve\')">' + escapeHtml(t('moderation_approve')) + '</button> ' +
                         '<button type="button" class="btn ghost" style="padding:4px 10px;font-size:12pt;" onclick="moderateMovie(\'' + id + '\', \'reject\')">' + escapeHtml(t('moderation_reject')) + '</button>' +
                     '</td>' +
@@ -5174,10 +5279,13 @@ function renderEarningsBreakdown(data) {
 
 function setReportsCount(n) {
     const el = document.getElementById('mod-reports-count');
-    if (!el) return;
     const num = Number(n) || 0;
-    el.textContent = String(num);
-    el.style.display = num > 0 ? '' : 'none';
+    _modReportsCount = num;
+    if (el) {
+        el.textContent = String(num);
+        el.style.display = num > 0 ? '' : 'none';
+    }
+    syncModButtonBadge();
 }
 
 async function loadAdminReports() {
@@ -7459,6 +7567,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="header-actions">
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
+                <span id="mod-total-badge" class="notif-badge" style="display:none;">0</span>
             </button>
             <div class="notif-wrap">
                 <button id="notif-btn" class="notif-btn" type="button" onclick="toggleNotifPanel()" aria-label="Bildirimler">
