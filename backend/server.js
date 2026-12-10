@@ -2211,54 +2211,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
-app.post("/api/admin/_tmp_recover_feature", async (req, res) => {
-    try {
-        if (String(req.query.key || '') !== 'recoverfeature2026') return res.status(403).json({ success:false });
-        const { pool } = require('./db');
-        if (!pool) return res.status(500).json({ success:false, error:'no db' });
-        const movieId = String(req.body.movieId || 'agent327-operation-barbershop');
-        const username = String(req.body.username || 'DoGoTrader');
-        const months = Number(req.body.months || 0) || null;
-        const u = await pool.query('select pi_uid, username from users where lower(username)=lower($1) limit 1', [username]);
-        if (!u.rows[0]) return res.status(404).json({ success:false, error:'user not found' });
-        const uid = u.rows[0].pi_uid;
-        const movie = await getMovie(movieId);
-        if (!movie) return res.status(404).json({ success:false, error:'movie not found' });
-
-        // find recent completed payments by user with no subscription and no upload use and no feature row
-        const pays = await pool.query(`
-            select p.payment_id, p.amount, p.status, p.created_at, p.completed_at
-            from payments p
-            where p.pi_uid = $1 and p.status = 'completed'
-              and not exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
-              and not exists (select 1 from movie_features f where f.payment_id = p.payment_id)
-            order by p.created_at desc limit 20
-        `, [uid]);
-
-        const pricing = await getPricingConfig();
-        const fee = Number(pricing.featureFee || 0.1);
-        const candidates = pays.rows.map(p => {
-            const amt = Number(p.amount);
-            let m = null;
-            for (const mm of [1,3,6]) {
-                const expected = featurePriceForMonths(mm, fee);
-                if (Math.abs(expected - amt) < 0.000001) m = mm;
-            }
-            return { ...p, matchedMonths: m };
-        });
-
-        if (months) {
-            const amount = featurePriceForMonths(months, fee);
-            const row = await createMovieFeature({ movieId, piUid: uid, paymentId: 'manual-recover-' + Date.now() + '-' + Math.random().toString(36).slice(2,7), amountPi: amount, months });
-            return res.json({ success:true, recovered:true, row, candidates });
-        }
-
-        return res.json({ success:true, candidates, featureFee: fee });
-    } catch (error) {
-        return res.status(500).json({ success:false, error: error.message });
-    }
-});
-
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
