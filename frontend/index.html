@@ -4766,7 +4766,7 @@ function setReportsCount(n) {
     const el = document.getElementById('mod-reports-count');
     if (!el) return;
     const num = Number(n) || 0;
-    el.textContent = '(' + num + ')';
+    el.textContent = String(num);
     el.style.display = num > 0 ? '' : 'none';
 }
 
@@ -6878,7 +6878,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <h2 data-i18n="moderation_title">Moderasyon</h2>
             <p class="muted" style="margin-top:-4px;" data-i18n="moderation_only">Yalnızca moderatörler görebilir.</p>
             <div class="mod-tabs">
-                <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')"><span data-i18n="moderation_tab_reports">Raporlar</span> <span id="mod-reports-count" style="display:none; margin-left:4px;"></span></button>
+                <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')"><span data-i18n="moderation_tab_reports">Raporlar</span> <span id="mod-reports-count" class="mod-count-badge" style="display:none;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazanç</button>
                 <button type="button" class="mod-tab" data-modtab="gainers" onclick="setModerationTab('gainers')" data-i18n="moderation_tab_gainers">Kazananlar</button>
                 <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')"><span data-i18n="moderation_tab_pending">Onay</span> <span id="mod-pending-count" class="mod-count-badge" style="display:none;"></span></button>
