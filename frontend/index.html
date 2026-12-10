@@ -356,6 +356,7 @@ const I18N = {
         upload_payment_waiting: "Ödeme bekleniyor...",
         upload_payment_cancelled: "Ödeme iptal edildi.",
         upload_pending: "Film onaya gönderildi. Onaylandıktan sonra yayınlanacak.",
+        upload_pending_btn: "Onaya gönderildi",
         moderation_tab_badcontent: "Kötü İçerik",
         moderation_badcontent_title: "Kötü İçerik Denetimi",
         moderation_badcontent_search_ph: "Film adı veya kullanıcı adı ara...",
@@ -645,6 +646,7 @@ const I18N = {
         upload_payment_waiting: "Waiting for payment...",
         upload_payment_cancelled: "Payment cancelled.",
         upload_pending: "Film submitted for review. It will be published after approval.",
+        upload_pending_btn: "Sent for review",
         moderation_tab_badcontent: "Bad Content",
         moderation_badcontent_title: "Bad Content Review",
         moderation_badcontent_search_ph: "Search by film or username...",
@@ -934,6 +936,7 @@ const I18N = {
         upload_payment_waiting: "Esperando el pago...",
         upload_payment_cancelled: "Pago cancelado.",
         upload_pending: "Película enviada a revisión. Se publicará tras la aprobación.",
+        upload_pending_btn: "Enviado a revisión",
         moderation_tab_badcontent: "Contenido dañino",
         moderation_badcontent_title: "Revisión de contenido dañino",
         moderation_badcontent_search_ph: "Buscar por película o usuario...",
@@ -1223,6 +1226,7 @@ const I18N = {
         upload_payment_waiting: "في انتظار الدفع...",
         upload_payment_cancelled: "تم إلغاء الدفع.",
         upload_pending: "تم إرسال الفيلم للمراجعة. سيُنشر بعد الموافقة.",
+        upload_pending_btn: "تم الإرسال للمراجعة",
         moderation_tab_badcontent: "محتوى ضار",
         moderation_badcontent_title: "مراجعة المحتوى الضار",
         moderation_badcontent_search_ph: "ابحث باسم الفيلم أو المستخدم...",
@@ -1512,6 +1516,7 @@ const I18N = {
         upload_payment_waiting: "等待支付...",
         upload_payment_cancelled: "支付已取消。",
         upload_pending: "影片已提交审核，审核通过后将发布。",
+        upload_pending_btn: "已提交审核",
         moderation_tab_badcontent: "不良内容",
         moderation_badcontent_title: "不良内容审核",
         moderation_badcontent_search_ph: "按电影名或用户名搜索...",
@@ -1782,6 +1787,7 @@ const I18N = {
         upload_payment_waiting: "결제 대기 중...",
         upload_payment_cancelled: "결제가 취소되었습니다.",
         upload_pending: "영화가 검토로 전송되었습니다. 승인 후 게시됩니다.",
+        upload_pending_btn: "검토 요청됨",
         moderation_tab_badcontent: "유해 콘텐츠",
         moderation_badcontent_title: "유해 콘텐츠 검토",
         moderation_badcontent_search_ph: "영화명 또는 사용자명 검색...",
@@ -2071,6 +2077,7 @@ const I18N = {
         upload_payment_waiting: "En attente du paiement...",
         upload_payment_cancelled: "Paiement annulé.",
         upload_pending: "Film soumis à validation. Il sera publié après approbation.",
+        upload_pending_btn: "Envoyé pour examen",
         moderation_tab_badcontent: "Contenu nuisible",
         moderation_badcontent_title: "Examen du contenu nuisible",
         moderation_badcontent_search_ph: "Rechercher par film ou utilisateur...",
@@ -2351,6 +2358,7 @@ const I18N = {
         upload_payment_waiting: "Warten auf Zahlung...",
         upload_payment_cancelled: "Zahlung abgebrochen.",
         upload_pending: "Film zur Prüfung gesendet. Er wird nach der Freigabe veröffentlicht.",
+        upload_pending_btn: "Zur Prüfung gesendet",
         moderation_tab_badcontent: "Schädlicher Inhalt",
         moderation_badcontent_title: "Prüfung schädlicher Inhalte",
         moderation_badcontent_search_ph: "Nach Film oder Benutzername suchen...",
@@ -2640,6 +2648,7 @@ const I18N = {
         upload_payment_waiting: "Ожидание оплаты...",
         upload_payment_cancelled: "Оплата отменена.",
         upload_pending: "Фильм отправлен на проверку. Он будет опубликован после одобрения.",
+        upload_pending_btn: "Отправлено на проверку",
         moderation_tab_badcontent: "Плохой контент",
         moderation_badcontent_title: "Проверка вредного контента",
         moderation_badcontent_search_ph: "Поиск по фильму или пользователю...",
@@ -3200,6 +3209,7 @@ const I18N = {
         upload_payment_waiting: "Väntar på betalning...",
         upload_payment_cancelled: "Betalningen avbröts.",
         upload_pending: "Filmen har skickats för granskning. Den publiceras efter godkännande.",
+        upload_pending_btn: "Skickad för granskning",
         moderation_tab_badcontent: "Skadligt innehåll",
         moderation_badcontent_title: "Granskning av skadligt innehåll",
         moderation_badcontent_search_ph: "Sök efter film eller användarnamn...",
@@ -4527,13 +4537,19 @@ let uploadSubmitLocked = false;
 function setUploadSubmitLocked(locked) {
     uploadSubmitLocked = Boolean(locked);
     const btn = document.getElementById('up-submit');
-    if (btn) btn.disabled = uploadSubmitLocked;
+    if (!btn) return;
+    btn.disabled = uploadSubmitLocked;
+    if (uploadSubmitLocked) {
+        btn.setAttribute('data-i18n', 'upload_pending_btn');
+        btn.textContent = t('upload_pending_btn');
+    } else {
+        const sel = document.getElementById('my-movie-select');
+        setUploadSubmitMode(Boolean(sel && sel.value));
+    }
 }
 function unlockUploadSubmitIfLocked() {
     if (!uploadSubmitLocked) return;
-    uploadSubmitLocked = false;
-    const btn = document.getElementById('up-submit');
-    if (btn) btn.disabled = false;
+    setUploadSubmitLocked(false);
 }
 
 document.addEventListener('input', function (e) {
