@@ -2,7 +2,7 @@
 
 - **Tarih:** 11 Aralık 2026
 - **Kapsam:** `backend/server.js`, `backend/store.js`, `backend/schema.sql`, `frontend/index.html`
-- **Durum:** Paket A, B ve C tamamlandı. Paket D bekliyor.
+- **Durum:** Paket A, B, C ve D tamamlandı (canlı deploy/env/DB doğrulamaları bekliyor).
 - **İşaretler:** `[x]` tamamlandı, `[ ]` bekliyor, `[~]` devam ediyor.
 
 > Kural: Yeni Türkçe metinlerde `ı, İ, ş, Ş, ğ, Ğ, ü, Ü, ö, Ö, ç, Ç` karakterleri doğru kullanılmalı; ASCII karşılığı veya bozuk `?` kullanılmamalı.
@@ -120,18 +120,18 @@
 
 ## Paket D — Düşük öncelik / iyileştirme
 
-- [ ] `getAuthUser` her istekte `getTokenVersion` sorgusu yapıyor; kısa TTL cache veya yalnızca mutasyonlarda kontrol.
-- [ ] `Dockerfile` yalnızca `backend/server.js` kopyalıyor; `store.js` ve `db.js` de kopyalanmalı.
-- [ ] Öne çıkarma yalnızca yayındaki filmler için izin vermeli.
-- [ ] Yorumlarda üst uzunluk sınırı ve `parentId` film kontrolü eklenmeli.
-- [ ] `comment_reports` için aynı kullanıcı + yorum unique constraint.
-- [ ] `recordView` yarış koşulu için atomik upsert / unique index.
-- [ ] Ödeme sahipliğinde `payment.user_uid` zorunlu eşleşmeli.
-- [ ] `/api/movies` yanıtından gerekiyorsa `creator_pi_uid` çıkarılmalı.
-- [ ] `X-Powered-By` kapatılmalı; production'da HSTS değerlendirilmeli.
-- [ ] `getRevenueSnapshot(periodDays)` kullanılmayan parametresi temizlenmeli.
-- [ ] `movie_features` tablosu `schema.sql` içine eklenmeli.
-- [ ] CSP'deki `unsafe-inline` / `unsafe-eval` ihtiyacı gözden geçirilmeli.
+- [x] `getAuthUser` için kısa TTL (30 sn) token-version cache eklendi; logout sonrası cache temizleniyor.
+- [x] `Dockerfile` artık `backend/` içeriğini kopyalıyor (`store.js`, `db.js`, `schema.sql`, `scripts/` dahil).
+- [x] Öne çıkarma yalnızca yayındaki (`published`) filmler için izin veriliyor.
+- [x] Yorumlarda 1000 karakter üst sınırı ve `parentId` aynı filme ait mi kontrolü eklendi.
+- [x] `comment_reports` için `(comment_id, reporter_pi_uid)` unique index şemaya eklendi; kodda `ON CONFLICT DO NOTHING` + eski şema fallback'i var.
+- [x] `recordView` için `ON CONFLICT DO NOTHING` eklendi; aylık benzersizlik için unique index şemaya eklendi (mevcut canlı DB'de tekrar kayıt varsa index oluşturma elle doğrulanmalı).
+- [x] Ödeme sahipliğinde `payment.user_uid` zorunlu eşleşiyor.
+- [x] Public `/api/movies` ve anonim `/api/movies/:id` yanıtlarından `creator_pi_uid` çıkarıldı (admin detayında korunuyor).
+- [x] `X-Powered-By` kapatıldı; production'da HSTS başlığı eklendi.
+- [x] `getRevenueSnapshot()` kullanılmayan parametreden arındırıldı.
+- [x] `movie_features` tablosu `schema.sql` içine eklendi.
+- [~] CSP `unsafe-inline` / `unsafe-eval` gözden geçirildi: mevcut inline frontend ve Pi SDK akışı nedeniyle bu aşamada kaldırılmadı (kaldırma için script/style ayrıştırma refactor gerekir).
 
 ---
 
@@ -151,6 +151,7 @@
 | 11.12.2026 | C-9 | Seed varsayılanı mevcut poster/video'yu ezmiyor; `SEED_OVERWRITE` eklendi | `node --check` |
 | 11.12.2026 | C-10 | Çeviri timeout/paralel/önbellek invalidation düzeltildi | `node --check` |
 | 11.12.2026 | C-11 | Admin kullanıcı adı fallback'i kaldırıldı (yalnızca `ADMIN_PI_UIDS`) | kod taraması |
+| 11.12.2026 | D | Cache, Dockerfile, yorum/ödeme/izlenme güvenliği, schema ve başlık iyileştirmeleri | `node --check` + inline script |
 
 ---
 

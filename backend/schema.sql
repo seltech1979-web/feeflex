@@ -79,6 +79,10 @@ create index if not exists views_movie_user_idx
     on views (movie_id, pi_uid, created_at desc);
 create index if not exists views_created_idx on views (created_at);
 
+-- Aynı kullanıcı + aynı film + aynı UTC ayı = tek kayıt (yarış koşulunu önler)
+create unique index if not exists views_monthly_unique_idx
+    on views (movie_id, pi_uid, ((date_trunc('month', created_at at time zone 'UTC'))));
+
 -- Film yorumları (üst ve alt yorumlar parent_id ile zincirli)
 create table if not exists comments (
     id bigserial primary key,
@@ -129,6 +133,7 @@ create table if not exists comment_reports (
 );
 
 create index if not exists comment_reports_comment_idx on comment_reports (comment_id, created_at desc);
+create unique index if not exists comment_reports_unique_idx on comment_reports (comment_id, reporter_pi_uid);
 
 -- Uygulama içi bildirimler
 create table if not exists notifications (
@@ -223,3 +228,19 @@ create table if not exists movie_translations (
     created_at timestamptz not null default now(),
     primary key (movie_id, lang)
 );
+
+-- ?ne ??karma sat?n almalar? (film sahibi taraf?ndan)
+create table if not exists movie_features (
+    id bigserial primary key,
+    movie_id text not null,
+    pi_uid text not null,
+    payment_id text,
+    amount_pi numeric not null default 0,
+    months integer not null default 1,
+    starts_at timestamptz not null default now(),
+    ends_at timestamptz not null,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists idx_movie_features_movie on movie_features(movie_id);
+create index if not exists idx_movie_features_user on movie_features(pi_uid);

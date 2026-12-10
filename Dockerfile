@@ -9,7 +9,7 @@ ENV NODE_ENV=production \
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY backend/server.js ./
+COPY backend/ ./
 COPY frontend/ ./public/
 
 RUN mkdir -p /app/data && chown -R node:node /app

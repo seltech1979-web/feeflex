@@ -127,6 +127,7 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 
 // Render/proxy arkasında gerçek istemci IP'si
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
 
 // CORS: yalnızca izinli kaynaklar
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || [
@@ -155,6 +156,9 @@ app.use(function (req, res, next) {
     res.set("X-Content-Type-Options", "nosniff");
     res.set("Referrer-Policy", "strict-origin-when-cross-origin");
     res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (process.env.NODE_ENV === "production") {
+        res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
     res.set(
         "Content-Security-Policy",
         [
@@ -329,6 +333,25 @@ async function notifyAdminsMoviePending(movie, title) {
     }
 }
 
+const tokenVersionCache = new Map(); // uid -> { version, at }
+const TOKEN_VERSION_TTL_MS = 30 * 1000;
+
+async function getTokenVersionCached(uid) {
+    const key = String(uid || '');
+    if (!key) return 0;
+    const now = Date.now();
+    const cached = tokenVersionCache.get(key);
+    if (cached && (now - cached.at) < TOKEN_VERSION_TTL_MS) return cached.version;
+    const version = await getTokenVersion(key);
+    tokenVersionCache.set(key, { version, at: now });
+    return version;
+}
+
+function clearTokenVersionCache(uid) {
+    if (!uid) return;
+    tokenVersionCache.delete(String(uid));
+}
+
 async function getAuthUser(req) {
     const authHeader = req.headers.authorization;
 
@@ -342,11 +365,14 @@ async function getAuthUser(req) {
         });
 
         // Çıkış yapıldıysa eski token geçersiz olur (token sürümü artırılır)
-        const tokenVersion = await getTokenVersion(user.uid);
+        const tokenVersion = await getTokenVersionCached(user.uid);
         const userVersion = Number(user.tv) || 0;
 
         if (userVersion !== tokenVersion) {
-            return null;
+            // Cache eski olabilir; bir kez taze oku.
+            clearTokenVersionCache(user.uid);
+            const fresh = await getTokenVersionCached(user.uid);
+            if (userVersion !== fresh) return null;
         }
 
         return user;
@@ -515,6 +541,7 @@ app.get("/api/movies", async (req, res) => {
             const safe = { ...movie };
             safe.video_available = Boolean(safe.video_url);
             delete safe.video_url;
+            delete safe.creator_pi_uid;
             return safe;
         });
 
@@ -857,15 +884,18 @@ app.get("/api/movies/:id", async (req, res) => {
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         const movieOut = (lang && lang !== 'tr') ? await getOrTranslateMovie(movie, lang) : movie;
 
-        return res.json({
-            success: true,
-            canWatchFull,
-            movie: {
+        const detailMovie = {
                 ...movieOut,
                 liked_by_me: likedByMe,
                 favorited_by_me: favoritedByMe,
                 video_url: canWatchFull ? movie.video_url : null
-            }
+            };
+        if (!admin) delete detailMovie.creator_pi_uid;
+
+        return res.json({
+            success: true,
+            canWatchFull,
+            movie: detailMovie
         });
     } catch (error) {
         console.error("Film detay hatası:", error);
@@ -982,6 +1012,23 @@ app.post("/api/movies/:id/comments", async (req, res) => {
                 success: false,
                 error: "Yorum boş olamaz."
             });
+        }
+
+        if (content.length > 1000) {
+            return res.status(400).json({
+                success: false,
+                error: "Yorum en fazla 1000 karakter olabilir."
+            });
+        }
+
+        if (parentId) {
+            const parent = await getCommentById(parentId);
+            if (!parent || String(parent.movie_id) !== String(req.params.id)) {
+                return res.status(400).json({
+                    success: false,
+                    error: "Yanıtlanacak yorum bulunamadı."
+                });
+            }
         }
 
         const comment = await createComment(req.params.id, user.uid, content, parentId);
@@ -1119,7 +1166,7 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
 app.get("/api/revenue", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
+        const snapshot = await getRevenueSnapshot();
         const movies = await listMovies();
 
         // Gelir sayfası kazancı takvim ayına göre hesaplanır (Kazananlar ile aynı dönem)
@@ -1583,7 +1630,7 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
 
         const payment = lookup.data;
 
-        if (payment.user_uid && payment.user_uid !== user.uid) {
+        if (!payment.user_uid || payment.user_uid !== user.uid) {
             return res.status(403).json({
                 success: false,
                 error: "Bu ödeme bu kullanıcıya ait değil."
@@ -1603,6 +1650,7 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
             requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
             const movie = await getMovie(String(meta.movieId || ''));
             if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+            if (movie.status !== 'published') return res.status(400).json({ success: false, error: "Yalnızca yayındaki filmler öne çıkarılabilir." });
             if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini öne çıkarabilirsin." });
         }
         if (Number(payment.amount) < Number(requiredAmount)) {
@@ -1696,7 +1744,7 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
 
         const payment = lookup.data;
 
-        if (payment.user_uid && payment.user_uid !== user.uid) {
+        if (!payment.user_uid || payment.user_uid !== user.uid) {
             return res.status(403).json({
                 success: false,
                 error: "Bu ödeme bu kullanıcıya ait değil."
@@ -1716,6 +1764,7 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
             const movie = await getMovie(String(meta.movieId || ''));
             if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+            if (movie.status !== 'published') return res.status(400).json({ success: false, error: "Yalnızca yayındaki filmler öne çıkarılabilir." });
             if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini öne çıkarabilirsin." });
         }
         if (Number(payment.amount) < Number(requiredAmount)) {
@@ -1937,6 +1986,7 @@ app.post("/api/auth/logout", async (req, res) => {
 
         if (user) {
             await bumpTokenVersion(user.uid);
+            clearTokenVersionCache(user.uid);
         }
 
         return res.json({ success: true });

@@ -394,9 +394,9 @@ async function listUserPayments(piUid, limit = 10) {
     return rows;
 }
 
-// İzlenme kaydı: aynı kullanıcı aynı filmi 24 saatte bir kez sayılır
+// İzlenme kaydı: aynı kullanıcı aynı filmi aynı UTC takvim ayında 1 kez sayılır.
 async function recordView(movieId, piUid) {
-    // Kural: ayn? kullan?c? + ayn? film = takvim ay?nda 1 kez saya?/kazan?
+    // Kural: aynı kullanıcı + aynı film = takvim ayında 1 kez sayılır/kazanır.
     if (!hasDb) {
         const key = `${movieId}:${piUid}:${new Date().toISOString().slice(0, 7)}`;
         if (memory.views.get(key)) return false;
@@ -412,6 +412,7 @@ async function recordView(movieId, piUid) {
              where movie_id = $1 and pi_uid = $2
                and date_trunc('month', created_at at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
          )
+         on conflict do nothing
          returning id`,
         [movieId, piUid]
     );
@@ -419,7 +420,7 @@ async function recordView(movieId, piUid) {
     return rows.length > 0;
 }
 
-async function getRevenueSnapshot(periodDays = 30) {
+async function getRevenueSnapshot() {
     if (!hasDb) {
         return { subscribers: memory.subscriptions.size, views: [], paymentPool: 0 };
     }
@@ -660,11 +661,21 @@ async function deleteComment(commentId, piUid) {
 async function reportComment(commentId, reporterPiUid, reason) {
     if (!hasDb) return { reported: false };
 
-    await pool.query(
-        `insert into comment_reports (comment_id, reporter_pi_uid, reason)
-         values ($1, $2, $3)`,
-        [commentId, reporterPiUid, reason || null]
-    );
+    try {
+        await pool.query(
+            `insert into comment_reports (comment_id, reporter_pi_uid, reason)
+             values ($1, $2, $3)
+             on conflict (comment_id, reporter_pi_uid) do nothing`,
+            [commentId, reporterPiUid, reason || null]
+        );
+    } catch (error) {
+        // Eski şemada unique index yoksa normal insert'e düş.
+        await pool.query(
+            `insert into comment_reports (comment_id, reporter_pi_uid, reason)
+             values ($1, $2, $3)`,
+            [commentId, reporterPiUid, reason || null]
+        );
+    }
 
     return { reported: true };
 }
