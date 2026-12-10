@@ -5293,6 +5293,26 @@ function closeFeatureModal() {
     syncBodyScrollLock();
 }
 
+function getFeaturedDaysLeftForMovie(movieId) {
+    const data = window.lastProfileData;
+    const rows = (data && Array.isArray(data.featured)) ? data.featured : [];
+    const row = rows.find(function (x) { return String(x.movie_id) === String(movieId); });
+    return row ? Math.max(0, Number(row.days_left || 0)) : 0;
+}
+
+function refreshFeatureModalDays(movieId) {
+    const el = document.getElementById('feature-remaining-days');
+    if (!el) return;
+    const days = getFeaturedDaysLeftForMovie(movieId);
+    if (days > 0) {
+        el.textContent = t('featured_days_left') + ': ' + days + ' ' + t('days');
+        el.style.display = '';
+    } else {
+        el.textContent = t('featured_days_left') + ': 0 ' + t('days');
+        el.style.display = '';
+    }
+}
+
 function openFeatureModal(movieId) {
     const data = window.lastProfileData;
     const films = (data && data.films) ? data.films : [];
@@ -5320,6 +5340,7 @@ function openFeatureModal(movieId) {
         +   '<div style="min-width:0;flex:1;">'
         +     '<p style="margin:0 0 6px;color:#f3ecdf;font-weight:700;font-size:16px;">' + escapeHtml(film.title || movieId) + '</p>'
         +     (meta ? '<p style="margin:0 0 10px;color:#cbbfde;font-size:13px;">' + escapeHtml(meta) + '</p>' : '')
+        +     '<p id="feature-remaining-days" style="margin:0 0 10px;color:#f0c060;font-size:13px;font-weight:600;"></p>'
         +     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;color:#d8cfee;font-size:13px;">'
         +       '<span title="' + escapeHtml(t('col_views')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + escapeHtml(String(viewCountText)) + '</span>'
         +       '<span title="' + escapeHtml(t('like')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.6a4.5 4.5 0 00-7.8-3L12 6.6l-1-1a4.5 4.5 0 00-7.8 3c0 1.4.6 2.7 1.6 3.6L12 19l7.2-6.8c1-.9 1.6-2.2 1.6-3.6z"/></svg>' + escapeHtml(String(likeCount)) + '</span>'
@@ -5341,6 +5362,7 @@ function openFeatureModal(movieId) {
     document.body.appendChild(modal);
     syncBodyScrollLock();
     syncFeaturePayButton();
+    refreshFeatureModalDays(movieId);
 }
 
 function featurePlanOptionHtml(months, movieId) {
@@ -5412,10 +5434,20 @@ async function payForFeature(movieId) {
             onReadyForServerCompletion: async function (paymentId, txid) {
                 try {
                     await apiPost("/api/payments/complete", { paymentId, txid });
+                    const beforeDays = getFeaturedDaysLeftForMovie(movieId);
+                    await loadProfile();
+                    let afterDays = getFeaturedDaysLeftForMovie(movieId);
+                    if (afterDays <= beforeDays) {
+                        const data = window.lastProfileData || (window.lastProfileData = { featured: [] });
+                        if (!Array.isArray(data.featured)) data.featured = [];
+                        let row = data.featured.find(function (x) { return String(x.movie_id) === String(movieId); });
+                        if (!row) { row = { movie_id: movieId, days_left: 0 }; data.featured.push(row); }
+                        row.days_left = Number(afterDays || 0) + (Number(months || 0) * 30);
+                    }
+                    refreshFeatureModalDays(movieId);
+                    loadMovies().catch(function () {});
+                    await new Promise(function (r) { setTimeout(r, 60); });
                     alert(t("feature_payment_success"));
-                    closeFeatureModal();
-                    loadProfile();
-                    loadMovies();
                 } catch (error) {
                     alert(t("alert_complete_failed", { error: error.message }));
                 } finally {
