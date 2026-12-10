@@ -3187,12 +3187,35 @@ function onVideoUrlInput() {
     _videoMetaTimer = setTimeout(function () { fetchUploadVideoMeta(url); }, 500);
 }
 
+function pickPosterFile(btn) {
+    // Dosya seç denince poster link alanı temizlenir; diyalog iptal edilirse eski link geri gelir.
+    const urlInput = document.getElementById('up-poster-url');
+    const fileInput = btn && btn.previousElementSibling;
+    const previousUrl = urlInput ? urlInput.value : '';
+    if (urlInput) urlInput.value = '';
+    if (fileInput && fileInput.click) {
+        fileInput.click();
+        setTimeout(function () {
+            const picked = fileInput.files && fileInput.files[0];
+            if (!picked && previousUrl) {
+                const ui = document.getElementById('up-poster-url');
+                if (ui && !ui.value) ui.value = previousUrl;
+            }
+        }, 800);
+    }
+}
+
 function syncFilePicker(input) {
     if (!input) return;
     const nameEl = document.getElementById(input.id + '-name');
     if (!nameEl) return;
     const file = input.files && input.files[0];
     if (file) {
+        // Dosya seçildiyse poster link alanını temizle (iki kaynak karışmasın).
+        if (input.id === 'up-poster-file') {
+            const urlInput = document.getElementById('up-poster-url');
+            if (urlInput) urlInput.value = '';
+        }
         nameEl.textContent = file.name;
         nameEl.removeAttribute('data-i18n');
     } else {
@@ -5955,7 +5978,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <label><span data-i18n="upload_poster_url_label">Poster (isteğe bağlı)</span>
                     <div class="file-picker" style="margin-bottom:8px;">
                         <input id="up-poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden" onchange="syncFilePicker(this)">
-                        <button type="button" class="btn file-btn" onclick="this.previousElementSibling.click()" data-i18n="choose_file">Dosya seç</button>
+                        <button type="button" class="btn file-btn" onclick="pickPosterFile(this)" data-i18n="choose_file">Dosya seç</button>
                         <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya seçilmedi</span>
                     </div>
                     <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (poster URL)">
