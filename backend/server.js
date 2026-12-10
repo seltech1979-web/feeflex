@@ -2078,6 +2078,18 @@ app.post("/api/admin/pricing", async (req, res) => {
     }
 });
 
+app.post("/api/admin/migrate-posters", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const result = await migrateLocalPostersToSupabase();
+        return res.json({ success: true, ...result });
+    } catch (error) {
+        console.error("Poster migration endpoint error:", error);
+        return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
+    }
+});
+
 app.get("/api/admin/movies/pending", async (req, res) => {
     try {
         const user = await getAuthUser(req);
@@ -2212,17 +2224,19 @@ console.log('Supabase storage config:', storageCfgAtBoot.url
 
 async function migrateLocalPostersToSupabase() {
     const supabase = getSupabaseStorageConfig();
-    if (!supabase) return { migrated: 0, skipped: 'supabase_not_configured' };
+    if (!supabase) return { migrated: 0, skipped: 'supabase_not_configured', details: [] };
 
     let movies = [];
     try {
         movies = await listMovies();
     } catch (error) {
         console.warn('Poster migration: film listesi al?namad?:', error.message);
-        return { migrated: 0, skipped: 'list_failed' };
+        return { migrated: 0, skipped: 'list_failed', error: error.message, details: [] };
     }
 
     let migrated = 0;
+    const details = [];
+
     for (const movie of movies) {
         const posterUrl = String(movie.poster_url || '').trim();
         const m = posterUrl.match(/^\/assets\/posters\/([A-Za-z0-9._-]+)$/i);
@@ -2231,9 +2245,11 @@ async function migrateLocalPostersToSupabase() {
         const fileName = m[1];
         const localPath = path.join(__dirname, '..', 'frontend', 'assets', 'posters', fileName);
         let buffer = null;
+        let source = '';
 
         if (fs.existsSync(localPath)) {
             buffer = fs.readFileSync(localPath);
+            source = 'local';
         } else {
             // Repo'dan silinmi? olabilir: ?nce canl? siteden, sonra GitHub raw'dan dene.
             const candidates = [
@@ -2245,15 +2261,19 @@ async function migrateLocalPostersToSupabase() {
                     const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
                     if (!r.ok) continue;
                     const ab = await r.arrayBuffer();
-                    if (ab && ab.byteLength > 0) { buffer = Buffer.from(ab); break; }
+                    if (ab && ab.byteLength > 0) { buffer = Buffer.from(ab); source = url; break; }
                 } catch (e) { /* sonraki aday? dene */ }
             }
             if (!buffer) {
                 console.warn('Poster migration: dosya bulunamad?, atland?:', movie.id, fileName);
+                details.push({ id: movie.id, ok: false, reason: 'file_not_found' });
                 continue;
             }
         }
-        if (!buffer || !buffer.length) continue;
+        if (!buffer || !buffer.length) {
+            details.push({ id: movie.id, ok: false, reason: 'empty_file' });
+            continue;
+        }
 
         const ext = (path.extname(fileName).replace('.', '') || 'jpg').toLowerCase();
         const contentType = posterContentTypeFromExt(ext) || 'image/jpeg';
@@ -2264,12 +2284,14 @@ async function migrateLocalPostersToSupabase() {
             await updateMoviePosterUrlSystem(movie.id, publicUrl);
             migrated += 1;
             console.log("Poster Supabase'e ta??nd?:", movie.id, '->', publicUrl);
+            details.push({ id: movie.id, ok: true, source, publicUrl });
         } catch (error) {
             console.warn('Poster migration ba?ar?s?z:', movie.id, error.message);
+            details.push({ id: movie.id, ok: false, reason: error.message });
         }
     }
 
-    return { migrated };
+    return { migrated, details };
 }
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
