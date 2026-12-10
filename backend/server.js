@@ -2135,6 +2135,13 @@ app.post("/api/admin/movies/:id/reject", async (req, res) => {
         if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
         const movie = await setMovieStatus(req.params.id, 'rejected');
         if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+
+        // Reddedilen filmin Supabase posterini sil (best-effort)
+        const posterPath = supabasePosterPath(movie.poster_url || '');
+        if (posterPath) {
+            deleteSupabaseObject(posterPath).catch((e) => console.warn('Reddedilen film posteri silinemedi:', e.message));
+            clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
+        }
         try {
             await createNotification(movie.creator_pi_uid, 'movie_rejected', 'Film onaylanmadı', movie.title + ' onaylanmadı.', { movieId: movie.id });
         } catch (e) { console.error('Reject notify error:', e.message); }

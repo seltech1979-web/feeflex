@@ -200,10 +200,10 @@ async function updateMoviePosterUrlSystem(movieId, posterUrl) {
 
 async function listHiddenMoviesWithSupabasePoster() {
     if (!hasDb) {
-        return (memory.movies || []).filter((m) => m && m.status === 'hidden' && m.poster_url);
+        return (memory.movies || []).filter((m) => m && (m.status === 'hidden' || m.status === 'rejected') && m.poster_url);
     }
     const { rows } = await pool.query(
-        `select id, poster_url, creator_pi_uid, status from movies where status = 'hidden' and poster_url is not null and poster_url <> ''`
+        `select id, poster_url, creator_pi_uid, status from movies where status in ('hidden', 'rejected') and poster_url is not null and poster_url <> ''`
     );
     return rows;
 }
