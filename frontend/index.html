@@ -445,6 +445,7 @@ const I18N = {
         upload_duration_zero: "Video süresi 0 görünüyor. Bu video eklenemez.",
         upload_youtube_invalid: "Bu YouTube linki oynatılamıyor veya gömülü oynatmaya izin vermiyor.",
         upload_youtube_shorts_not_supported: "YouTube Shorts videoları oynatılamaz.",
+        upload_instagram_reels_not_supported: "Instagram Reels videoları oynatılamaz.",
         upload_saving: "Film kaydediliyor...",
         upload_saved: "Film kaydedildi.",
         upload_failed: "Yükleme başarısız.",
@@ -750,6 +751,7 @@ const I18N = {
         upload_duration_zero: "Video duration is 0. This video cannot be added.",
         upload_youtube_invalid: "This YouTube link cannot be played or embedding is not allowed.",
         upload_youtube_shorts_not_supported: "YouTube Shorts videos cannot be played.",
+        upload_instagram_reels_not_supported: "Instagram Reels videos cannot be played.",
         upload_saving: "Saving movie...",
         upload_saved: "Movie saved.",
         upload_failed: "Upload failed.",
@@ -1055,6 +1057,7 @@ const I18N = {
         upload_duration_zero: "La duración del video es 0. Este video no se puede agregar.",
         upload_youtube_invalid: "Este enlace de YouTube no se puede reproducir o no permite inserción.",
         upload_youtube_shorts_not_supported: "Los videos de YouTube Shorts no se pueden reproducir.",
+        upload_instagram_reels_not_supported: "Los videos de Instagram Reels no se pueden reproducir.",
         upload_saving: "Guardando película...",
         upload_saved: "Película guardada.",
         upload_failed: "La subida falló.",
@@ -1360,6 +1363,7 @@ const I18N = {
         upload_duration_zero: "مدة الفيديو 0. لا يمكن إضافة هذا الفيديو.",
         upload_youtube_invalid: "لا يمكن تشغيل رابط YouTube هذا أو أن التضمين غير مسموح.",
         upload_youtube_shorts_not_supported: "لا يمكن تشغيل مقاطع YouTube Shorts.",
+        upload_instagram_reels_not_supported: "لا يمكن تشغيل مقاطع Instagram Reels.",
         upload_saving: "جارٍ حفظ الفيلم...",
         upload_saved: "تم حفظ الفيلم.",
         upload_failed: "فشل التحميل.",
@@ -1665,6 +1669,7 @@ const I18N = {
         upload_duration_zero: "视频时长为 0，无法添加此视频。",
         upload_youtube_invalid: "此 YouTube 链接无法播放或不允许嵌入。",
         upload_youtube_shorts_not_supported: "无法播放 YouTube Shorts 视频。",
+        upload_instagram_reels_not_supported: "无法播放 Instagram Reels 视频。",
         upload_saving: "正在保存电影...",
         upload_saved: "电影已保存。",
         upload_failed: "上传失败。",
@@ -1970,6 +1975,7 @@ const I18N = {
         upload_duration_zero: "동영상 길이가 0입니다. 이 동영상은 추가할 수 없습니다.",
         upload_youtube_invalid: "이 YouTube 링크는 재생할 수 없거나 퍼가기가 허용되지 않습니다.",
         upload_youtube_shorts_not_supported: "YouTube Shorts 동영상은 재생할 수 없습니다.",
+        upload_instagram_reels_not_supported: "Instagram Reels 동영상은 재생할 수 없습니다.",
         upload_saving: "영화 저장 중...",
         upload_saved: "영화가 저장되었습니다.",
         upload_failed: "업로드 실패.",
@@ -2275,6 +2281,7 @@ const I18N = {
         upload_duration_zero: "La durée de la vidéo est 0. Cette vidéo ne peut pas être ajoutée.",
         upload_youtube_invalid: "Ce lien YouTube ne peut pas être lu ou l'intégration n'est pas autorisée.",
         upload_youtube_shorts_not_supported: "Les vidéos YouTube Shorts ne peuvent pas être lues.",
+        upload_instagram_reels_not_supported: "Les vidéos Instagram Reels ne peuvent pas être lues.",
         upload_saving: "Enregistrement du film...",
         upload_saved: "Film enregistré.",
         upload_failed: "Échec du téléversement.",
@@ -2580,6 +2587,7 @@ const I18N = {
         upload_duration_zero: "Die Videodauer ist 0. Dieses Video kann nicht hinzugefügt werden.",
         upload_youtube_invalid: "Dieser YouTube-Link kann nicht abgespielt werden oder Einbettung ist nicht erlaubt.",
         upload_youtube_shorts_not_supported: "YouTube-Shorts-Videos können nicht abgespielt werden.",
+        upload_instagram_reels_not_supported: "Instagram-Reels-Videos können nicht abgespielt werden.",
         upload_saving: "Film wird gespeichert...",
         upload_saved: "Film gespeichert.",
         upload_failed: "Hochladen fehlgeschlagen.",
@@ -2885,6 +2893,7 @@ const I18N = {
         upload_duration_zero: "Длительность видео равна 0. Это видео нельзя добавить.",
         upload_youtube_invalid: "Эту ссылку YouTube нельзя воспроизвести или встраивание запрещено.",
         upload_youtube_shorts_not_supported: "Видео YouTube Shorts нельзя воспроизвести.",
+        upload_instagram_reels_not_supported: "Видео Instagram Reels нельзя воспроизвести.",
         upload_saving: "Сохранение фильма...",
         upload_saved: "Фильм сохранён.",
         upload_failed: "Ошибка загрузки.",
@@ -3190,6 +3199,7 @@ const I18N = {
         upload_duration_zero: "Videons längd är 0. Den här videon kan inte läggas till.",
         upload_youtube_invalid: "Den här YouTube-länken kan inte spelas upp eller inbäddning är inte tillåten.",
         upload_youtube_shorts_not_supported: "YouTube Shorts-videor kan inte spelas upp.",
+        upload_instagram_reels_not_supported: "Instagram Reels-videor kan inte spelas upp.",
         upload_saving: "Sparar film...",
         upload_saved: "Film sparad.",
         upload_failed: "Uppladdning misslyckades.",
@@ -4112,6 +4122,14 @@ function isYoutubeShortsLink(url) {
     } catch (_) { return false; }
 }
 
+function isInstagramReelsLink(url) {
+    try {
+        const u = new URL(String(url || '').trim());
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        return (host === 'instagram.com' || host === 'm.instagram.com') && /^\/(reels|reel)\//i.test(u.pathname || '');
+    } catch (_) { return false; }
+}
+
 function resetFilePickers() { /* no-op: link-based upload */ }
 let _videoMetaTimer = null;
 let _videoMetaLastUrl = '';
@@ -4305,6 +4323,13 @@ async function handleUploadSubmit(event) {
         if (status) status.textContent = '';
         return;
     }
+    if (isInstagramReelsLink(videoUrl)) {
+        alert(t('upload_instagram_reels_not_supported'));
+        const up = document.getElementById('up-video-url');
+        if (up) up.value = '';
+        if (status) status.textContent = '';
+        return;
+    }
     if (status) status.textContent = t('upload_checking_duration');
     try {
         const durationSec = await getVideoDurationSeconds(videoUrl);
@@ -4335,6 +4360,13 @@ function openUploadPreview() {
     if (!/^https?:\/\//i.test(videoUrl)) { alert(t('upload_url_invalid')); return; }
     if (isYoutubeShortsLink(videoUrl)) {
         alert(t('upload_youtube_shorts_not_supported'));
+        const up = document.getElementById('up-video-url');
+        if (up) up.value = '';
+        if (status) status.textContent = '';
+        return;
+    }
+    if (isInstagramReelsLink(videoUrl)) {
+        alert(t('upload_instagram_reels_not_supported'));
         const up = document.getElementById('up-video-url');
         if (up) up.value = '';
         if (status) status.textContent = '';
