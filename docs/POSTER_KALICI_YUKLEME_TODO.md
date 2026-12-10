@@ -78,6 +78,10 @@ Supabase storage config: url=https://<ref>.supabase.co key=set(219) bucket=movie
 - Poster adresi `https://<ref>.supabase.co/storage/v1/object/public/movies/posters/...` olur.
 - Eski (`/assets/posters/...`) posterler deploy sonrası kaybolduğu için tek tek yeniden yüklenmeli.
 
+### Ek not (2026-12-10, canlı doğrulama)
+
+Canlıda posterin yüklenmemesinin ikinci nedeni: `movies` bucket'ı içinde `posters` klasörü yoktu. Supabase Storage'da `movies/posters/<uid>/...` şeklinde klasör oluşturulunca yükleme çalıştı ve dosya Supabase'de göründü. Klasör yapısı: `movies` (bucket, public) → `posters/` → `<pi-uid>/` → `<zaman>-<rastgele>.jpg`.
+
 ## Kod referansı (mevcut davranış)
 - Frontend: `uploadPosterToSignedUrl()` postere küçültüp `POST /api/uploads/poster-file` gönderir; başarısızsa data URL fallback (tarayıcıdan Supabase'e doğrudan PUT **yok**).
 - Backend: `POST /api/uploads/poster-file` önce `uploadPosterBufferToSupabase()` ile Supabase Storage'a yükler (`storage: "supabase"`), olmazsa `frontend/assets/posters/`'a yazar (**Render’da kalıcı değil**).
