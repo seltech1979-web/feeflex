@@ -5767,7 +5767,7 @@ function formatPiValue(value, digits) {
     const number = Number(value) || 0;
 
     return number.toLocaleString(currentLocale(), {
-        minimumFractionDigits: 0,
+        minimumFractionDigits: digits === undefined ? 0 : digits,
         maximumFractionDigits: digits === undefined ? 2 : digits
     });
 }
