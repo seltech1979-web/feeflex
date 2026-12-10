@@ -1567,10 +1567,12 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             null;
 
         if (!transactionId) {
-            return res.status(400).json({
-                success: false,
-                error: "İşlem kimliği (txid) bulunamadı."
-            });
+            // Takılı/iptal edilmiş ödeme: Pi tarafında da iptal etmeyi dene ki SDK bloklanmasın
+            try {
+                await piFetch(apiKey, `/v2/payments/${encodeURIComponent(paymentId)}/cancel`, { method: "POST" });
+            } catch (_) {}
+            try { await recordPayment(paymentId, user.uid, Number(payment.amount || 0), "cancelled", null); } catch (_) {}
+            return res.json({ success: true, cancelled: true, reason: "missing_txid" });
         }
 
         if (payment.status !== "completed") {
