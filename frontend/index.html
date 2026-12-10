@@ -4412,6 +4412,12 @@ function trapModalFocus(event) {
     }
 }
 
+function syncBodyScrollLock() {
+    const movieOpen = !!document.querySelector('#movie-modal.open');
+    const featureOpen = !!document.getElementById('feature-modal');
+    document.body.style.overflow = (movieOpen || featureOpen) ? 'hidden' : '';
+}
+
 async function openMovie(id, trailerOnly, focusComments) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
@@ -4428,6 +4434,7 @@ async function openMovie(id, trailerOnly, focusComments) {
 
     body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
     modal.classList.add("open");
+    syncBodyScrollLock();
     focusModal(modal);
 
     try {
@@ -4732,6 +4739,7 @@ function closeMovie() {
     if (body) body.innerHTML = "";
 
     modal.classList.remove("open");
+    syncBodyScrollLock();
 
     if (wasOpen) restoreModalFocus();
 
@@ -5282,6 +5290,7 @@ function featurePlanPrice(months) {
 function closeFeatureModal() {
     const el = document.getElementById('feature-modal');
     if (el) el.remove();
+    syncBodyScrollLock();
 }
 
 function openFeatureModal(movieId) {
@@ -5330,6 +5339,7 @@ function openFeatureModal(movieId) {
         + '</div>';
     modal.addEventListener('click', function(e){ if (e.target === modal) closeFeatureModal(); });
     document.body.appendChild(modal);
+    syncBodyScrollLock();
     syncFeaturePayButton();
 }
 
