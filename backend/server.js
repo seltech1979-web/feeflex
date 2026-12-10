@@ -24,6 +24,7 @@ const {
     clearMovieLocalMediaUrls,
     listHiddenMoviesWithSupabasePoster,
     getUserByUsername,
+    getUserByUsernameInsensitive,
     getSubscription,
     isSubscribed,
     activateSubscription,
@@ -266,13 +267,56 @@ async function getOrTranslateMovie(movie, lang) {
     }
 }
 
+const ADMIN_USERNAMES_RAW = String(process.env.ADMIN_USERNAMES || 'dogotrader')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+const ADMIN_USERNAMES = ADMIN_USERNAMES_RAW.map((name) => name.toLowerCase());
+
 function isAdminUser(user) {
     if (!user) return false;
     const raw = process.env.ADMIN_PI_UIDS || '';
     const list = raw.split(',').map(s => s.trim()).filter(Boolean);
     const byUid = user.uid && list.includes(String(user.uid));
-    const byName = user.username && String(user.username).toLowerCase() === 'dogotrader';
+    const byName = user.username && ADMIN_USERNAMES.includes(String(user.username).toLowerCase());
     return Boolean(byUid || byName);
+}
+
+// Yönetici hesaplarının Pi UID listesi (env + kullanıcı adıyla tanımlı yöneticiler).
+async function getAdminPiUids() {
+    const ids = new Set(
+        String(process.env.ADMIN_PI_UIDS || '')
+            .split(',')
+            .map((uid) => uid.trim())
+            .filter(Boolean)
+    );
+    for (const username of ADMIN_USERNAMES_RAW) {
+        try {
+            const found = await getUserByUsernameInsensitive(username);
+            if (found && found.pi_uid) ids.add(String(found.pi_uid));
+        } catch (error) {
+            console.error('Admin kullanıcı bulunamadı:', username, error.message);
+        }
+    }
+    return Array.from(ids);
+}
+
+async function notifyAdminsMoviePending(movie, title) {
+    if (!movie || !movie.id) return;
+    try {
+        const admins = await getAdminPiUids();
+        for (const adminUid of admins) {
+            await createNotification(
+                adminUid,
+                'movie_pending',
+                title || 'Yeni film onay bekliyor',
+                movie.title + ' yayın için onay bekliyor.',
+                { movieId: movie.id }
+            );
+        }
+    } catch (error) {
+        console.error('Pending movie notify error:', error.message);
+    }
 }
 
 async function getAuthUser(req) {
@@ -455,15 +499,24 @@ app.get("/api/movies", async (req, res) => {
             top10RewardPoolPi = ownerPool * pct;
         } catch (_) {}
 
+        // Güvenlik: liste uç noktası tam video linkini asla döndürmemeli.
+        // Abonelik kontrolü yalnızca /api/movies/:id detayında yapılır.
+        const publicMovies = enriched.map((movie) => {
+            const safe = { ...movie };
+            safe.video_available = Boolean(safe.video_url);
+            delete safe.video_url;
+            return safe;
+        });
+
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         if (lang && lang !== 'tr') {
             const translated = [];
-            for (const m of enriched) {
+            for (const m of publicMovies) {
                 translated.push(await getOrTranslateMovie(m, lang));
             }
             return res.json({ success: true, movies: translated, top10RewardPoolPi });
         }
-        return res.json({ success: true, movies: enriched, top10RewardPoolPi });
+        return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
     } catch (error) {
         console.error("Film listesi hatası:", error);
         return res.status(500).json({
@@ -485,6 +538,21 @@ function isYoutubeUrl(url) {
         const u = new URL(url);
         return isYoutubeHost(u.hostname);
     } catch (_) { return false; }
+}
+
+function isInstagramReelsUrl(url) {
+    try {
+        const u = new URL(String(url || '').trim());
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        return (host === 'instagram.com' || host === 'm.instagram.com') && /^\/(reels|reel)\//i.test(u.pathname || '');
+    } catch (_) { return false; }
+}
+
+function parseDurationSeconds(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const seconds = Number(value);
+    if (!Number.isFinite(seconds)) return null;
+    return seconds;
 }
 
 function extractYoutubeId(url) {
@@ -551,10 +619,17 @@ app.put("/api/movies/:id", async (req, res) => {
         const video_url = String((req.body && req.body.video_url) || '').trim();
         const poster_url = String((req.body && req.body.poster_url) || '').trim();
         const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
+        const duration_seconds = parseDurationSeconds(req.body && req.body.duration_seconds);
 
         if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
         if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Geçerli bir http/https video linki gir." });
+        if (isInstagramReelsUrl(video_url)) {
+            return res.status(400).json({ success: false, code: "instagram_reels_blocked", error: "Instagram Reels linkleri desteklenmiyor. Lütfen başka bir video linki kullan." });
+        }
+        if (duration_seconds !== null && duration_seconds <= 0) {
+            return res.status(400).json({ success: false, code: "invalid_duration", error: "Video süresi 0 olamaz. Lütfen geçerli bir video linki kullan." });
+        }
         if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Geçerli bir poster URL'si gir." });
         if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster görseli çok büyük. Daha küçük bir görsel seç." });
 
@@ -563,10 +638,14 @@ app.put("/api/movies/:id", async (req, res) => {
             if (!yt.ok) return res.status(400).json({ success: false, error: yt.reason });
         }
 
+        // Video linki değiştiyse film yeniden moderasyona düşer (onaylı içerik sonradan değiştirilemesin).
+        const videoChanged = String(existing.video_url || '') !== video_url;
+        const nextStatus = videoChanged ? 'pending' : null;
+
         const movie = await updateMovieForCreator(req.params.id, user.uid, {
-            title, genre, description, poster_url: poster_url || null, video_url, release_year
-        });
-        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            title, genre, description, poster_url: poster_url || null, video_url, release_year, duration_seconds
+        }, { status: nextStatus });
+        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
 
         // Poster degistiyse eski Supabase dosyasini sil (depolama sismesin).
         const oldPosterUrl = existing.poster_url || '';
@@ -576,7 +655,11 @@ app.put("/api/movies/:id", async (req, res) => {
             if (oldPath) deleteSupabaseObject(oldPath).catch(() => {});
         }
 
-        return res.json({ success: true, movie });
+        if (videoChanged) {
+            await notifyAdminsMoviePending(movie, 'Güncellenen film onay bekliyor');
+        }
+
+        return res.json({ success: true, movie, pending: videoChanged });
     } catch (error) {
         console.error("Film güncelleme hatası:", error);
         return res.status(500).json({ success: false, error: "Film güncellenemedi." });
@@ -656,10 +739,17 @@ app.post("/api/movies", async (req, res) => {
         const poster_url = String((req.body && req.body.poster_url) || '').trim();
         const trailer_url = String((req.body && req.body.trailer_url) || '').trim();
         const release_year = req.body && req.body.release_year ? Number(req.body.release_year) : null;
+        const duration_seconds = parseDurationSeconds(req.body && req.body.duration_seconds);
 
         if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
         if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Geçerli bir http/https video linki gir." });
+        if (isInstagramReelsUrl(video_url)) {
+            return res.status(400).json({ success: false, code: "instagram_reels_blocked", error: "Instagram Reels linkleri desteklenmiyor. Lütfen başka bir video linki kullan." });
+        }
+        if (duration_seconds !== null && duration_seconds <= 0) {
+            return res.status(400).json({ success: false, code: "invalid_duration", error: "Video süresi 0 olamaz. Lütfen geçerli bir video linki kullan." });
+        }
         if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Geçerli bir poster URL'si gir." });
         if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster görseli çok büyük. Daha küçük bir görsel seç." });
 
@@ -679,7 +769,7 @@ app.post("/api/movies", async (req, res) => {
             trailer_url: trailer_url || null,
             video_url,
             creator_pi_uid: user.uid,
-            duration_seconds: null,
+            duration_seconds,
             release_year,
             status: 'pending'
         });
@@ -687,13 +777,7 @@ app.post("/api/movies", async (req, res) => {
         if (!movie) return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
 
         await markUploadPaymentUsed(paymentId, movie.id);
-        try {
-            const admins = String(process.env.ADMIN_PI_UIDS || '')
-                .split(',').map((x) => x.trim()).filter(Boolean);
-            for (const adminUid of admins) {
-                await createNotification(adminUid, 'movie_pending', 'Yeni film onay bekliyor', movie.title + ' yayın için onay bekliyor.', { movieId: movie.id });
-            }
-        } catch (e) { console.error('Pending movie notify error:', e.message); }
+        await notifyAdminsMoviePending(movie, 'Yeni film onay bekliyor');
 
         return res.json({ success: true, movie, pending: true });
     } catch (error) {
@@ -1038,7 +1122,8 @@ app.get("/api/revenue", async (req, res) => {
         );
 
         const monthlyPool = Number(await getProratedMonthPool(currentMonth)) || 0;
-        const split = await getRevenueSplit();
+        const revenuePricing = await getPricingConfig();
+        const split = revenueSplitFromPricing(revenuePricing);
         const viewersPool = monthlyPool * split.viewers;
         const creatorsPool = monthlyPool * split.creators;
         const platformPool = monthlyPool * split.platform;
@@ -1182,7 +1267,8 @@ app.get("/api/revenue", async (req, res) => {
             month: currentMonth,
             currency: "Pi",
             subscribers: snapshot.subscribers,
-            subscriptionPrice: SUBSCRIPTION_PRICE,
+            subscriptionPrice: revenuePricing.subscriptionPrice,
+            subscriptionDays: revenuePricing.subscriptionDays,
             monthlyPool,
             split,
             amounts: {
@@ -2175,6 +2261,10 @@ app.post("/api/uploads/validate", async (req, res) => {
             return res.status(400).json({ success: false, ok: false, error: "Geçerli bir http/https video linki gir." });
         }
 
+        if (isInstagramReelsUrl(videoUrl)) {
+            return res.json({ success: true, ok: false, reason: "Instagram Reels linkleri desteklenmiyor. Lütfen başka bir video linki kullan." });
+        }
+
         if (isYoutubeUrl(videoUrl)) {
             const yt = await validateYoutubeEmbeddable(videoUrl);
             return res.json({ success: true, ok: Boolean(yt.ok), reason: yt.ok ? "" : yt.reason });
@@ -2314,8 +2404,13 @@ app.post("/api/admin/movies/:id/approve", async (req, res) => {
     try {
         const user = await getAuthUser(req);
         if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
-        const movie = await setMovieStatus(req.params.id, 'published');
-        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        const existing = await getMovie(req.params.id);
+        if (!existing) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        if (existing.status !== 'pending') {
+            return res.status(400).json({ success: false, error: "Yalnızca onay bekleyen filmler onaylanabilir." });
+        }
+        const movie = await setMovieStatus(req.params.id, 'published', 'pending');
+        if (!movie) return res.status(409).json({ success: false, error: "Film durumu değişti. Lütfen listeyi yenile." });
         try {
             await createNotification(movie.creator_pi_uid, 'movie_approved', 'Filmin yayında', movie.title + ' onaylandı ve yayına alındı.', { movieId: movie.id });
         } catch (e) { console.error('Approve notify error:', e.message); }
@@ -2330,8 +2425,13 @@ app.post("/api/admin/movies/:id/reject", async (req, res) => {
     try {
         const user = await getAuthUser(req);
         if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
-        const movie = await setMovieStatus(req.params.id, 'rejected');
-        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        const existing = await getMovie(req.params.id);
+        if (!existing) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        if (existing.status !== 'pending') {
+            return res.status(400).json({ success: false, error: "Yalnızca onay bekleyen filmler reddedilebilir." });
+        }
+        const movie = await setMovieStatus(req.params.id, 'rejected', 'pending');
+        if (!movie) return res.status(409).json({ success: false, error: "Film durumu değişti. Lütfen listeyi yenile." });
 
         // Reddedilen filmin Supabase posterini sil (best-effort)
         const posterPath = supabasePosterPath(movie.poster_url || '');
@@ -2373,10 +2473,16 @@ app.post("/api/admin/movies/:id/delete", async (req, res) => {
         }
         const movie = await getMovie(req.params.id);
         if (!movie) {
-            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        }
+        if (movie.status === 'deleted') {
+            return res.status(400).json({ success: false, error: "Bu film zaten silinmiş." });
         }
 
         const reason = String((req.body && req.body.reason) || "").trim().slice(0, 1000);
+        if (!reason) {
+            return res.status(400).json({ success: false, error: "Silme gerekçesi gerekli." });
+        }
         const deleted = await adminDeleteMovie(req.params.id);
         if (!deleted) {
             return res.status(500).json({ success: false, error: "Film silinemedi." });
@@ -2389,12 +2495,12 @@ app.post("/api/admin/movies/:id/delete", async (req, res) => {
             clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
         }
 
-        if (movie.creator_pi_uid && reason) {
+        if (movie.creator_pi_uid) {
             try {
                 await createNotification(
                     movie.creator_pi_uid,
                     'movie_deleted',
-                    'Filmin kald?r?ld?',
+                    'Filmin kaldırıldı',
                     reason,
                     { movieId: movie.id, title: movie.title || '' }
                 );

@@ -43,6 +43,8 @@ create table if not exists subscriptions (
     created_at timestamptz not null default now()
 );
 
+alter table subscriptions add column if not exists duration_days integer;
+
 create index if not exists subscriptions_pi_uid_ends_idx
     on subscriptions (pi_uid, ends_at desc);
 

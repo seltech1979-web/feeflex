@@ -106,18 +106,25 @@ async function listMoviesByStatus(status, limit) {
     return rows;
 }
 
-// Moderasyon: film durumunu degistirir (onayla / reddet)
-async function setMovieStatus(movieId, status) {
+// Moderasyon: film durumunu degistirir (onayla / reddet).
+// fromStatus verilirse yalnizca o durumdaki filmler degistirilir (ör. yalnizca pending).
+async function setMovieStatus(movieId, status, fromStatus) {
     if (!hasDb) {
         const m = (memory.movies || []).find((x) => x.id === movieId);
         if (!m) return null;
+        if (fromStatus && m.status !== fromStatus) return null;
         m.status = status;
         return m;
     }
-    const { rows } = await pool.query(
-        `update movies set status = $2 where id = $1 returning *`,
-        [movieId, status]
-    );
+    const { rows } = fromStatus
+        ? await pool.query(
+            `update movies set status = $2 where id = $1 and status = $3 returning *`,
+            [movieId, status, fromStatus]
+        )
+        : await pool.query(
+            `update movies set status = $2 where id = $1 returning *`,
+            [movieId, status]
+        );
     return rows[0] || null;
 }
 
@@ -145,7 +152,10 @@ async function markUploadPaymentUsed(paymentId, movieId) {
     await setSetting('upload_payment_uses', JSON.stringify(map));
 }
 
-async function updateMovieForCreator(movieId, piUid, updates) {
+async function updateMovieForCreator(movieId, piUid, updates, options) {
+    // options.status: video gibi içerik değiştiğinde filmi yeniden onaya düşürmek için.
+    const nextStatus = options && options.status ? String(options.status) : null;
+
     if (!hasDb) {
         const m = (memory.movies || []).find((x) => x.id === movieId && x.creator_pi_uid === piUid && x.status === 'published');
         if (!m) return null;
@@ -156,6 +166,7 @@ async function updateMovieForCreator(movieId, piUid, updates) {
         if (Object.prototype.hasOwnProperty.call(updates, 'video_url')) m.video_url = updates.video_url;
         if (Object.prototype.hasOwnProperty.call(updates, 'release_year')) m.release_year = updates.release_year;
         if (Object.prototype.hasOwnProperty.call(updates, 'duration_seconds')) m.duration_seconds = updates.duration_seconds;
+        if (nextStatus) m.status = nextStatus;
         return m;
     }
     const { rows } = await pool.query(
@@ -166,7 +177,8 @@ async function updateMovieForCreator(movieId, piUid, updates) {
              poster_url = $6,
              video_url = coalesce($7, video_url),
              release_year = $8,
-             duration_seconds = coalesce($9, duration_seconds)
+             duration_seconds = coalesce($9, duration_seconds),
+             status = coalesce($10, status)
          where id = $1 and creator_pi_uid = $2 and status = 'published'
          returning *`,
         [
@@ -178,7 +190,8 @@ async function updateMovieForCreator(movieId, piUid, updates) {
             updates.poster_url || null,
             updates.video_url || null,
             updates.release_year || null,
-            updates.duration_seconds || null
+            Number.isFinite(Number(updates.duration_seconds)) && Number(updates.duration_seconds) > 0 ? Number(updates.duration_seconds) : null,
+            nextStatus
         ]
     );
     return rows[0] || null;
@@ -287,13 +300,29 @@ async function isSubscribed(piUid) {
     return subscription.active;
 }
 
+// Abonelik süresi eski kayıtlarda yok; şema güvenli şekilde çalışma anında güncellenir.
+let subscriptionsSchemaPromise = null;
+function ensureSubscriptionsSchema() {
+    if (!hasDb) return Promise.resolve();
+    if (!subscriptionsSchemaPromise) {
+        subscriptionsSchemaPromise = pool.query(
+            "alter table subscriptions add column if not exists duration_days integer"
+        ).catch((error) => {
+            subscriptionsSchemaPromise = null;
+            throw error;
+        });
+    }
+    return subscriptionsSchemaPromise;
+}
+
 async function activateSubscription(piUid, paymentId, amount, days) {
     if (!piUid) throw new Error("Abonelik için kullanıcı gerekli.");
     const durationDays = Number(days) > 0 ? Number(days) : SUBSCRIPTION_DAYS;
 
     if (hasDb) {
+        await ensureSubscriptionsSchema();
         const { rows } = await pool.query(
-            `insert into subscriptions (pi_uid, starts_at, ends_at, amount, payment_id)
+            `insert into subscriptions (pi_uid, starts_at, ends_at, amount, payment_id, duration_days)
              values (
                 $1,
                 now(),
@@ -306,7 +335,8 @@ async function activateSubscription(piUid, paymentId, amount, days) {
                     )
                 ) + make_interval(days => $4),
                 $2,
-                $3
+                $3,
+                $4
              )
              returning ends_at`,
             [piUid, amount, paymentId || null, durationDays]
@@ -1089,6 +1119,24 @@ async function getUserByUsername(username) {
     return rows[0] || null;
 }
 
+async function getUserByUsernameInsensitive(username) {
+    const target = String(username || '').trim().toLowerCase();
+    if (!target) return null;
+    if (!hasDb) {
+        for (const [uid, user] of memory.users.entries()) {
+            if (user && String(user.username || '').toLowerCase() === target) {
+                return Object.assign({ pi_uid: uid }, user);
+            }
+        }
+        return null;
+    }
+    const { rows } = await pool.query(
+        `select pi_uid, username, created_at from users where lower(username) = $1 limit 1`,
+        [target]
+    );
+    return rows[0] || null;
+}
+
 async function getUserAvatar(piUid) {
     if (!hasDb || !piUid) return null;
     const { rows } = await pool.query('select avatar_url from users where pi_uid = $1 limit 1', [piUid]);
@@ -1149,14 +1197,21 @@ function monthBoundsUtc(month) {
 function proratedPoolForMonth(subscriptionRows, month, subscriptionDays, subscriptionPrice) {
     const { start, end } = monthBoundsUtc(month);
     const dayMs = 24 * 60 * 60 * 1000;
-    const dailyRate = subscriptionPrice / subscriptionDays;
     let total = 0;
 
     for (const row of subscriptionRows) {
         const blockEnd = new Date(row.ends_at);
         if (isNaN(blockEnd.getTime())) continue;
-        // Her abonelik kaydı, bitiş tarihinden geriye doğru 30 günlük bir blok temsil eder
-        const blockStart = new Date(blockEnd.getTime() - subscriptionDays * dayMs);
+
+        // Her abonelik kaydı, bitiş tarihinden geriye doğru kendi süresi kadar bir blok temsil eder.
+        // Yeni kayıtlarda duration_days ve gerçek ödenen amount kullanılır; eski kayıtlar için varsayılanlar.
+        const durationDays = Number(row.duration_days) > 0 ? Number(row.duration_days) : subscriptionDays;
+        const paidAmount = Number(row.amount);
+        const totalAmount = Number.isFinite(paidAmount) && paidAmount > 0
+            ? paidAmount
+            : subscriptionPrice * (durationDays / subscriptionDays);
+        const dailyRate = totalAmount / durationDays;
+        const blockStart = new Date(blockEnd.getTime() - durationDays * dayMs);
 
         const overlapStart = blockStart > start ? blockStart : start;
         const overlapEnd = blockEnd < end ? blockEnd : end;
@@ -1171,14 +1226,14 @@ function proratedPoolForMonth(subscriptionRows, month, subscriptionDays, subscri
 
 async function getProratedMonthPool(month) {
     if (!hasDb) return 0;
-    const { start, end } = monthBoundsUtc(month);
-    // Bu ayla örtüşebilecek abonelik blokları
+    await ensureSubscriptionsSchema().catch(() => {});
+    const { start } = monthBoundsUtc(month);
+    // Bu ayla örtüşebilecek abonelik blokları (bitiş tarihi ay başından sonra olanlar)
     const { rows } = await pool.query(
-        `select ends_at
+        `select ends_at, starts_at, amount, duration_days
          from subscriptions
-         where ends_at > $1::timestamptz
-           and (ends_at - ($3 || ' days')::interval) < $2::timestamptz`,
-        [start.toISOString(), end.toISOString(), String(SUBSCRIPTION_DAYS)]
+         where ends_at > $1::timestamptz`,
+        [start.toISOString()]
     );
     return proratedPoolForMonth(rows, month, SUBSCRIPTION_DAYS, SUBSCRIPTION_PRICE);
 }
@@ -1586,6 +1641,13 @@ async function searchMoviesForAdmin(query, limit = 50) {
 
 async function adminDeleteMovie(movieId) {
     if (!movieId || !hasDb) return null;
+    // Silinen filmin öne çıkarma kayıtlarını da temizle (hayalet kayıt kalmasın).
+    try {
+        await ensureMovieFeaturesTable();
+        await pool.query(`delete from movie_features where movie_id = $1`, [movieId]);
+    } catch (error) {
+        console.warn('movie_features temizlenemedi:', error.message);
+    }
     const { rows } = await pool.query(
         `update movies set status = 'deleted' where id = $1 returning *`,
         [movieId]
@@ -1610,6 +1672,7 @@ module.exports = {
     searchMoviesForAdmin,
     adminDeleteMovie,
     getUserByUsername,
+    getUserByUsernameInsensitive,
     getSubscription,
     isSubscribed,
     activateSubscription,

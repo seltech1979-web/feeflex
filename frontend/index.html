@@ -4534,8 +4534,9 @@ async function submitFilmUpload(event, paymentId) {
     if (!posterFile && posterUrl && !/^https?:\/\//i.test(posterUrl) && !/^data:image\//i.test(posterUrl) && !/^\/assets\/posters\//i.test(posterUrl)) { alert(t('upload_url_invalid')); return; }
 
     if (status) status.textContent = t('upload_checking_duration');
+    let durationSec = null;
     try {
-        const durationSec = await getVideoDurationSeconds(videoUrl);
+        durationSec = await getVideoDurationSeconds(videoUrl);
         if (durationSec !== null && Number(durationSec) <= 0) {
             if (status) status.textContent = t('upload_duration_zero');
             alert(t('upload_duration_zero'));
@@ -4558,11 +4559,11 @@ async function submitFilmUpload(event, paymentId) {
         const res = await fetch(url, {
             method: method,
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ title, genre, description, video_url: videoUrl, poster_url: posterUrl || null, release_year: yearVal ? Number(yearVal) : null, paymentId: paymentId || '' })
+            body: JSON.stringify({ title, genre, description, video_url: videoUrl, poster_url: posterUrl || null, release_year: yearVal ? Number(yearVal) : null, duration_seconds: (durationSec !== null && Number.isFinite(Number(durationSec)) && Number(durationSec) > 0) ? Math.round(Number(durationSec)) : null, paymentId: paymentId || '' })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('alert_movie_save_failed'));
-        status.textContent = isEdit ? t('upload_updated') : (t('upload_pending'));
+        status.textContent = data.pending ? t('upload_pending') : (isEdit ? t('upload_updated') : t('upload_pending'));
         if (!isEdit) {
             document.getElementById('upload-form').reset();
             const pName = document.getElementById('up-poster-file-name');
