@@ -4576,6 +4576,7 @@ function renderGainersTable(rows) {
         '<thead><tr>' +
         '<th>#</th>' +
         '<th>' + escapeHtml(t('gainers_col_user')) + '</th>' +
+        '<th>' + escapeHtml(t('gainers_col_views')) + '</th>' +
         '<th>' + escapeHtml(t('gainers_col_uploads')) + '</th>' +
         '<th>' + escapeHtml(t('gainers_col_earnings')) + '</th>' +
         '</tr></thead><tbody>' +
@@ -4583,6 +4584,7 @@ function renderGainersTable(rows) {
             return '<tr>' +
                 '<td>' + (i + 1) + '</td>' +
                 '<td>' + escapeHtml(String(r.username || '-')) + '</td>' +
+                '<td>' + escapeHtml(String(Number(r.views || 0))) + '</td>' +
                 '<td>' + escapeHtml(String(Number(r.uploads || 0))) + '</td>' +
                 '<td>' + escapeHtml(formatPiExact(r.earningsPi || 0)) + '</td>' +
                 '</tr>';
