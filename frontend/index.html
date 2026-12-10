@@ -5525,6 +5525,7 @@ async function loadProfile() {
             const m = String(p.created_at || '').slice(0, 7);
             if (m && monthSet.indexOf(m) === -1) monthSet.push(m);
         });
+        if (monthSet.indexOf('2026-11') === -1) monthSet.push('2026-11');
         monthSet.sort().reverse();
         const currentMonthKey = new Date().toISOString().slice(0, 7);
         const defaultPayMonth = monthSet.indexOf(currentMonthKey) !== -1 ? currentMonthKey : (monthSet[0] || currentMonthKey);
