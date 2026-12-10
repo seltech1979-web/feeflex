@@ -5513,12 +5513,10 @@ async function loadProfile() {
 
         const spending = data.spending || { monthly: 0, total: 0 };
         const spendingHtml =
-            '<div class="payments" style="margin-top:14px;">' +
-                '<h3>' + escapeHtml(t("my_spending")) + '</h3>' +
-                '<div class="profile-summary" style="margin-top:10px;">' +
-                    '<div class="stat"><p class="label">' + escapeHtml(t("spending_monthly")) + '</p><p class="value">' + escapeHtml(formatPiAmount(spending.monthly)) + ' Pi</p></div>' +
-                    '<div class="stat"><p class="label">' + escapeHtml(t("spending_total")) + '</p><p class="value">' + escapeHtml(formatPiAmount(spending.total)) + ' Pi</p></div>' +
-                '</div>' +
+            '<h3 style="margin-top:18px;margin-bottom:10px;">' + escapeHtml(t("my_spending")) + '</h3>' +
+            '<div class="profile-summary">' +
+                '<div class="stat"><p class="label">' + escapeHtml(t("spending_monthly")) + '</p><p class="value">' + escapeHtml(formatPiAmount(spending.monthly)) + ' Pi</p></div>' +
+                '<div class="stat"><p class="label">' + escapeHtml(t("spending_total")) + '</p><p class="value">' + escapeHtml(formatPiAmount(spending.total)) + ' Pi</p></div>' +
             '</div>';
 
         window.lastProfilePayments = Array.isArray(data.payments) ? data.payments : [];
