@@ -157,7 +157,7 @@ async function updateMovieForCreator(movieId, piUid, updates, options) {
     const nextStatus = options && options.status ? String(options.status) : null;
 
     if (!hasDb) {
-        const m = (memory.movies || []).find((x) => x.id === movieId && x.creator_pi_uid === piUid && x.status === 'published');
+        const m = (memory.movies || []).find((x) => x.id === movieId && x.creator_pi_uid === piUid && (x.status === 'published' || x.status === 'pending'));
         if (!m) return null;
         if (Object.prototype.hasOwnProperty.call(updates, 'title')) m.title = updates.title;
         if (Object.prototype.hasOwnProperty.call(updates, 'genre')) m.genre = updates.genre;
@@ -179,7 +179,7 @@ async function updateMovieForCreator(movieId, piUid, updates, options) {
              release_year = $8,
              duration_seconds = coalesce($9, duration_seconds),
              status = coalesce($10, status)
-         where id = $1 and creator_pi_uid = $2 and status = 'published'
+         where id = $1 and creator_pi_uid = $2 and status in ('published', 'pending')
          returning *`,
         [
             movieId,
@@ -247,7 +247,7 @@ async function listMoviesByCreator(piUid) {
         `select ${MOVIE_COLUMNS}
          from movies
          where creator_pi_uid = $1
-           and status = 'published'
+           and status in ('published', 'pending')
          order by created_at asc`,
         [piUid]
     );
