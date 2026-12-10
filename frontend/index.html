@@ -5498,8 +5498,8 @@ async function loadProfile() {
         if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
 
         const subscriptionValue = sub.active
-            ? '<p class="value ok">' + escapeHtml(t("active")) + '</p>'
-            : '<p class="value warn">' + escapeHtml(t("passive")) + '</p>';
+            ? '<p class="value ok" style="color:lime;text-align:center;">' + escapeHtml(t("active")) + '</p>'
+            : '<p class="value warn" style="text-align:center;">' + escapeHtml(t("passive")) + '</p>';
 
         const remainingValue = sub.active
             ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
@@ -5647,10 +5647,10 @@ async function loadProfile() {
                     '<label class="btn small profile-avatar-btn" style="width:100%;max-width:220px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
                         '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
                     '</label>' +
-                    '<div style="margin-top:8px;">' + actionButton + '</div>' +
                     '<p class="muted" style="margin:6px 0 0;font-size:12px;">PNG/JPG/WEBP, maks 200KB</p>' +
                 '</div>' +
             '</div>' +
+            '<div style="margin:14px 0 10px;max-width:220px;">' + actionButton + '</div>' +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
                 '<div class="stat">' +
                     '<p class="label">' + escapeHtml(t("subscription")) + '</p>' +
