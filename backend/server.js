@@ -2248,11 +2248,8 @@ app.post("/api/admin/_tmp_recover_feature", async (req, res) => {
         });
 
         if (months) {
-            // create directly
             const amount = featurePriceForMonths(months, fee);
-            const existing = await pool.query('select id from movie_features where pi_uid=$1 and movie_id=$2 and amount_pi=$3 and created_at > now() - interval \'1 day\' limit 1', [uid, movieId, amount]);
-            if (existing.rows[0]) return res.json({ success:true, already:true, candidates });
-            const row = await createMovieFeature({ movieId, piUid: uid, paymentId: 'manual-recover-' + Date.now(), amountPi: amount, months });
+            const row = await createMovieFeature({ movieId, piUid: uid, paymentId: 'manual-recover-' + Date.now() + '-' + Math.random().toString(36).slice(2,7), amountPi: amount, months });
             return res.json({ success:true, recovered:true, row, candidates });
         }
 
