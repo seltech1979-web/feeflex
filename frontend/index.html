@@ -5502,8 +5502,8 @@ async function loadProfile() {
             : '<p class="value warn" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(t("passive")) + '</p>';
 
         const remainingValue = sub.active
-            ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
-            : '<p class="value">-</p>';
+            ? '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
+            : '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">-</p>';
 
         const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:100%;font-size:16pt;">' +
             escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
@@ -5656,7 +5656,7 @@ async function loadProfile() {
                     '<p class="label">' + escapeHtml(t("subscription")) + '</p>' +
                     subscriptionValue +
                 '</div>' +
-                '<div class="stat">' +
+                '<div class="stat" style="display:flex;flex-direction:column;">' +
                     '<p class="label">' + escapeHtml(t("remaining")) + '</p>' +
                     remainingValue +
                 '</div>' +
