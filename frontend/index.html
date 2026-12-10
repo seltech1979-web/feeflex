@@ -5498,12 +5498,12 @@ async function loadProfile() {
         if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
 
         const subscriptionValue = sub.active
-            ? '<p class="value ok" style="color:lime;flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(t("active")) + '</p>'
-            : '<p class="value warn" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(t("passive")) + '</p>';
+            ? '<p class="value ok" style="color:lime;flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(t("active")) + '</p>'
+            : '<p class="value warn" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(t("passive")) + '</p>';
 
         const remainingValue = sub.active
-            ? '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
-            : '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">-</p>';
+            ? '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
+            : '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">-</p>';
 
         const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:100%;font-size:16pt;">' +
             escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
