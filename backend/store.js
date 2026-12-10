@@ -908,6 +908,20 @@ async function markAllNotificationsRead(piUid) {
     return { updated: rowCount };
 }
 
+async function getUserByUsername(username) {
+    if (!hasDb) {
+        for (const [uid, user] of memory.users.entries()) {
+            if (user && user.username === username) return Object.assign({ pi_uid: uid }, user);
+        }
+        return null;
+    }
+    const { rows } = await pool.query(
+        `select pi_uid, username, created_at from users where username = $1 limit 1`,
+        [username]
+    );
+    return rows[0] || null;
+}
+
 async function getUserAvatar(piUid) {
     if (!hasDb || !piUid) return null;
     const { rows } = await pool.query('select avatar_url from users where pi_uid = $1 limit 1', [piUid]);
@@ -1250,6 +1264,7 @@ module.exports = {
     markUploadPaymentUsed,
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
+    getUserByUsername,
     getSubscription,
     isSubscribed,
     activateSubscription,

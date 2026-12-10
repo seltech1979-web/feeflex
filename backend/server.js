@@ -19,6 +19,7 @@ const {
     markUploadPaymentUsed,
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
+    getUserByUsername,
     getSubscription,
     isSubscribed,
     activateSubscription,
@@ -2222,6 +2223,40 @@ console.log('Supabase storage config:', storageCfgAtBoot.url
     : 'NOT CONFIGURED (SUPABASE_URL empty)');
 
 
+async function seedRequestedMovies() {
+    try {
+        const wantedId = 'elephants-dream-2006';
+        const existing = await getMovie(wantedId);
+        if (existing) return { skipped: 'already_exists' };
+
+        const creator = await getUserByUsername('DoGoTrader');
+        const creatorUid = creator && creator.pi_uid ? creator.pi_uid : null;
+
+        const movie = await createMovie({
+            id: wantedId,
+            title: 'Elephants Dream (2006)',
+            genre: 'Animation, Sci-Fi, Short',
+            description: 'Elephants Dream, Blender Vakf? taraf?ndan ?retilen ve tamamen a??k kaynak ara?larla yap?lan ilk a??k film. ?ki karakterin ger?eklik ve hayal aras?nda s?r?klenen yolculu?unu anlat?r.',
+            poster_url: 'https://img.youtube.com/vi/TLkA0RELQ1g/maxresdefault.jpg',
+            trailer_url: null,
+            video_url: 'https://www.youtube.com/watch?v=TLkA0RELQ1g',
+            creator_pi_uid: creatorUid,
+            status: 'published',
+            duration_seconds: 654,
+            release_year: 2006
+        });
+
+        if (movie) {
+            console.log('Seed film eklendi:', movie.id, 'creator=', creatorUid || 'null');
+            return { ok: true, id: movie.id, creator_pi_uid: creatorUid };
+        }
+        return { ok: false, reason: 'not_created' };
+    } catch (error) {
+        console.warn('Seed film hatas?:', error.message);
+        return { ok: false, reason: error.message };
+    }
+}
+
 async function migrateLocalPostersToSupabase() {
     const supabase = getSupabaseStorageConfig();
     if (!supabase) return { migrated: 0, skipped: 'supabase_not_configured', details: [] };
@@ -2299,4 +2334,7 @@ app.listen(PORT, "0.0.0.0", () => {
     migrateLocalPostersToSupabase()
         .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
         .catch((e) => console.warn('Poster migration hatas?:', e.message));
+    seedRequestedMovies()
+        .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
+        .catch((e) => console.warn('Seed film hatas?:', e.message));
 });
