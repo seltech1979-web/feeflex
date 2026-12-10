@@ -5682,17 +5682,7 @@ async function loadRevenue() {
             : '<p class="muted revenue-login-hint">' + escapeHtml(t("revenue_login_hint")) + '</p>';
 
         // Film başına kişisel kazanç tablosu da yalnızca giriş yapan kullanıcıya gösterilir
-        const perMovieHtml = loggedIn
-            ? '<div class="payments">' +
-                  '<h3>' + escapeHtml(t("per_movie_title")) + '</h3>' +
-                  (listed.length
-                      ? '<table>' +
-                            '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_views")) + '</th><th>' + escapeHtml(t("col_share")) + '</th><th>' + escapeHtml(t("my_share")) + '</th><th>' + escapeHtml(t("my_earnings")) + '</th><th>' + escapeHtml(t("creators_pool")) + '</th></tr></thead>' +
-                            '<tbody>' + rows + '</tbody>' +
-                        '</table>'
-                      : '<p class="muted">' + escapeHtml(t("revenue_empty")) + '</p>') +
-              '</div>'
-            : '';
+        const perMovieHtml = '';
 
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("revenue_lead", { days: data.periodDays })) + '</p>' +
