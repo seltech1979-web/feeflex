@@ -3499,13 +3499,27 @@ function renderPopularity(movies) {
             return '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
         }
 
-        return '<ol class="rank-list">' + sorted.map(function (movie, index) {
+        const top = sorted.slice(0, 10);
+        const totalScore = top.reduce(function (sum, m) { return sum + Number(m.feature_score || 0); }, 0);
+        const poolPi = Number(homeTop10RewardPoolPi || 0);
+
+        const head = '<div class="rank-head" style="display:flex;align-items:center;gap:8px;padding:0 4px 6px;color:#cbbfde;font-size:12px;">' +
+            '<span style="width:20px;">#</span>' +
+            '<span style="flex:1;">Film</span>' +
+            '<span style="min-width:52px;text-align:right;">Puan</span>' +
+            '<span style="min-width:72px;text-align:right;">Ödül</span>' +
+        '</div>';
+
+        return head + '<ol class="rank-list">' + top.map(function (movie, index) {
             const score = Number(movie.feature_score || 0);
             const scoreText = Number.isInteger(score) ? String(score) : score.toFixed(2).replace(/\.?0+$/, '');
+            const reward = (poolPi > 0 && totalScore > 0) ? (poolPi * (score / totalScore)) : 0;
+            const rewardText = reward > 0 ? (reward.toFixed(4).replace(/\.?0+$/, '') + ' Pi') : '0 Pi';
             return '<li>' +
                        '<span class="rank">' + (index + 1) + '</span>' +
                        '<button type="button" class="rank-title" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(movie.title) + '</button>' +
-                       '<span class="rank-count" title="puan">' + escapeHtml(scoreText) + '</span>' +
+                       '<span class="rank-count" title="Puan" style="min-width:52px;text-align:right;">' + escapeHtml(scoreText) + '</span>' +
+                       '<span class="rank-count" title="Ödül" style="min-width:72px;text-align:right;color:#f2c45a;">' + escapeHtml(rewardText) + '</span>' +
                    '</li>';
         }).join("") + '</ol>';
     }
@@ -3523,6 +3537,7 @@ function renderPopularity(movies) {
 
 // Ana sayfa film sıralaması: newest | monthly | all
 let homeMovies = [];
+let homeTop10RewardPoolPi = 0;
 let homeSort = "newest";
 let movieSearch = "";
 let movieGenre = "";
@@ -4225,6 +4240,7 @@ async function loadMovies() {
         }
 
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
+        homeTop10RewardPoolPi = Number(result.top10RewardPoolPi || 0);
 
         homeMovies.forEach(function (movie) {
             if (movie && movie.id) {

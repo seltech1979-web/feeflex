@@ -421,15 +421,26 @@ app.get("/api/movies", async (req, res) => {
                 feature_score: Number(score.toFixed(6))
             };
         });
+        let top10RewardPoolPi = 0;
+        try {
+            const pricing = await getPricingConfig();
+            const now = new Date();
+            const monthKey = now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0');
+            const monthPool = Number(await getProratedMonthPool(monthKey)) || 0;
+            const platformShare = Number(pricing.platformShare || 0) / 100;
+            const pct = Number(pricing.top10RewardPercent || 0) / 100;
+            top10RewardPoolPi = monthPool * platformShare * pct;
+        } catch (_) {}
+
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         if (lang && lang !== 'tr') {
             const translated = [];
             for (const m of enriched) {
                 translated.push(await getOrTranslateMovie(m, lang));
             }
-            return res.json({ success: true, movies: translated });
+            return res.json({ success: true, movies: translated, top10RewardPoolPi });
         }
-        return res.json({ success: true, movies: enriched });
+        return res.json({ success: true, movies: enriched, top10RewardPoolPi });
     } catch (error) {
         console.error("Film listesi hatası:", error);
         return res.status(500).json({
