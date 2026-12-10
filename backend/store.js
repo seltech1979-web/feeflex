@@ -878,11 +878,16 @@ async function computeTopEarnersAllTime(limit) {
 async function computeTopEarnersForMonthList(months, limit) {
     const totals = new Map(); // pi_uid -> {pi_uid, views, earnings}
 
+    const pricing = await getPricingConfig();
+    const split = revenueSplitFromPricing(pricing);
+    const viewerShare = split.viewers;
+    const creatorShare = split.creators;
+
     for (const month of months) {
         const monthPool = Number(await getProratedMonthPool(month)) || 0;
         if (!(monthPool > 0)) continue;
-        const viewersPool = monthPool * 0.40;
-        const creatorsPool = monthPool * 0.20;
+        const viewersPool = monthPool * viewerShare;
+        const creatorsPool = monthPool * creatorShare;
 
         const { rows: viewRows } = await pool.query(
             `select movie_id, pi_uid, count(*)::int as views
@@ -930,15 +935,33 @@ async function computeTopEarnersForMonthList(months, limit) {
                 if (!creatorUid || mv <= 0) continue;
                 const earned = creatorsPool * (mv / totalViews);
                 const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, earnings: 0 };
-                // do not double-count views as "watched"; views column = watched views by user
                 rec.earnings += earned;
                 totals.set(creatorUid, rec);
             }
         }
     }
 
+    // Uploader list: include all users who have published movies
+    const { rows: uploadRows } = await pool.query(
+        `select creator_pi_uid as pi_uid, count(*)::int as uploads
+         from movies
+         where status = 'published' and creator_pi_uid is not null and creator_pi_uid <> ''
+         group by creator_pi_uid`
+    );
+    const uploadCountByUid = new Map();
+    for (const r of uploadRows) {
+        uploadCountByUid.set(r.pi_uid, Number(r.uploads || 0));
+        if (!totals.has(r.pi_uid)) {
+            totals.set(r.pi_uid, { pi_uid: r.pi_uid, views: 0, earnings: 0 });
+        }
+    }
+
+    // Keep only uploaders for this list
+    for (const uid of Array.from(totals.keys())) {
+        if (!uploadCountByUid.has(uid)) totals.delete(uid);
+    }
+
     const list = Array.from(totals.values());
-    // fetch usernames
     const uids = list.map(x => x.pi_uid);
     let nameByUid = new Map();
     if (uids.length) {
@@ -946,10 +969,11 @@ async function computeTopEarnersForMonthList(months, limit) {
         for (const u of users) nameByUid.set(u.pi_uid, u.username || u.pi_uid);
     }
     for (const item of list) item.username = nameByUid.get(item.pi_uid) || item.pi_uid;
-    list.sort((a,b) => b.earnings - a.earnings || b.views - a.views);
+    list.sort((a,b) => b.earnings - a.earnings || b.views - a.views || (uploadCountByUid.get(b.pi_uid)||0) - (uploadCountByUid.get(a.pi_uid)||0));
     return list.slice(0, limit).map(x => ({
         username: x.username,
         views: Number(x.views || 0),
+        uploads: Number(uploadCountByUid.get(x.pi_uid) || 0),
         earningsPi: Number(Number(x.earnings || 0).toFixed(6))
     }));
 }
