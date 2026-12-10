@@ -5593,25 +5593,23 @@ async function loadProfile() {
                   '<h3>' + escapeHtml(t("my_films")) + '</h3>' +
                   '<div class="profile-table-scroll">' +
                   '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_month")) + '</th><th>' + escapeHtml(t("col_total")) + '</th><th>' + escapeHtml(t("col_last_month")) + '</th><th>' + escapeHtml(t("col_all_time")) + '</th><th></th></tr></thead>' +
+                      '<thead><tr><th></th><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_month")) + '</th><th>' + escapeHtml(t("col_total")) + '</th><th>' + escapeHtml(t("col_last_month")) + '</th><th>' + escapeHtml(t("col_all_time")) + '</th><th></th></tr></thead>' +
                       '<tbody>' +
                           films.map(function (film) {
+                              const fDays = getFeaturedDaysLeftForMovie(film.id);
+                              const featureLabel = (fDays > 0 ? '(' + fDays + ') ' : '') + t('feature_btn');
                               return (
-                                  '<tr>' +
-                                      '<td><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                                        (function(){ var fDays = getFeaturedDaysLeftForMovie(film.id); var label = (fDays > 0 ? '(' + fDays + ') ' : '') + t('feature_btn'); return '<button type="button" class="btn small" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(label) + '</button>'; })() +
-                                        '<button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button>' +
-                                    '</div></td>' +
-                                      '<td>' + escapeHtml(compactNumber(film.monthViews)) + '</td>' +
-                                      '<td>' + escapeHtml(compactNumber(film.totalViews)) + '</td>' +
-                                      '<td>' + escapeHtml(formatPiExact(film.lastMonthPi)) + ' Pi</td>' +
-                                      '<td>' + escapeHtml(formatPiExact(film.allTimePi)) + ' Pi</td>' +
-                                      '<td class="film-actions-cell" style="white-space:nowrap;">' +
-                                          '<button type="button" class="icon-btn film-delete-btn" data-delete-film-id="' + escapeHtml(film.id) + '" data-delete-film-title="' + escapeHtml(film.title || '') + '" title="' + escapeHtml(t('remove_film')) + '" aria-label="' + escapeHtml(t('remove_film')) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M7 6l1 13h8l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/></svg></button>' +
-                                      '</td>' +
-                                  '</tr>'
-                              );
-                          }).join("") +
+                                '<tr>' +
+                                    '<td style="white-space:nowrap;"><button type="button" class="btn small" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(featureLabel) + '</button></td>' +
+                                    '<td style="white-space:nowrap;"><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
+                                    '<td>' + escapeHtml(compactNumber(film.monthViews)) + '</td>' +
+                                    '<td>' + escapeHtml(compactNumber(film.totalViews)) + '</td>' +
+                                    '<td>' + escapeHtml(formatPiExact(film.lastMonthPi)) + ' Pi</td>' +
+                                    '<td>' + escapeHtml(formatPiExact(film.allTimePi)) + ' Pi</td>' +
+                                    '<td class="film-actions-cell"><button type="button" class="film-delete-btn" onclick="deleteMyFilm(\'' + escapeHtml(film.id) + '\')" title="' + escapeHtml(t('delete')) + '" aria-label="' + escapeHtml(t('delete')) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 12h8l1-12"/><path d="M10 11v5M14 11v5"/></svg></button></td>' +
+                                '</tr>'
+                            );
+                        }).join("") +
                       '</tbody>' +
                   '</table>' +
                   '</div>' +
