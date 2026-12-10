@@ -29,6 +29,7 @@
         // Yapılandırma (fiyat vb.) arka planda çekilir, init'i geciktirmez.
         let piReady = false;
         let feeflixConfig = null;
+let currentFeatureFee = 0.1;
         let piInitPromise = null;
 
         function loadPiSdk() {
@@ -243,6 +244,8 @@ const I18N = {
         col_month: "Bu Ay",
         col_total: "Toplam",
         my_films: "Filmlerim",
+        feature_payment_success: "?ne ??karma aktif edildi.",
+        feature_fee_label: "?ne ??karma ?creti (Pi / ay)",
         my_featured_list: "?ne ??karma Listem",
         my_featured_empty: "Hen?z ?ne ??karma yok.",
         featured_months: "S?re (ay)",
@@ -520,6 +523,8 @@ const I18N = {
         col_month: "This Month",
         col_total: "Total",
         my_films: "My Films",
+        feature_payment_success: "Featured placement activated.",
+        feature_fee_label: "Feature fee (Pi / month)",
         my_featured_list: "My Featured List",
         my_featured_empty: "No featured items yet.",
         featured_months: "Duration (months)",
@@ -776,6 +781,8 @@ const I18N = {
         col_month: "Este mes",
         col_total: "Total",
         my_films: "Mis películas",
+        feature_payment_success: "La promoci?n se activ?.",
+        feature_fee_label: "Tarifa de destacado (Pi / mes)",
         my_featured_list: "Mi lista destacada",
         my_featured_empty: "A?n no hay destacados.",
         featured_months: "Duraci?n (meses)",
@@ -1053,6 +1060,8 @@ const I18N = {
         col_month: "هذا الشهر",
         col_total: "الإجمالي",
         my_films: "أفلامي",
+        feature_payment_success: "?? ????? ???????.",
+        feature_fee_label: "???? ??????? (Pi / ???)",
         my_featured_list: "????? ??????? ?????? ??",
         my_featured_empty: "?? ???? ????? ????? ???.",
         featured_months: "????? (????)",
@@ -1330,6 +1339,8 @@ const I18N = {
         col_month: "本月",
         col_total: "总计",
         my_films: "我的电影",
+        feature_payment_success: "??????",
+        feature_fee_label: "?????Pi / ??",
         my_featured_list: "??????",
         my_featured_empty: "???????",
         featured_months: "?????",
@@ -1638,6 +1649,8 @@ const I18N = {
         col_month: "이번 달",
         col_total: "전체",
         my_films: "내 영화",
+        feature_payment_success: "??? ????????.",
+        feature_fee_label: "?? ??? (Pi / ?)",
         my_featured_list: "? ?? ??",
         my_featured_empty: "?? ?? ??? ????.",
         featured_months: "??(??)",
@@ -1915,6 +1928,8 @@ const I18N = {
         col_month: "Ce mois",
         col_total: "Total",
         my_films: "Mes films",
+        feature_payment_success: "La mise en avant est activ?e.",
+        feature_fee_label: "Frais de mise en avant (Pi / mois)",
         my_featured_list: "Ma liste mise en avant",
         my_featured_empty: "Aucune mise en avant pour le moment.",
         featured_months: "Dur?e (mois)",
@@ -2192,6 +2207,8 @@ const I18N = {
         col_month: "Dieser Monat",
         col_total: "Gesamt",
         my_films: "Meine Filme",
+        feature_payment_success: "Hervorhebung aktiviert.",
+        feature_fee_label: "Hervorhebungsgeb?hr (Pi / Monat)",
         my_featured_list: "Meine Hervorhebungen",
         my_featured_empty: "Noch keine Hervorhebungen.",
         featured_months: "Dauer (Monate)",
@@ -2469,6 +2486,8 @@ const I18N = {
         col_month: "Этот месяц",
         col_total: "Всего",
         my_films: "Мои фильмы",
+        feature_payment_success: "??????????? ????????????.",
+        feature_fee_label: "????? ?? ??????????? (Pi / ???.)",
         my_featured_list: "??? ?????? ???????????",
         my_featured_empty: "???? ??? ???????????.",
         featured_months: "???? (???.)",
@@ -2746,6 +2765,8 @@ const I18N = {
         col_month: "Denna månad",
         col_total: "Totalt",
         my_films: "Mina filmer",
+        feature_payment_success: "Framh?vning aktiverad.",
+        feature_fee_label: "Framh?vningsavgift (Pi / m?nad)",
         my_featured_list: "Min utvalda lista",
         my_featured_empty: "Inga utvalda ?nnu.",
         featured_months: "Tid (m?nader)",
@@ -3252,7 +3273,11 @@ async function loadConfig() {
     try {
         const res = await fetch(API_BASE + '/api/config');
         const data = await res.json();
-        if (data && data.success) feeflixConfig = data;
+        if (data && data.success) {
+            feeflixConfig = data;
+            if (data.feature && data.feature.fee != null) currentFeatureFee = Number(data.feature.fee) || 0.1;
+            if (data.upload && data.upload.fee != null) currentUploadFee = Number(data.upload.fee) || currentUploadFee;
+        }
     } catch (error) {
         // yapılandırma alınamadıysa mevcut değer korunur
     }
@@ -3485,7 +3510,19 @@ function sortedHomeMovies() {
         });
     }
 
+    // Son Eklenenler: aktif ?ne ??karma olanlar ?nce (?deme desc, sonra puan desc), sonra en yeni
     return list.sort(function (a, b) {
+        const af = a.featured_active ? 1 : 0;
+        const bf = b.featured_active ? 1 : 0;
+        if (bf !== af) return bf - af;
+        if (af && bf) {
+            const ad = Number(a.featured_amount || 0);
+            const bd = Number(b.featured_amount || 0);
+            if (bd !== ad) return bd - ad;
+            const as = Number(a.feature_score || 0);
+            const bs = Number(b.feature_score || 0);
+            if (bs !== as) return bs - as;
+        }
         return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
 }
@@ -4629,6 +4666,7 @@ async function loadAdminPricing() {
             pricingField('adm-price', t('pricing_subscription_price'), pr.subscriptionPrice, '0.01') +
             pricingField('adm-days', t('pricing_subscription_days'), pr.subscriptionDays, '1') +
             pricingField('adm-fee', t('pricing_upload_fee'), pr.uploadFee, '0.01') +
+            pricingField('adm-feature-fee', t('feature_fee_label'), pr.featureFee || 0.1, '0.01') +
             '<hr style="border:0;border-top:1px solid #2a2238;margin:4px 0;">' +
             '<p class="muted" style="margin:0;font-size:12pt;">' + escapeHtml(t('pricing_split_title')) + '</p>' +
             pricingField('adm-viewer-share', t('pricing_viewer_share'), pr.viewerShare, '1') +
@@ -4662,7 +4700,7 @@ async function saveAdminPricing() {
         const res = await fetch(API_BASE + '/api/admin/pricing', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ subscriptionPrice, subscriptionDays, uploadFee, viewerShare, creatorShare, platformShare, reserveShare })
+            body: JSON.stringify({ subscriptionPrice, subscriptionDays, uploadFee, featureFee, viewerShare, creatorShare, platformShare, reserveShare })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('pricing_save_error'));
@@ -5062,6 +5100,9 @@ function openFeatureModal(movieId) {
     const data = window.lastProfileData;
     const films = (data && data.films) ? data.films : [];
     const film = films.find(function(f){ return f.id === movieId; }) || { id: movieId, title: movieId };
+    const movie = (homeMovies || []).find(function(m){ return m.id === movieId; }) || {};
+    const poster = movie.poster_url || '';
+    const meta = [movie.genre, movie.release_year].filter(Boolean).join(' ? ');
     closeFeatureModal();
     const modal = document.createElement('div');
     modal.id = 'feature-modal';
@@ -5071,7 +5112,13 @@ function openFeatureModal(movieId) {
         +   '<h3 style="margin:0;font-size:18px;">' + escapeHtml(t('feature_modal_title')) + '</h3>'
         +   '<button type="button" class="icon-btn" onclick="closeFeatureModal()" aria-label="Kapat" style="font-size:20px;line-height:1;">&times;</button>'
         + '</div>'
-        + '<p style="margin:0 0 12px;color:#cbbfde;">' + escapeHtml(film.title || movieId) + '</p>'
+        + '<div style="display:flex;gap:12px;margin-bottom:12px;align-items:flex-start;">'
+        +   (poster ? '<img src="' + escapeHtml(poster) + '" alt="" style="width:96px;height:144px;object-fit:cover;border-radius:8px;flex:0 0 auto;">' : '')
+        +   '<div>'
+        +     '<p style="margin:0 0 6px;color:#f3ecdf;font-weight:700;">' + escapeHtml(film.title || movieId) + '</p>'
+        +     (meta ? '<p style="margin:0;color:#cbbfde;font-size:13px;">' + escapeHtml(meta) + '</p>' : '')
+        +   '</div>'
+        + '</div>'
         + '<div id="feature-plan-options" style="display:grid;gap:8px;margin-bottom:14px;">'
         +   featurePlanOptionHtml(1, film.id)
         +   featurePlanOptionHtml(3, film.id)
@@ -5114,7 +5161,68 @@ function syncFeaturePayButton() {
 }
 
 async function payForFeature(movieId) {
-    alert(t('feature_coming_soon'));
+    if (!getSessionToken()) {
+        alert(t("alert_login_required"));
+        return;
+    }
+    if (!piReady) {
+        await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]);
+    }
+    if (!window.Pi || !piReady) {
+        alert(t("alert_sdk_not_ready"));
+        return;
+    }
+    const months = selectedFeatureMonths();
+    const amount = featurePlanPrice(months);
+    const btn = document.getElementById('feature-pay-btn');
+    if (feeflixConfig && feeflixConfig.feature && feeflixConfig.feature.paymentsEnabled === false) {
+        alert(t("alert_payment_not_ready"));
+        return;
+    }
+    if (btn) btn.disabled = true;
+
+    Pi.createPayment(
+        {
+            amount: amount,
+            memo: "FeeFlix one cikarma " + months + " ay",
+            metadata: {
+                type: "feature_fee",
+                movieId: movieId,
+                months: months
+            }
+        },
+        {
+            onReadyForServerApproval: async function (paymentId) {
+                try {
+                    await apiPost("/api/payments/approve", { paymentId });
+                } catch (error) {
+                    alert(t("alert_approve_failed", { error: error.message }));
+                    if (btn) btn.disabled = false;
+                }
+            },
+            onReadyForServerCompletion: async function (paymentId, txid) {
+                try {
+                    await apiPost("/api/payments/complete", { paymentId, txid });
+                    alert(t("feature_payment_success"));
+                    closeFeatureModal();
+                    loadProfile();
+                    loadMovies();
+                } catch (error) {
+                    alert(t("alert_complete_failed", { error: error.message }));
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+            onCancel: function () {
+                if (btn) btn.disabled = false;
+            },
+            onError: function (error, payment) {
+                console.error("One cikarma odeme hatasi:", error, payment);
+                alert(t("alert_payment_error"));
+                if (btn) btn.disabled = false;
+            }
+        }
+    );
 }
 
 async function loadProfile() {

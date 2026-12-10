@@ -335,6 +335,11 @@ app.get("/api/config", async (req, res) => {
             fee: pricing.uploadFee,
             currency: "Pi",
             paymentsEnabled
+        },
+        feature: {
+            fee: pricing.featureFee || 0.1,
+            currency: "Pi",
+            paymentsEnabled
         }
     });
 });
@@ -385,7 +390,30 @@ app.get("/api/movies", async (req, res) => {
             favoritedSet = new Set(favoritedIds);
         }
 
-        const enriched = movies.map((m) => ({ ...m, liked_by_me: likedSet.has(m.id), favorited_by_me: favoritedSet.has(m.id) }));
+        const featureMap = await getActiveFeaturedBoostMap();
+        const favCountMap = new Map();
+        try {
+            const { pool } = require('./db');
+            if (pool) {
+                const fr = await pool.query('select movie_id, count(*)::int as favs from movie_favorites group by movie_id');
+                for (const r of fr.rows) favCountMap.set(r.movie_id, Number(r.favs || 0));
+            }
+        } catch (_) {}
+
+        const enriched = movies.map((m) => {
+            const feat = featureMap.get(m.id);
+            const favoriteCount = favCountMap.get(m.id) || 0;
+            const score = (Number(m.view_count || 0) * 0.40) + (Number(m.comment_count || 0) * 0.30) + (Number(m.like_count || 0) * 0.20) + (favoriteCount * 0.10) + (Number(m.avg_rating || 0) * 0.50);
+            return {
+                ...m,
+                liked_by_me: likedSet.has(m.id),
+                favorited_by_me: favoritedSet.has(m.id),
+                favorite_count: favoriteCount,
+                featured_active: !!feat,
+                featured_amount: feat ? Number(feat.maxAmount || 0) : 0,
+                feature_score: Number(score.toFixed(6))
+            };
+        });
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         if (lang && lang !== 'tr') {
             const translated = [];
@@ -1386,16 +1414,29 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
             });
         }
 
-        const paymentPurpose = (payment.metadata && payment.metadata.type === 'upload_fee') ? 'upload_fee' : 'subscription';
+        const meta = (payment && payment.metadata && typeof payment.metadata === 'object') ? payment.metadata : {};
+        const paymentPurpose = meta.type === 'upload_fee' ? 'upload_fee' : (meta.type === 'feature_fee' ? 'feature_fee' : 'subscription');
         const pricingForPayment = await getPricingConfig();
-        const requiredAmount = paymentPurpose === 'upload_fee' ? pricingForPayment.uploadFee : pricingForPayment.subscriptionPrice;
-
-        if (Number(payment.amount) < requiredAmount) {
+        let requiredAmount = pricingForPayment.subscriptionPrice;
+        let featureMonths = null;
+        if (paymentPurpose === 'upload_fee') {
+            requiredAmount = pricingForPayment.uploadFee;
+        } else if (paymentPurpose === 'feature_fee') {
+            featureMonths = featurePlanMonths(meta.months);
+            if (!featureMonths) return res.status(400).json({ success: false, error: "One cikarma suresi gecersiz." });
+            requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
+            const movie = await getMovie(String(meta.movieId || ''));
+            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadi." });
+            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini one cikarabilirsin." });
+        }
+        if (Number(payment.amount) < Number(requiredAmount)) {
             return res.status(400).json({
                 success: false,
                 error: paymentPurpose === 'upload_fee'
-                    ? "Ödeme tutarı yükleme ücretinden düşük."
-                    : "Ödeme tutarı abonelik ücretinden düşük."
+                    ? "Odeme tutari yukleme ucretinden dusuk."
+                    : (paymentPurpose === 'feature_fee'
+                        ? "Odeme tutari one cikarma ucretinden dusuk."
+                        : "Odeme tutari abonelik ucretinden dusuk.")
             });
         }
 
@@ -1486,16 +1527,29 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             });
         }
 
-        const paymentPurpose = (payment.metadata && payment.metadata.type === 'upload_fee') ? 'upload_fee' : 'subscription';
+        const meta = (payment && payment.metadata && typeof payment.metadata === 'object') ? payment.metadata : {};
+        const paymentPurpose = meta.type === 'upload_fee' ? 'upload_fee' : (meta.type === 'feature_fee' ? 'feature_fee' : 'subscription');
         const pricingForPayment = await getPricingConfig();
-        const requiredAmount = paymentPurpose === 'upload_fee' ? pricingForPayment.uploadFee : pricingForPayment.subscriptionPrice;
-
-        if (Number(payment.amount) < requiredAmount) {
+        let requiredAmount = pricingForPayment.subscriptionPrice;
+        let featureMonths = null;
+        if (paymentPurpose === 'upload_fee') {
+            requiredAmount = pricingForPayment.uploadFee;
+        } else if (paymentPurpose === 'feature_fee') {
+            featureMonths = featurePlanMonths(meta.months);
+            if (!featureMonths) return res.status(400).json({ success: false, error: "One cikarma suresi gecersiz." });
+            requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
+            const movie = await getMovie(String(meta.movieId || ''));
+            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadi." });
+            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini one cikarabilirsin." });
+        }
+        if (Number(payment.amount) < Number(requiredAmount)) {
             return res.status(400).json({
                 success: false,
                 error: paymentPurpose === 'upload_fee'
-                    ? "Ödeme tutarı yükleme ücretinden düşük."
-                    : "Ödeme tutarı abonelik ücretinden düşük."
+                    ? "Odeme tutari yukleme ucretinden dusuk."
+                    : (paymentPurpose === 'feature_fee'
+                        ? "Odeme tutari one cikarma ucretinden dusuk."
+                        : "Odeme tutari abonelik ucretinden dusuk.")
             });
         }
 
@@ -1536,6 +1590,24 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
                 transactionId
             );
             return res.json({ success: true, purpose: "upload_fee" });
+        }
+
+        if (paymentPurpose === 'feature_fee') {
+            await recordPayment(
+                paymentId,
+                user.uid,
+                Number(payment.amount),
+                "completed",
+                transactionId
+            );
+            await createMovieFeature({
+                movieId: String(meta.movieId || ''),
+                piUid: user.uid,
+                paymentId,
+                amountPi: Number(payment.amount),
+                months: featureMonths
+            });
+            return res.json({ success: true, purpose: "feature_fee" });
         }
 
         const endsAt = await activateSubscription(
@@ -2079,6 +2151,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         const subscriptionPrice = Number(body.subscriptionPrice);
         const subscriptionDays = Number(body.subscriptionDays);
         const uploadFee = Number(body.uploadFee);
+        const featureFee = Number(body.featureFee);
         const viewerShare = Number(body.viewerShare);
         const creatorShare = Number(body.creatorShare);
         const platformShare = Number(body.platformShare);
@@ -2094,6 +2167,10 @@ app.post("/api/admin/pricing", async (req, res) => {
             return res.status(400).json({ success: false, error: "Y?kleme ?creti 0-10000 Pi aras?nda olmal?." });
         }
 
+        if (!Number.isFinite(featureFee) || featureFee < 0 || featureFee > 10000) {
+            return res.status(400).json({ success: false, error: "One cikarma ucreti 0-10000 Pi arasinda olmali." });
+        }
+
         const shares = [viewerShare, creatorShare, platformShare, reserveShare];
         if (shares.some((n) => !Number.isFinite(n) || n < 0 || n > 100)) {
             return res.status(400).json({ success: false, error: "Havuz paylar? 0-100 aras?nda olmal?." });
@@ -2104,7 +2181,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         }
 
         const pricing = await setPricingConfig({
-            subscriptionPrice, subscriptionDays, uploadFee,
+            subscriptionPrice, subscriptionDays, uploadFee, featureFee,
             viewerShare, creatorShare, platformShare, reserveShare
         });
         return res.json({ success: true, pricing });
