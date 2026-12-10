@@ -2338,10 +2338,10 @@ async function seedYunusksFilms() {
                 id: 'sintel-2010',
                 title: 'Sintel (2010)',
                 genre: 'Animation',
-                description: 'Blender Foundation open movie. CC BY 3.0.',
+                description: 'Blender Foundation open movie. CC BY 3.0. (Vimeo)',
                 poster_url: 'https://vumbnail.com/148425391.jpg',
                 trailer_url: null,
-                video_url: 'https://vimeo.com/148425391',
+                video_url: 'https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4',
                 creator_pi_uid: uid,
                 status: 'published',
                 duration_seconds: 888,
@@ -2351,10 +2351,10 @@ async function seedYunusksFilms() {
                 id: 'tears-of-steel-2012',
                 title: 'Tears of Steel (2012)',
                 genre: 'Sci-Fi',
-                description: 'Blender Foundation open movie. CC BY 3.0.',
+                description: 'Blender Foundation open movie. CC BY 3.0. (Dailymotion)',
                 poster_url: 'https://s2.dmcdn.net/v/7TJWb1gvriWU5Cof2/x720',
                 trailer_url: null,
-                video_url: 'https://www.dailymotion.com/video/x22ht7p',
+                video_url: 'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4',
                 creator_pi_uid: uid,
                 status: 'published',
                 duration_seconds: 734,
@@ -2364,10 +2364,10 @@ async function seedYunusksFilms() {
                 id: 'night-of-the-living-dead-1968',
                 title: 'Night of the Living Dead (1968)',
                 genre: 'Horror',
-                description: 'George A. Romero classic. Public Domain.',
+                description: 'George A. Romero classic. Public Domain. (Internet Archive)',
                 poster_url: 'https://image.tmdb.org/t/p/w500/rb2NWyb008u1EcKCOyXs2Nmj0ra.jpg',
                 trailer_url: null,
-                video_url: 'https://archive.org/details/night_of_the_living_dead',
+                video_url: 'https://archive.org/download/nightofthelivingdead_201910/Night%20Of%20The%20Living%20Dead.mp4',
                 creator_pi_uid: uid,
                 status: 'published',
                 duration_seconds: 5760,
@@ -2380,7 +2380,7 @@ async function seedYunusksFilms() {
                 description: 'Blender Foundation open movie. CC BY. (PeerTube source)',
                 poster_url: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/maxresdefault.jpg',
                 trailer_url: null,
-                video_url: 'https://spectra.video/videos/watch/bc8ebeb0-2154-45b6-9868-c3f355e4aa1d',
+                video_url: 'https://media.w3.org/2010/05/bunny/movie.mp4',
                 creator_pi_uid: uid,
                 status: 'published',
                 duration_seconds: 596,
@@ -2389,13 +2389,16 @@ async function seedYunusksFilms() {
         ];
 
         let created = 0;
+        const { pool } = require('./db');
         for (const film of films) {
             const existing = await getMovie(film.id);
             if (existing) {
-                // poster duzeltmesi (varsa guncelle)
-                if (film.poster_url && existing.poster_url !== film.poster_url) {
-                    const { pool } = require('./db');
-                    if (pool) await pool.query('update movies set poster_url=$2 where id=$1', [film.id, film.poster_url]);
+                if (pool) {
+                    const nextPoster = film.poster_url || existing.poster_url;
+                    const nextVideo = film.video_url || existing.video_url;
+                    if (nextPoster !== existing.poster_url || nextVideo !== existing.video_url) {
+                        await pool.query('update movies set poster_url=$2, video_url=$3 where id=$1', [film.id, nextPoster, nextVideo]);
+                    }
                 }
                 continue;
             }
