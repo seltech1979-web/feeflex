@@ -2339,7 +2339,7 @@ async function seedYunusksFilms() {
                 title: 'Sintel (2010)',
                 genre: 'Animation',
                 description: 'Blender Foundation open movie. CC BY 3.0. (Vimeo)',
-                poster_url: 'https://vumbnail.com/148425391.jpg',
+                poster_url: 'https://thwuyxrabnmrmicbvixh.supabase.co/storage/v1/object/public/movies/posters/yunusks/movie-sintel-2010-fa23cec84b.jpg',
                 trailer_url: null,
                 video_url: 'https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4',
                 creator_pi_uid: uid,
