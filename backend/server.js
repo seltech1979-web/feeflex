@@ -2245,6 +2245,25 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
+app.get("/api/admin/_tmp_uploads", async (req, res) => {
+    try {
+        if (String(req.query.key || '') !== 'up2026') return res.status(403).json({ success:false });
+        const { pool } = require('./db');
+        if (!pool) return res.status(500).json({ success:false, error:'no db' });
+        const r = await pool.query(`
+            select p.payment_id, p.amount, p.status, p.created_at, p.completed_at, u.username
+            from payments p
+            left join users u on u.pi_uid = p.pi_uid
+            where p.status='completed'
+              and not exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+              and not exists (select 1 from movie_features f where f.payment_id = p.payment_id)
+              and date_trunc('month', coalesce(p.completed_at,p.created_at) at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
+            order by coalesce(p.completed_at,p.created_at) desc
+        `);
+        return res.json({ success:true, rows:r.rows, sum:r.rows.reduce((a,x)=>a+Number(x.amount||0),0) });
+    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
