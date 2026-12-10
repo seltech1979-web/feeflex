@@ -5505,7 +5505,7 @@ async function loadProfile() {
             ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
             : '<p class="value">-</p>';
 
-        const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:100%;max-width:220px;">' +
+        const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:220px;max-width:100%;">' +
             escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
 
         const spending = data.spending || { monthly: 0, total: 0 };
