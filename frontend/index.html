@@ -5590,6 +5590,7 @@ async function loadProfile() {
                           }).join("") +
                       '</tbody>' +
                   '</table>' +
+                  '</div>' +
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("my_featured_empty")) + '</p>';
 
@@ -5597,6 +5598,7 @@ async function loadProfile() {
         const watchHistoryHtml = watchHistory.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("watch_history")) + '</h3>' +
+                  '<div class="profile-table-scroll">' +
                   '<table>' +
                       '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_last_watched")) + '</th><th>' + escapeHtml(t("col_watch_count")) + '</th></tr></thead>' +
                       '<tbody>' +
@@ -5611,6 +5613,7 @@ async function loadProfile() {
                           }).join("") +
                       '</tbody>' +
                   '</table>' +
+                  '</div>' +
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_watch_history")) + '</p>';
 
@@ -5618,6 +5621,7 @@ async function loadProfile() {
         const favoritesHtml = favorites.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("favorites_title")) + '</h3>' +
+                  '<div class="profile-table-scroll">' +
                   '<table>' +
                       '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_date")) + '</th></tr></thead>' +
                       '<tbody>' +
@@ -5631,6 +5635,7 @@ async function loadProfile() {
                           }).join("") +
                       '</tbody>' +
                   '</table>' +
+                  '</div>' +
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_favorites")) + '</p>';
 
@@ -7229,6 +7234,9 @@ document.addEventListener("DOMContentLoaded", function () {
         .payments { margin-top: 24px; overflow-x: auto; }
         .payments h3 { margin-bottom: 8px; }
         .payments table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .payments:has(.profile-table-scroll) { overflow: visible; }
+        .profile-table-scroll { max-height: 290px; overflow-y: auto; overflow-x: auto; }
+        .profile-table-scroll thead th { position: sticky; top: 0; background: #1a1426; z-index: 1; }
         .payments th, .payments td {
             text-align: left;
             padding: 10px 8px;
