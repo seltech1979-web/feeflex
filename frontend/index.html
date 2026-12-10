@@ -3245,6 +3245,12 @@ async function loginWithPi() {
 
         showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
 
+        if (pendingIncompletePayment) {
+            const _pendingPay = pendingIncompletePayment;
+            pendingIncompletePayment = null;
+            handleIncompletePayment(_pendingPay).catch(function(e){ console.error('pending incomplete payment:', e); });
+        }
+
         alert(t("alert_welcome", { name: result.user.username }));
 
         // Açık film penceresi varsa girişten sonra yenile: "Tam film izle" aktif olsun
@@ -3321,11 +3327,12 @@ async function apiPost(path, payload) {
     return result;
 }
 
+let pendingIncompletePayment = null;
 async function handleIncompletePayment(payment) {
     ffDebug("INCOMPLETE payment var");
 
-    // Giriş sırasında oturum henüz yok; tamamlama sonra (oturumla) yapılacak
-    if (!getSessionToken()) return;
+    // Giriş sırasında oturum henüz yok; girişten sonra tamamla
+    if (!getSessionToken()) { pendingIncompletePayment = payment; return; }
 
     try {
         console.log("Tamamlanmamış ödeme bulundu:", payment);
@@ -3334,6 +3341,7 @@ async function handleIncompletePayment(payment) {
             paymentId: payment.identifier,
             txid: payment.transaction && payment.transaction.txid
         });
+        pendingIncompletePayment = null;
     } catch (error) {
         console.error("Tamamlanmamış ödeme tamamlanamadı:", error);
     }

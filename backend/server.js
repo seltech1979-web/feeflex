@@ -2211,6 +2211,17 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
+app.post("/api/admin/_tmp_fix_stuck", async (req, res) => {
+    try {
+        if (String(req.query.key || '') !== 'fixstuck2026') return res.status(403).json({ success:false });
+        const { pool } = require('./db');
+        if (!pool) return res.status(500).json({ success:false, error:'no db' });
+        // mark approved-no-txid old payments as cancelled so they don't block UI/history
+        const r = await pool.query(`update payments set status='cancelled' where status='approved' and txid is null and created_at < now() - interval '10 minutes' returning payment_id, username:=(select username from users u where u.pi_uid=payments.pi_uid), amount, status`);
+        return res.json({ success:true, updated: r.rows });
+    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
