@@ -1236,6 +1236,7 @@ function normalizePricing(raw) {
     const subscriptionPrice = Number(data.subscriptionPrice);
     const subscriptionDays = Number(data.subscriptionDays);
     const uploadFee = Number(data.uploadFee);
+    const featureFee = Number(data.featureFee);
     let viewerShare = Number(data.viewerShare);
     let creatorShare = Number(data.creatorShare);
     let platformShare = Number(data.platformShare);
@@ -1255,6 +1256,7 @@ function normalizePricing(raw) {
         subscriptionPrice: Number.isFinite(subscriptionPrice) && subscriptionPrice > 0 ? subscriptionPrice : DEFAULT_PRICING.subscriptionPrice,
         subscriptionDays: Number.isFinite(subscriptionDays) && subscriptionDays > 0 ? Math.round(subscriptionDays) : DEFAULT_PRICING.subscriptionDays,
         uploadFee: Number.isFinite(uploadFee) && uploadFee >= 0 ? uploadFee : DEFAULT_PRICING.uploadFee,
+        featureFee: Number.isFinite(featureFee) && featureFee >= 0 ? featureFee : DEFAULT_PRICING.featureFee,
         viewerShare,
         creatorShare,
         platformShare,
@@ -1407,6 +1409,97 @@ async function bumpTokenVersion(piUid) {
     return next;
 }
 
+
+let _featureTableEnsured = false;
+async function ensureMovieFeaturesTable() {
+    if (!hasDb || _featureTableEnsured) return;
+    await pool.query(`
+        create table if not exists movie_features (
+            id bigserial primary key,
+            movie_id text not null,
+            pi_uid text not null,
+            payment_id text,
+            amount_pi numeric not null default 0,
+            months integer not null default 1,
+            starts_at timestamptz not null default now(),
+            ends_at timestamptz not null,
+            created_at timestamptz not null default now()
+        )
+    `);
+    await pool.query(`create index if not exists idx_movie_features_movie on movie_features(movie_id)`);
+    await pool.query(`create index if not exists idx_movie_features_user on movie_features(pi_uid)`);
+    _featureTableEnsured = true;
+}
+
+function featurePlanMonths(raw) {
+    const m = Number(raw);
+    if (m === 1 || m === 3 || m === 6) return m;
+    return null;
+}
+
+function featurePriceForMonths(months, monthlyFee) {
+    const m = featurePlanMonths(months);
+    const fee = Number(monthlyFee);
+    if (!m || !Number.isFinite(fee) || fee < 0) return null;
+    const base = m * fee;
+    const discount = m === 6 ? 0.40 : (m === 3 ? 0.20 : 0);
+    return Math.round(base * (1 - discount) * 1000000) / 1000000;
+}
+
+async function createMovieFeature({ movieId, piUid, paymentId, amountPi, months }) {
+    if (!hasDb) return null;
+    await ensureMovieFeaturesTable();
+    const m = featurePlanMonths(months);
+    if (!m) throw new Error('Ge?ersiz ?ne ??karma s?resi.');
+    const amt = Number(amountPi) || 0;
+    const { rows } = await pool.query(
+        `insert into movie_features (movie_id, pi_uid, payment_id, amount_pi, months, starts_at, ends_at)
+         values ($1,$2,$3,$4,$5, now(), now() + ($5::text || ' months')::interval)
+         returning *`,
+        [movieId, piUid, paymentId || null, amt, m]
+    );
+    return rows[0] || null;
+}
+
+async function listUserFeaturedMovies(piUid) {
+    if (!hasDb || !piUid) return [];
+    await ensureMovieFeaturesTable();
+    const { rows } = await pool.query(
+        `select f.id, f.movie_id, f.amount_pi, f.months, f.starts_at, f.ends_at, f.created_at,
+                m.title, m.poster_url,
+                greatest(0, ceil(extract(epoch from (f.ends_at - now())) / 86400))::int as days_left,
+                (f.ends_at > now()) as is_active
+         from movie_features f
+         left join movies m on m.id = f.movie_id
+         where f.pi_uid = $1
+         order by f.created_at desc
+         limit 100`,
+        [piUid]
+    );
+    return rows;
+}
+
+async function getActiveFeaturedBoostMap() {
+    // Returns map movie_id -> { maxAmount, daysLeft } for active featured movies
+    if (!hasDb) return new Map();
+    await ensureMovieFeaturesTable();
+    const { rows } = await pool.query(
+        `select movie_id,
+                max(amount_pi)::float as max_amount,
+                max(ends_at) as ends_at
+         from movie_features
+         where ends_at > now()
+         group by movie_id`
+    );
+    const map = new Map();
+    for (const r of rows) {
+        const endsAt = r.ends_at ? new Date(r.ends_at).getTime() : 0;
+        const daysLeft = Math.max(0, Math.ceil((endsAt - Date.now()) / 86400000));
+        map.set(r.movie_id, { maxAmount: Number(r.max_amount || 0), daysLeft });
+    }
+    return map;
+}
+
 module.exports = {
     listMovies,
     getMovie,
@@ -1466,6 +1559,12 @@ module.exports = {
     resolveCommentReport,
     getAdminEarningsSummary,
     getAdminTopEarners,
+    ensureMovieFeaturesTable,
+    featurePlanMonths,
+    featurePriceForMonths,
+    createMovieFeature,
+    listUserFeaturedMovies,
+    getActiveFeaturedBoostMap,
     upsertUser,
     getUserLanguage,
     setUserLanguage,

@@ -1165,6 +1165,7 @@ app.get("/api/profile", async (req, res) => {
         const watchHistory = await listUserWatchHistory(user.uid, 50);
         const favorites = await listUserFavorites(user.uid, 50);
         const avatarUrl = await getUserAvatar(user.uid);
+        const featured = await listUserFeaturedMovies(user.uid);
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
         const creatorFilms = await listMoviesByCreator(user.uid);
@@ -1259,9 +1260,11 @@ app.get("/api/profile", async (req, res) => {
             films,
                         watchHistory,
             favorites,
+            featured,
             price: pricing.subscriptionPrice,
             days: pricing.subscriptionDays,
-            uploadFee: pricing.uploadFee
+            uploadFee: pricing.uploadFee,
+            featureFee: pricing.featureFee
         });
     } catch (error) {
         console.error("Profil hatası:", error);
