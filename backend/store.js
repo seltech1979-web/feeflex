@@ -966,7 +966,10 @@ async function computeTopEarnersForMonthList(months, limit) {
         const { rows: users } = await pool.query(`select pi_uid, username from users where pi_uid = any($1::text[])`, [uids]);
         for (const u of users) nameByUid.set(u.pi_uid, u.username || u.pi_uid);
     }
-    for (const item of list) item.username = nameByUid.get(item.pi_uid) || item.pi_uid;
+    for (const item of list) {
+        item.username = nameByUid.get(item.pi_uid) || item.pi_uid;
+        item.earnings = Number(item.watchEarnings || 0) + Number(item.creatorEarnings || 0);
+    }
     list.sort((a,b) => b.earnings - a.earnings || b.views - a.views || (uploadCountByUid.get(b.pi_uid)||0) - (uploadCountByUid.get(a.pi_uid)||0));
     return list.slice(0, limit).map(x => ({
         username: x.username,

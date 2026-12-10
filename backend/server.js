@@ -2190,14 +2190,7 @@ app.post("/api/admin/movies/:id/reject", async (req, res) => {
 app.get("/api/admin/gainers", async (req, res) => {
     try {
         const user = await getAuthUser(req);
-        // TEMP debug
-        const { pool } = require('./db');
-        const month = new Date().toISOString().slice(0,7);
-        const pricing = await getPricingConfig();
-        const split = revenueSplitFromPricing(pricing);
-        const monthPool = Number(await getProratedMonthPool(month)) || 0;
-        const viewRows = pool ? (await pool.query(`select movie_id, pi_uid, count(*)::int as views from views where created_at >= ($1::date::timestamp at time zone 'UTC') and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC') group by movie_id, pi_uid`, [month+'-01'])).rows : [];
-        return res.json({ success:true, debug:{ month, pricing, split, monthPool, viewRowsCount:viewRows.length, totalViews:viewRows.reduce((a,r)=>a+Number(r.views||0),0) } });
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
         const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 10));
         const data = await getAdminTopEarners(limit);
         return res.json({ success: true, ...data });
