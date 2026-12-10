@@ -5514,7 +5514,7 @@ async function loadProfile() {
         const spending = data.spending || { monthly: 0, total: 0 };
         const spendingHtml =
             '<h3 style="margin-top:18px;margin-bottom:10px;">' + escapeHtml(t("my_spending")) + '</h3>' +
-            '<div class="profile-summary">' +
+            '<div class="profile-grid profile-grid-pair">' +
                 '<div class="stat"><p class="label">' + escapeHtml(t("spending_monthly")) + '</p><p class="value">' + escapeHtml(formatPiAmount(spending.monthly)) + ' Pi</p></div>' +
                 '<div class="stat"><p class="label">' + escapeHtml(t("spending_total")) + '</p><p class="value">' + escapeHtml(formatPiAmount(spending.total)) + ' Pi</p></div>' +
             '</div>';
