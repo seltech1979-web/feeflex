@@ -4523,6 +4523,28 @@ async function startUploadPayment() {
 
 let _uploadPreviewObjectUrl = null;
 
+let uploadSubmitLocked = false;
+function setUploadSubmitLocked(locked) {
+    uploadSubmitLocked = Boolean(locked);
+    const btn = document.getElementById('up-submit');
+    if (btn) btn.disabled = uploadSubmitLocked;
+}
+function unlockUploadSubmitIfLocked() {
+    if (!uploadSubmitLocked) return;
+    uploadSubmitLocked = false;
+    const btn = document.getElementById('up-submit');
+    if (btn) btn.disabled = false;
+}
+
+document.addEventListener('input', function (e) {
+    const form = document.getElementById('upload-form');
+    if (form && e && e.target && form.contains(e.target)) unlockUploadSubmitIfLocked();
+});
+document.addEventListener('change', function (e) {
+    const form = document.getElementById('upload-form');
+    if (form && e && e.target && form.contains(e.target)) unlockUploadSubmitIfLocked();
+});
+
 async function submitFilmUpload(event, paymentId) {
     if (event && event.preventDefault) event.preventDefault();
     const status = document.getElementById('up-status');
@@ -4590,13 +4612,16 @@ async function submitFilmUpload(event, paymentId) {
             if (sel) sel.value = selectedId;
         }
         loadMovies();
+        if (data.pending) {
+            setUploadSubmitLocked(true);
+        }
     } catch (err) {
         console.error(err);
         const msg = (err && err.message) ? err.message : t('upload_failed');
         status.textContent = msg;
         alert(msg);
     } finally {
-        btn.disabled = false;
+        if (!uploadSubmitLocked) btn.disabled = false;
     }
 }
 
@@ -6847,6 +6872,7 @@ function setUploadSubmitMode(isEdit) {
 }
 
 function onMyMovieSelectChange() {
+    unlockUploadSubmitIfLocked();
     const select = document.getElementById('my-movie-select');
     if (!select) return;
     const movies = Array.isArray(select._movies) ? select._movies : [];
