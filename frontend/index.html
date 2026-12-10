@@ -3488,10 +3488,32 @@ function renderPopularity(movies) {
         }).join("") + '</ol>';
     }
 
+    function rankingByScore(items) {
+        const sorted = items
+            .filter(function (movie) { return Number(movie.feature_score) > 0; })
+            .sort(function (a, b) {
+                return Number(b.feature_score || 0) - Number(a.feature_score || 0) || a.title.localeCompare(b.title);
+            });
+
+        if (!sorted.length) {
+            return '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
+        }
+
+        return '<ol class="rank-list">' + sorted.map(function (movie, index) {
+            const score = Number(movie.feature_score || 0);
+            const scoreText = Number.isInteger(score) ? String(score) : score.toFixed(2).replace(/\.?0+$/, '');
+            return '<li>' +
+                       '<span class="rank">' + (index + 1) + '</span>' +
+                       '<button type="button" class="rank-title" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(movie.title) + '</button>' +
+                       '<span class="rank-count" title="puan">' + escapeHtml(scoreText) + '</span>' +
+                   '</li>';
+        }).join("") + '</ol>';
+    }
+
     container.innerHTML =
         '<div class="rank-card">' +
             '<h3>' + escapeHtml(t("pop_monthly")) + '</h3>' +
-            ranking(list, "this_month_view_count") +
+            rankingByScore(list) +
         '</div>' +
         '<div class="rank-card">' +
             '<h3>' + escapeHtml(t("pop_all")) + '</h3>' +
@@ -3656,10 +3678,10 @@ function renderHomeMovies() {
 
         const topRank = monthlyRank[movie.id];
         const featuredBadge = movie.featured_active
-            ? '<span style="position:absolute;top:8px;right:8px;background:linear-gradient(135deg,#f2c45a,#d69a1f);color:#2a1a00;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2;">? ' + escapeHtml(t('feature_btn')) + '</span>'
+            ? '<span title="' + escapeHtml(t('feature_btn')) + '" aria-label="' + escapeHtml(t('feature_btn')) + '" style="position:absolute;top:8px;right:8px;background:linear-gradient(135deg,#f2c45a,#d69a1f);color:#2a1a00;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2;font-size:16px;line-height:1;">&#9733;</span>'
             : '';
         const topBadge = topRank
-            ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;">?? Top ' + escapeHtml(String(topRank)) + '/10</span>'
+            ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;"><svg viewBox="0 0 24 24" width="13" height="13" fill="#f2c45a" aria-hidden="true" style="flex:0 0 auto;"><path d="M7 4h10v2h2a1 1 0 011 1v1a5 5 0 01-4 4.9V14a3 3 0 01-2 2.83V19h3v2H7v-2h3v-2.17A3 3 0 018 14v-1.1A5 5 0 014 8V7a1 1 0 011-1h2V4zm0 4H6v0a3 3 0 002 2.83V8H7zm10 0h-1v2.83A3 3 0 0018 8h-1z"/></svg>Top ' + escapeHtml(String(topRank)) + '/10</span>'
             : '';
 
         const metaParts = [
