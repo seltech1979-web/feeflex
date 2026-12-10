@@ -388,6 +388,7 @@ const I18N = {
         moderation_earnings_breakdown: "Kazanç dökümü",
         moderation_payments_count_detail: "Abonelik: {sub} · Yükleme: {upload}",
         earn_col_source: "Kaynak",
+        earn_col_today: "Bugün",
         earn_col_monthly: "Bu ay",
         earn_col_total: "Tüm zamanlar",
         earn_row_platform: "Platform (%{pct})",
@@ -680,6 +681,7 @@ const I18N = {
         moderation_earnings_breakdown: "Earnings breakdown",
         moderation_payments_count_detail: "Subscriptions: {sub} · Uploads: {upload}",
         earn_col_source: "Source",
+        earn_col_today: "Today",
         earn_col_monthly: "This month",
         earn_col_total: "All time",
         earn_row_platform: "Platform (%{pct})",
@@ -972,6 +974,7 @@ const I18N = {
         moderation_earnings_breakdown: "Desglose de ganancias",
         moderation_payments_count_detail: "Suscripciones: {sub} · Subidas: {upload}",
         earn_col_source: "Fuente",
+        earn_col_today: "Hoy",
         earn_col_monthly: "Este mes",
         earn_col_total: "Todo el tiempo",
         earn_row_platform: "Plataforma (%{pct})",
@@ -1264,6 +1267,7 @@ const I18N = {
         moderation_earnings_breakdown: "تفصيل الأرباح",
         moderation_payments_count_detail: "الاشتراكات: {sub} · التحميلات: {upload}",
         earn_col_source: "المصدر",
+        earn_col_today: "اليوم",
         earn_col_monthly: "هذا الشهر",
         earn_col_total: "كل الوقت",
         earn_row_platform: "المنصة (%{pct})",
@@ -1556,6 +1560,7 @@ const I18N = {
         moderation_earnings_breakdown: "收益明细",
         moderation_payments_count_detail: "订阅：{sub} · 上传：{upload}",
         earn_col_source: "来源",
+        earn_col_today: "今天",
         earn_col_monthly: "本月",
         earn_col_total: "全部时间",
         earn_row_platform: "平台 (%{pct})",
@@ -1848,6 +1853,7 @@ const I18N = {
         moderation_earnings_breakdown: "수익 내역",
         moderation_payments_count_detail: "구독: {sub} · 업로드: {upload}",
         earn_col_source: "출처",
+        earn_col_today: "오늘",
         earn_col_monthly: "이번 달",
         earn_col_total: "전체 기간",
         earn_row_platform: "플랫폼 (%{pct})",
@@ -2140,6 +2146,7 @@ const I18N = {
         moderation_earnings_breakdown: "Détail des revenus",
         moderation_payments_count_detail: "Abonnements : {sub} · Téléversements : {upload}",
         earn_col_source: "Source",
+        earn_col_today: "Aujourd'hui",
         earn_col_monthly: "Ce mois-ci",
         earn_col_total: "Tout le temps",
         earn_row_platform: "Plateforme (%{pct})",
@@ -2432,6 +2439,7 @@ const I18N = {
         moderation_earnings_breakdown: "Einnahmenaufschlüsselung",
         moderation_payments_count_detail: "Abos: {sub} · Uploads: {upload}",
         earn_col_source: "Quelle",
+        earn_col_today: "Heute",
         earn_col_monthly: "Diesen Monat",
         earn_col_total: "Gesamtzeit",
         earn_row_platform: "Plattform (%{pct})",
@@ -2724,6 +2732,7 @@ const I18N = {
         moderation_earnings_breakdown: "Разбивка доходов",
         moderation_payments_count_detail: "Подписки: {sub} · Загрузки: {upload}",
         earn_col_source: "Источник",
+        earn_col_today: "Сегодня",
         earn_col_monthly: "Этот месяц",
         earn_col_total: "За всё время",
         earn_row_platform: "Платформа (%{pct})",
@@ -3016,6 +3025,7 @@ const I18N = {
         moderation_earnings_breakdown: "Intäktsuppdelning",
         moderation_payments_count_detail: "Prenumerationer: {sub} · Uppladdningar: {upload}",
         earn_col_source: "Källa",
+        earn_col_today: "I dag",
         earn_col_monthly: "Denna månad",
         earn_col_total: "Hela tiden",
         earn_row_platform: "Plattform (%{pct})",
@@ -5137,15 +5147,16 @@ async function loadAdminEarnings() {
 function renderEarningsBreakdown(data) {
     const b = data.breakdown || {};
     const rows = [
-        { label: t('earn_row_subscriptions'), monthly: b.subscriptionFeeMonthly, total: b.subscriptionFeeTotal },
-        { label: t('earn_row_upload_fees'), monthly: b.uploadFeeMonthly, total: b.uploadFeeTotal },
-        { label: t('earn_row_feature_fees'), monthly: b.featureFeeMonthly, total: b.featureFeeTotal }
+        { label: t('earn_row_subscriptions'), daily: b.subscriptionFeeDaily, monthly: b.subscriptionFeeMonthly, total: b.subscriptionFeeTotal },
+        { label: t('earn_row_upload_fees'), daily: b.uploadFeeDaily, monthly: b.uploadFeeMonthly, total: b.uploadFeeTotal },
+        { label: t('earn_row_feature_fees'), daily: b.featureFeeDaily, monthly: b.featureFeeMonthly, total: b.featureFeeTotal }
     ];
 
     return '<div style="overflow-x:auto;">' +
         '<table class="gainers-table">' +
         '<thead><tr>' +
             '<th>' + escapeHtml(t('earn_col_source')) + '</th>' +
+            '<th>' + escapeHtml(t('earn_col_today')) + '</th>' +
             '<th>' + escapeHtml(t('earn_col_monthly')) + '</th>' +
             '<th>' + escapeHtml(t('earn_col_total')) + '</th>' +
         '</tr></thead><tbody>' +
@@ -5153,6 +5164,7 @@ function renderEarningsBreakdown(data) {
             const style = r.bold ? ' style="font-weight:700;"' : '';
             return '<tr' + style + '>' +
                 '<td' + style + '>' + escapeHtml(r.label) + '</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiExact(r.daily)) + ' Pi</td>' +
                 '<td' + style + '>' + escapeHtml(formatPiExact(r.monthly)) + ' Pi</td>' +
                 '<td' + style + '>' + escapeHtml(formatPiExact(r.total)) + ' Pi</td>' +
             '</tr>';
