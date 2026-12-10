@@ -2312,6 +2312,31 @@ async function cleanupMissingLocalMediaUrls() {
     }
 }
 
+async function fixRequestedMovieCreators() {
+    try {
+        const creator = await getUserByUsername('yunusks');
+        if (!creator || !creator.pi_uid) {
+            console.log('fixRequestedMovieCreators: yunusks kullan?c?s? bulunamad?');
+            return { ok: false, reason: 'user_not_found' };
+        }
+        const movie = await getMovie('big-buck-bunny');
+        if (!movie) return { ok: false, reason: 'movie_not_found' };
+        if (movie.creator_pi_uid === creator.pi_uid) return { ok: true, skipped: 'already_set' };
+
+        // direct store update via DB if available
+        const { pool } = require('./db');
+        if (pool) {
+            await pool.query(`update movies set creator_pi_uid = $2 where id = $1`, ['big-buck-bunny', creator.pi_uid]);
+            console.log('Big Buck Bunny creator g?ncellendi:', creator.pi_uid);
+            return { ok: true, creator_pi_uid: creator.pi_uid };
+        }
+        return { ok: false, reason: 'no_db' };
+    } catch (error) {
+        console.warn('fixRequestedMovieCreators hatas?:', error.message);
+        return { ok: false, reason: error.message };
+    }
+}
+
 async function seedRequestedMovies() {
     try {
         const wantedId = 'elephants-dream-2006';
@@ -2432,4 +2457,7 @@ app.listen(PORT, "0.0.0.0", () => {
     cleanupHiddenMoviePosters()
         .then((r) => { if (r && r.cleaned) console.log('Gizli film posteri temizli?i:', r); })
         .catch((e) => console.warn('Gizli film posteri temizleme hatas?:', e.message));
+    fixRequestedMovieCreators()
+        .then((r) => { if (r && r.ok) console.log('Creator fix:', r); })
+        .catch((e) => console.warn('Creator fix hatas?:', e.message));
 });
