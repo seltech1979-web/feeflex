@@ -72,7 +72,8 @@ const {
     SUBSCRIPTION_PRICE,
     getPricingConfig,
     setPricingConfig,
-    revenueSplitFromPricing
+    revenueSplitFromPricing,
+    getProratedMonthPool
 } = require("./store");
 
 const app = express();
