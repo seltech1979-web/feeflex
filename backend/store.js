@@ -1226,7 +1226,7 @@ const DEFAULT_PRICING = {
     subscriptionDays: SUBSCRIPTION_DAYS,
     uploadFee: 0.25,
     featureFee: 0.1,
-    top10RewardPercent: 3,
+    top10RewardPercent: 5,
     viewerShare: 40,
     creatorShare: 20,
     platformShare: 25,

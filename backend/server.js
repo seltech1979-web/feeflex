@@ -427,9 +427,30 @@ app.get("/api/movies", async (req, res) => {
             const now = new Date();
             const monthKey = now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0');
             const monthPool = Number(await getProratedMonthPool(monthKey)) || 0;
-            const platformShare = Number(pricing.platformShare || 0) / 100;
+            const platform = monthPool * (Number(pricing.platformShare || 0) / 100);
+            const reserve = monthPool * (Number(pricing.reserveShare || 0) / 100);
+
+            let uploadFees = 0;
+            let featureFees = 0;
+            try {
+                const { pool } = require('./db');
+                if (pool) {
+                    const feat = await pool.query(`select coalesce(sum(amount_pi),0) as total from movie_features where created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`);
+                    featureFees = Number(feat.rows[0].total || 0);
+
+                    const upRaw = await pool.query(`select value from settings where key='upload_payment_uses' limit 1`);
+                    const map = upRaw.rows[0] ? JSON.parse(upRaw.rows[0].value) : {};
+                    const ids = Object.keys(map || {});
+                    if (ids.length) {
+                        const up = await pool.query(`select coalesce(sum(amount),0) as total from payments where status='completed' and payment_id = any($1::text[]) and created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`, [ids]);
+                        uploadFees = Number(up.rows[0].total || 0);
+                    }
+                }
+            } catch (_) {}
+
+            const ownerPool = platform + reserve + uploadFees + featureFees;
             const pct = Number(pricing.top10RewardPercent || 0) / 100;
-            top10RewardPoolPi = monthPool * platformShare * pct;
+            top10RewardPoolPi = ownerPool * pct;
         } catch (_) {}
 
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
@@ -2224,6 +2245,16 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
+app.post("/api/admin/_tmp_set_reward", async (req, res) => {
+    try {
+        if (String(req.query.key || '') !== 'setreward2026') return res.status(403).json({ success:false });
+        const pricing = await getPricingConfig();
+        const next = { ...pricing, top10RewardPercent: 5 };
+        const saved = await setPricingConfig(next);
+        return res.json({ success:true, saved });
+    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);

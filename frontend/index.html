@@ -3497,7 +3497,13 @@ function renderPopularity(movies) {
 
         return head + '<ol class="rank-list">' + top.map(function (movie, index) {
             const score = Number(movie.feature_score || 0);
-            const reward = (withReward && poolPi > 0 && totalScore > 0) ? (poolPi * (score / totalScore)) : 0;
+            let reward = 0;
+            if (withReward && poolPi > 0 && totalScore > 0) {
+                const scorePart = poolPi * 0.60 * (score / totalScore);
+                const bonusWeights = [0.60, 0.25, 0.15];
+                const bonusPart = index < 3 ? (poolPi * 0.40 * bonusWeights[index]) : 0;
+                reward = scorePart + bonusPart;
+            }
             const rewardText = reward > 0 ? reward.toFixed(4).replace(/\.?0+$/, '') : '0';
             return '<li style="align-items:center;gap:6px;">' +
                        '<span class="rank" style="min-width:20px;text-align:center;">' + (index + 1) + '</span>' +
