@@ -5598,7 +5598,10 @@ async function loadProfile() {
                           films.map(function (film) {
                               return (
                                   '<tr>' +
-                                      '<td><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button><button type="button" class="btn small" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(t('feature_btn')) + '</button></div></td>' +
+                                      '<td><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                                        (function(){ var fDays = getFeaturedDaysLeftForMovie(film.id); var label = (fDays > 0 ? '(' + fDays + ') ' : '') + t('feature_btn'); return '<button type="button" class="btn small" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(label) + '</button>'; })() +
+                                        '<button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button>' +
+                                    '</div></td>' +
                                       '<td>' + escapeHtml(compactNumber(film.monthViews)) + '</td>' +
                                       '<td>' + escapeHtml(compactNumber(film.totalViews)) + '</td>' +
                                       '<td>' + escapeHtml(formatPiExact(film.lastMonthPi)) + ' Pi</td>' +
