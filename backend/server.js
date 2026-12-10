@@ -2259,27 +2259,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
-app.get("/api/admin/_tmp_spend", async (req, res) => {
-    try {
-        if (String(req.query.key || '') !== 'spend2026') return res.status(403).json({ success:false });
-        const { pool } = require('./db');
-        if (!pool) return res.status(500).json({ success:false, error:'no db' });
-        const uid = 'b4d70498-0f1b-4d6c-9f76-cd799184dcc8';
-        const r = await pool.query(`
-            select p.payment_id, p.amount, p.status, p.created_at, p.completed_at,
-              case when exists (select 1 from subscriptions s where s.payment_id=p.payment_id) then 'subscription'
-                   when exists (select 1 from movie_features f where f.payment_id=p.payment_id) then 'feature'
-                   else 'upload' end as purpose
-            from payments p
-            where p.pi_uid=$1 and p.status='completed'
-            order by coalesce(p.completed_at,p.created_at) desc
-        `, [uid]);
-        const nowMonth = await pool.query(`select date_trunc('month', now() at time zone 'UTC') as m`);
-        const monthly = r.rows.filter(x => { const d = new Date(x.completed_at||x.created_at); const m = new Date(nowMonth.rows[0].m); return d >= m && d < new Date(m.getTime()+32*86400000) && d.getUTCMonth()===m.getUTCMonth(); });
-        return res.json({ success:true, total: r.rows.reduce((a,x)=>a+Number(x.amount||0),0), monthly: monthly.reduce((a,x)=>a+Number(x.amount||0),0), rows:r.rows, monthlyRows: monthly });
-    } catch (error) { return res.status(500).json({ success:false, error: error.message, stack:error.stack }); }
-});
-
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
