@@ -805,22 +805,22 @@ async function getAdminEarningsSummary() {
         const uploadVal = uploadMap.has(month) ? Number(uploadMap.get(month).total || 0) : 0;
         monthlySeries.push({
             month,
-            total: Number((poolVal * ownerSplit + uploadVal).toFixed(6)),
-            poolEarnings: Number((poolVal * ownerSplit).toFixed(6)),
-            uploadFees: Number(uploadVal.toFixed(6)),
+            total: Number((poolVal * ownerSplit + uploadVal).toFixed(7)),
+            poolEarnings: Number((poolVal * ownerSplit).toFixed(7)),
+            uploadFees: Number(uploadVal.toFixed(7)),
             count: (subCountMap.get(month) || 0) + (uploadMap.has(month) ? uploadMap.get(month).count : 0)
         });
     }
 
-    const platformMonthly = Number((currentPool * platformSplit).toFixed(6));
-    const reserveMonthly = Number((currentPool * reserveSplit).toFixed(6));
-    const uploadFeeMonthly = Number(Number(monthlyUpload.rows[0]?.total || 0).toFixed(6));
-    const platformTotal = Number((totalPool * platformSplit).toFixed(6));
-    const reserveTotal = Number((totalPool * reserveSplit).toFixed(6));
-    const uploadFeeTotal = Number(Number(totalUpload.rows[0]?.total || 0).toFixed(6));
+    const platformMonthly = Number((currentPool * platformSplit).toFixed(7));
+    const reserveMonthly = Number((currentPool * reserveSplit).toFixed(7));
+    const uploadFeeMonthly = Number(Number(monthlyUpload.rows[0]?.total || 0).toFixed(7));
+    const platformTotal = Number((totalPool * platformSplit).toFixed(7));
+    const reserveTotal = Number((totalPool * reserveSplit).toFixed(7));
+    const uploadFeeTotal = Number(Number(totalUpload.rows[0]?.total || 0).toFixed(7));
 
-    const monthlyEarnings = Number((platformMonthly + reserveMonthly + uploadFeeMonthly).toFixed(6));
-    const totalEarnings = Number((platformTotal + reserveTotal + uploadFeeTotal).toFixed(6));
+    const monthlyEarnings = Number((platformMonthly + reserveMonthly + uploadFeeMonthly).toFixed(7));
+    const totalEarnings = Number((platformTotal + reserveTotal + uploadFeeTotal).toFixed(7));
 
     return {
         totalEarnings,
@@ -975,7 +975,7 @@ async function computeTopEarnersForMonthList(months, limit) {
         username: x.username,
         views: Number(x.views || 0),
         uploads: Number(uploadCountByUid.get(x.pi_uid) || 0),
-        earningsPi: Number(Number(x.earnings || 0).toFixed(6))
+        earningsPi: Number(Number(x.earnings || 0).toFixed(7))
     }));
 }
 
