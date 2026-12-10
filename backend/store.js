@@ -907,37 +907,39 @@ async function computeTopEarnersForMonthList(months, limit) {
             movieTotals.set(r.movie_id, (movieTotals.get(r.movie_id) || 0) + Number(r.views || 0));
         }
 
-        // viewer earnings (from watching)
-        for (const r of viewRows) {
-            const uid = r.pi_uid;
-            const v = Number(r.views || 0);
-            const mv = movieTotals.get(r.movie_id) || 0;
-            if (!uid || v <= 0 || mv <= 0) continue;
-            const movieViewerPool = viewersPool * (mv / totalViews);
-            const earned = movieViewerPool * (v / mv);
-            const rec = totals.get(uid) || { pi_uid: uid, views: 0, earnings: 0 };
-            rec.views += v;
-            rec.earnings += earned;
-            totals.set(uid, rec);
-        }
-
-        // creator earnings (from own movies' views)
         const movieIds = Array.from(movieTotals.keys());
+        const creatorByMovie = new Map();
         if (movieIds.length) {
             const { rows: movies } = await pool.query(
                 `select id, creator_pi_uid from movies where id = any($1::text[])`,
                 [movieIds]
             );
-            const creatorByMovie = new Map();
             for (const m of movies) creatorByMovie.set(m.id, m.creator_pi_uid);
-            for (const [movieId, mv] of movieTotals.entries()) {
-                const creatorUid = creatorByMovie.get(movieId);
-                if (!creatorUid || mv <= 0) continue;
-                const earned = creatorsPool * (mv / totalViews);
-                const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, earnings: 0 };
-                rec.earnings += earned;
-                totals.set(creatorUid, rec);
-            }
+        }
+
+        // viewer earnings (from watching) - kendi filminde izleyici kazanci yok
+        for (const r of viewRows) {
+            const uid = r.pi_uid;
+            const v = Number(r.views || 0);
+            const mv = movieTotals.get(r.movie_id) || 0;
+            if (!uid || v <= 0 || mv <= 0) continue;
+            if (creatorByMovie.get(r.movie_id) === uid) continue;
+            const movieViewerPool = viewersPool * (mv / totalViews);
+            const earned = movieViewerPool * (v / mv);
+            const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
+            rec.views += v;
+            rec.watchEarnings += earned;
+            totals.set(uid, rec);
+        }
+
+        // creator earnings (from own movies' views)
+        for (const [movieId, mv] of movieTotals.entries()) {
+            const creatorUid = creatorByMovie.get(movieId);
+            if (!creatorUid || mv <= 0) continue;
+            const earned = creatorsPool * (mv / totalViews);
+            const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
+            rec.creatorEarnings += earned;
+            totals.set(creatorUid, rec);
         }
     }
 
