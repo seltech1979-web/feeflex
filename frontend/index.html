@@ -3403,6 +3403,25 @@ function refreshGenreFilter() {
     }
 }
 
+function syncMovieSearchClear() {
+    const input = document.getElementById("movie-search");
+    const btn = document.getElementById("movie-search-clear");
+    if (!btn) return;
+    btn.style.display = (input && input.value) ? "block" : "none";
+}
+
+function clearMovieSearch() {
+    const input = document.getElementById("movie-search");
+    if (input) { input.value = ""; input.focus(); }
+    syncMovieSearchClear();
+    onMovieFilterChange();
+}
+
+function onMovieSearchInput() {
+    syncMovieSearchClear();
+    onMovieFilterChange();
+}
+
 function onMovieFilterChange() {
     const searchEl = document.getElementById("movie-search");
     const genreEl = document.getElementById("genre-filter");
@@ -6224,7 +6243,29 @@ document.addEventListener("DOMContentLoaded", function () {
             font-size: 14px;
             outline: none;
         }
+        .movie-search-wrap { position: relative; flex: 1 1 220px; min-width: 0; }
+        .movie-search-wrap .movie-search { width: 100%; padding-right: 38px; }
         .movie-search { flex: 1 1 220px; min-width: 0; }
+        .movie-search-clear {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 50%;
+            background: transparent;
+            color: #b9adc9;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            display: none;
+            padding: 0;
+        }
+        .movie-search-clear:hover { color: #fff; background: #3a2d4e; }
+        .movie-search-wrap .movie-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+        .movie-search-wrap .movie-search::-ms-clear { display: none; }
         .genre-filter { flex: 0 0 180px; cursor: pointer; }
         .movie-search:focus, .genre-filter:focus { border-color: #e3b341; }
         .load-more-wrap { text-align: center; margin: 18px 0 6px; }
@@ -6788,7 +6829,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <main>
             <div class="movie-filters">
-                <input type="search" id="movie-search" class="movie-search" placeholder="Film veya üretici ara..." oninput="onMovieFilterChange()" />
+                <div class="movie-search-wrap">
+                    <input type="search" id="movie-search" class="movie-search" placeholder="Film veya ?retici ara..." oninput="onMovieSearchInput()" />
+                    <button type="button" id="movie-search-clear" class="movie-search-clear" aria-label="Temizle" onclick="clearMovieSearch()">&#215;</button>
+                </div>
                 <select id="genre-filter" class="genre-filter" onchange="onMovieFilterChange()">
                     <option value="">Tüm türler</option>
                 </select>
