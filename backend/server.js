@@ -2245,25 +2245,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
-app.post("/api/admin/_tmp_fix_feature_links", async (req, res) => {
-    try {
-        if (String(req.query.key || '') !== 'fixlinks2026') return res.status(403).json({ success:false });
-        const { pool } = require('./db');
-        if (!pool) return res.status(500).json({ success:false, error:'no db' });
-        // link the two manual-recover feature rows to the real payment ids
-        const updates = [
-            { old: 'manual-recover-1796910878978-q4oky', real: 'ScfaL2f0qvWQcGOWwRmdjqoWUDQX' },
-            { old: 'manual-recover-1796910887457-sbldr', real: 'pLzP1x9rjlv7PCKacQZl6qzkg0sU' }
-        ];
-        const results = [];
-        for (const u of updates) {
-            const r = await pool.query(`update movie_features set payment_id=$2 where payment_id=$1 returning id, movie_id, payment_id, amount_pi`, [u.old, u.real]);
-            results.push({ ...u, updated: r.rowCount, rows: r.rows });
-        }
-        return res.json({ success:true, results });
-    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
-});
-
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
