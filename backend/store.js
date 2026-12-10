@@ -678,32 +678,61 @@ async function getCommentById(commentId) {
 
 async function getAdminEarningsSummary() {
     if (!hasDb) {
-        return { monthlyEarnings: 0, totalEarnings: 0, monthlyCount: 0, totalCount: 0, monthlySeries: [] };
+        return {
+            monthlyEarnings: 0, totalEarnings: 0,
+            monthlyCount: 0, totalCount: 0,
+            monthlySeries: [],
+            breakdown: {
+                platformMonthly: 0, platformTotal: 0,
+                reserveMonthly: 0, reserveTotal: 0,
+                uploadFeeMonthly: 0, uploadFeeTotal: 0,
+                subscriptionCountMonthly: 0, subscriptionCountTotal: 0,
+                uploadCountMonthly: 0, uploadCountTotal: 0
+            }
+        };
     }
 
-    // Uygulama sahibi kazancı = platform + rezerv payı (havuzun %40'ı)
-    const ownerSplit = 0.40;
+    // Sahip kazanc?: abonelik havuzundan platform(%25)+rezerv(%15) + film y?kleme ?cretleri
+    const platformSplit = 0.25;
+    const reserveSplit = 0.15;
+    const ownerSplit = platformSplit + reserveSplit;
 
     const { rows: monthRows } = await pool.query(
         `select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`
     );
     const currentMonth = monthRows[0]?.month;
 
-    const total = await pool.query(
+    // Abonelik ?demeleri (subscriptions ile e?le?en) vs y?kleme ?cretleri (e?le?meyen)
+    const totalSub = await pool.query(
         `select count(*)::int as count
-         from payments
-         where status = 'completed'`
+         from payments p
+         where p.status = 'completed'
+           and exists (select 1 from subscriptions s where s.payment_id = p.payment_id)`
     );
-
-    const monthly = await pool.query(
+    const totalUpload = await pool.query(
+        `select count(*)::int as count, coalesce(sum(p.amount), 0)::float as total
+         from payments p
+         where p.status = 'completed'
+           and not exists (select 1 from subscriptions s where s.payment_id = p.payment_id)`
+    );
+    const monthlySub = await pool.query(
         `select count(*)::int as count
-         from payments
-         where status = 'completed'
-           and date_trunc('month', coalesce(completed_at, created_at) at time zone 'UTC')
+         from payments p
+         where p.status = 'completed'
+           and exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+           and date_trunc('month', coalesce(p.completed_at, p.created_at) at time zone 'UTC')
+               = date_trunc('month', now() at time zone 'UTC')`
+    );
+    const monthlyUpload = await pool.query(
+        `select count(*)::int as count, coalesce(sum(p.amount), 0)::float as total
+         from payments p
+         where p.status = 'completed'
+           and not exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+           and date_trunc('month', coalesce(p.completed_at, p.created_at) at time zone 'UTC')
                = date_trunc('month', now() at time zone 'UTC')`
     );
 
-    // İlk tamamlanan ödeme ayından bugüne (UTC)
+    // ?lk tamamlanan ?deme ay?ndan bug?ne (UTC)
     const { rows: firstRows } = await pool.query(
         `select to_char(date_trunc('month', min(coalesce(completed_at, created_at)) at time zone 'UTC'), 'YYYY-MM') as month
          from payments
@@ -722,16 +751,30 @@ async function getAdminEarningsSummary() {
         [firstMonth + '-01', currentMonth + '-01']
     );
 
-    const byMonthCounts = await pool.query(
-        `select to_char(date_trunc('month', coalesce(completed_at, created_at) at time zone 'UTC'), 'YYYY-MM') as month,
+    const byMonthSubCounts = await pool.query(
+        `select to_char(date_trunc('month', coalesce(p.completed_at, p.created_at) at time zone 'UTC'), 'YYYY-MM') as month,
                 count(*)::int as count
-         from payments
-         where status = 'completed'
-           and coalesce(completed_at, created_at) >= ($1::date::timestamp at time zone 'UTC')
+         from payments p
+         where p.status = 'completed'
+           and exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+           and coalesce(p.completed_at, p.created_at) >= ($1::date::timestamp at time zone 'UTC')
          group by 1`,
         [firstMonth + '-01']
     );
-    const countMap = new Map(byMonthCounts.rows.map((r) => [r.month, Number(r.count || 0)]));
+    const subCountMap = new Map(byMonthSubCounts.rows.map((r) => [r.month, Number(r.count || 0)]));
+
+    const byMonthUpload = await pool.query(
+        `select to_char(date_trunc('month', coalesce(p.completed_at, p.created_at) at time zone 'UTC'), 'YYYY-MM') as month,
+                count(*)::int as count,
+                coalesce(sum(p.amount), 0)::float as total
+         from payments p
+         where p.status = 'completed'
+           and not exists (select 1 from subscriptions s where s.payment_id = p.payment_id)
+           and coalesce(p.completed_at, p.created_at) >= ($1::date::timestamp at time zone 'UTC')
+         group by 1`,
+        [firstMonth + '-01']
+    );
+    const uploadMap = new Map(byMonthUpload.rows.map((r) => [r.month, { count: Number(r.count || 0), total: Number(r.total || 0) }]));
 
     const { rows: poolRows } = await pool.query(`select month, pool_pi from monthly_pools`);
     const poolMap = new Map(poolRows.map((r) => [r.month, Number(r.pool_pi || 0)]));
@@ -739,11 +782,9 @@ async function getAdminEarningsSummary() {
     const currentPool = currentMonth ? (Number(await getProratedMonthPool(currentMonth)) || 0) : 0;
     if (currentMonth) poolMap.set(currentMonth, currentPool);
 
-    // Tüm zamanlar: kayıtlı ay havuzları + güncel ay (çift sayımı önle)
+    // T?m zamanlar: kay?tl? ay havuzlar? + g?ncel ay (?ift say?m? ?nle)
     let totalPool = 0;
-    const seen = new Set();
     for (const row of poolRows) {
-        seen.add(row.month);
         if (row.month === currentMonth) continue; // currentMonth canl? hesaplanacak
         totalPool += Number(row.pool_pi || 0);
     }
@@ -760,22 +801,44 @@ async function getAdminEarningsSummary() {
         } else {
             poolVal = Number(await getProratedMonthPool(month)) || 0;
         }
+        const uploadVal = uploadMap.has(month) ? Number(uploadMap.get(month).total || 0) : 0;
         monthlySeries.push({
             month,
-            total: Number((poolVal * ownerSplit).toFixed(6)),
-            count: countMap.get(month) || 0
+            total: Number((poolVal * ownerSplit + uploadVal).toFixed(6)),
+            poolEarnings: Number((poolVal * ownerSplit).toFixed(6)),
+            uploadFees: Number(uploadVal.toFixed(6)),
+            count: (subCountMap.get(month) || 0) + (uploadMap.has(month) ? uploadMap.get(month).count : 0)
         });
     }
 
-    const monthlyEarnings = Number((currentPool * ownerSplit).toFixed(6));
-    const totalEarnings = Number((totalPool * ownerSplit).toFixed(6));
+    const platformMonthly = Number((currentPool * platformSplit).toFixed(6));
+    const reserveMonthly = Number((currentPool * reserveSplit).toFixed(6));
+    const uploadFeeMonthly = Number(Number(monthlyUpload.rows[0]?.total || 0).toFixed(6));
+    const platformTotal = Number((totalPool * platformSplit).toFixed(6));
+    const reserveTotal = Number((totalPool * reserveSplit).toFixed(6));
+    const uploadFeeTotal = Number(Number(totalUpload.rows[0]?.total || 0).toFixed(6));
+
+    const monthlyEarnings = Number((platformMonthly + reserveMonthly + uploadFeeMonthly).toFixed(6));
+    const totalEarnings = Number((platformTotal + reserveTotal + uploadFeeTotal).toFixed(6));
 
     return {
         totalEarnings,
-        totalCount: Number(total.rows[0]?.count || 0),
+        totalCount: Number(totalSub.rows[0]?.count || 0) + Number(totalUpload.rows[0]?.count || 0),
         monthlyEarnings,
-        monthlyCount: Number(monthly.rows[0]?.count || 0),
-        monthlySeries
+        monthlyCount: Number(monthlySub.rows[0]?.count || 0) + Number(monthlyUpload.rows[0]?.count || 0),
+        monthlySeries,
+        breakdown: {
+            platformMonthly,
+            platformTotal,
+            reserveMonthly,
+            reserveTotal,
+            uploadFeeMonthly,
+            uploadFeeTotal,
+            subscriptionCountMonthly: Number(monthlySub.rows[0]?.count || 0),
+            subscriptionCountTotal: Number(totalSub.rows[0]?.count || 0),
+            uploadCountMonthly: Number(monthlyUpload.rows[0]?.count || 0),
+            uploadCountTotal: Number(totalUpload.rows[0]?.count || 0)
+        }
     };
 }
 
