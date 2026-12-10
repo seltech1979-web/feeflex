@@ -4270,13 +4270,28 @@ function uploadPreviewEmbedUrl(url) {
 }
 
 // K3: Odeme oncesi on izleme. Film henuz olusturulmadigi icin izlenme sayaci islemez.
-function handleUploadSubmit(event) {
+async function handleUploadSubmit(event) {
     if (event && event.preventDefault) event.preventDefault();
     const selectedId = (document.getElementById('my-movie-select') && document.getElementById('my-movie-select').value) || '';
     if (selectedId) {
         submitFilmUpload(null);
         return;
     }
+    const videoUrl = (document.getElementById('up-video-url').value || '').trim();
+    const status = document.getElementById('up-status');
+    if (!videoUrl) { alert(t('upload_video_required')); return; }
+    if (status) status.textContent = t('upload_checking_duration');
+    try {
+        const durationSec = await getVideoDurationSeconds(videoUrl);
+        if (durationSec !== null && Number(durationSec) <= 0) {
+            if (status) status.textContent = t('upload_duration_zero');
+            alert(t('upload_duration_zero'));
+            return;
+        }
+    } catch (_) {
+        // Süre okunamazsa (CORS vb.) yüklemeyi durdurma; sadece süre 0 ise engellenir.
+    }
+    if (status) status.textContent = '';
     openUploadPreview();
 }
 
