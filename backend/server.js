@@ -14,6 +14,8 @@ const {
     hideMovieForCreator,
     createMovie,
     listMoviesByStatus,
+    searchMoviesForAdmin,
+    adminDeleteMovie,
     setMovieStatus,
     getUploadPaymentUse,
     markUploadPaymentUsed,
@@ -2321,6 +2323,60 @@ app.post("/api/admin/movies/:id/reject", async (req, res) => {
     } catch (error) {
         console.error("Admin reject movie error:", error);
         return res.status(500).json({ success: false, error: "Film reddedilemedi." });
+    }
+});
+
+app.get("/api/admin/movies/search", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) {
+            return res.status(403).json({ success: false, error: "Yetkisiz." });
+        }
+        const q = String(req.query.q || "").trim();
+        if (!q) return res.json({ success: true, movies: [] });
+        const movies = await searchMoviesForAdmin(q, 100);
+        return res.json({ success: true, movies });
+    } catch (error) {
+        console.error("Admin movie search error:", error);
+        return res.status(500).json({ success: false, error: "Arama yap?lamad?." });
+    }
+});
+
+app.post("/api/admin/movies/:id/delete", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) {
+            return res.status(403).json({ success: false, error: "Yetkisiz." });
+        }
+        const movie = await getMovie(req.params.id);
+        if (!movie) {
+            return res.status(404).json({ success: false, error: "Film bulunamad?." });
+        }
+
+        const reason = String((req.body && req.body.reason) || "").trim().slice(0, 1000);
+        const deleted = await adminDeleteMovie(req.params.id);
+        if (!deleted) {
+            return res.status(500).json({ success: false, error: "Film silinemedi." });
+        }
+
+        if (movie.creator_pi_uid && reason) {
+            try {
+                await createNotification(
+                    movie.creator_pi_uid,
+                    'movie_deleted',
+                    'Filmin kald?r?ld?',
+                    reason,
+                    { movieId: movie.id, title: movie.title || '' }
+                );
+            } catch (e) {
+                console.error('movie_deleted notification error:', e.message);
+            }
+        }
+
+        return res.json({ success: true, movie: deleted });
+    } catch (error) {
+        console.error("Admin delete movie error:", error);
+        return res.status(500).json({ success: false, error: "Film silinemedi." });
     }
 });
 

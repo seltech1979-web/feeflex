@@ -1560,6 +1560,39 @@ async function getActiveFeaturedBoostMap() {
     return map;
 }
 
+async function searchMoviesForAdmin(query, limit = 50) {
+    const q = String(query || '').trim();
+    if (!q || !hasDb) return [];
+    const like = `%${q}%`;
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 50));
+    const { rows } = await pool.query(
+        `select m.id, m.title, m.creator_pi_uid, m.status, m.video_url, m.poster_url, m.created_at, m.duration_seconds,
+                coalesce(u.username, '') as creator_username
+         from movies m
+         left join users u on u.pi_uid = m.creator_pi_uid
+         where coalesce(m.status, 'published') <> 'deleted'
+           and (
+                m.title ilike $1
+                or coalesce(u.username, '') ilike $1
+                or m.creator_pi_uid ilike $1
+                or m.id::text ilike $1
+           )
+         order by m.created_at desc
+         limit $2`,
+        [like, safeLimit]
+    );
+    return rows;
+}
+
+async function adminDeleteMovie(movieId) {
+    if (!movieId || !hasDb) return null;
+    const { rows } = await pool.query(
+        `update movies set status = 'deleted' where id = $1 returning *`,
+        [movieId]
+    );
+    return rows[0] || null;
+}
+
 module.exports = {
     listMovies,
     getMovie,
@@ -1574,6 +1607,8 @@ module.exports = {
     updateMoviePosterUrlSystem,
     clearMovieLocalMediaUrls,
     listHiddenMoviesWithSupabasePoster,
+    searchMoviesForAdmin,
+    adminDeleteMovie,
     getUserByUsername,
     getSubscription,
     isSubscribed,
