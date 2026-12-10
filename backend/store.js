@@ -956,10 +956,7 @@ async function computeTopEarnersForMonthList(months, limit) {
         }
     }
 
-    // Keep only uploaders for this list
-    for (const uid of Array.from(totals.keys())) {
-        if (!uploadCountByUid.has(uid)) totals.delete(uid);
-    }
+    // Y?kleyici olmayan ama kazanc? olan kullan?c?lar? da listede tut (eski liste kaybolmas?n)
 
     const list = Array.from(totals.values());
     const uids = list.map(x => x.pi_uid);
