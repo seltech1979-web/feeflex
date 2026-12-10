@@ -5069,7 +5069,7 @@ function renderEarningsChart(series) {
         const year = monthStr.slice(0,4);
         const monthNum = monthStr.slice(5,7);
         const monthLabel = monthNum ? String(Number(monthNum)) : '-';
-        const label = escapeHtml(formatPiExact(val));
+        const label = escapeHtml(formatPiValue(val, 3));
         const count = Number(r.count || 0);
         const bg = colorByYear[year] || palette[0];
         return '<div class="earn-bar-col" title="' + escapeHtml(monthStr) + '">' +
@@ -5110,9 +5110,9 @@ async function loadAdminEarnings() {
         const res = await fetch(API_BASE + '/api/admin/earnings', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('moderation_earnings_error'));
-        if (todayEl) todayEl.textContent = formatPiExact(data.dailyEarnings || 0) + ' Pi';
-        if (monthEl) monthEl.textContent = formatPiExact(data.monthlyEarnings) + ' Pi';
-        if (totalEl) totalEl.textContent = formatPiExact(data.totalEarnings) + ' Pi';
+        if (todayEl) todayEl.textContent = formatPiValue(data.dailyEarnings || 0, 3) + ' Pi';
+        if (monthEl) monthEl.textContent = formatPiValue(data.monthlyEarnings || 0, 3) + ' Pi';
+        if (totalEl) totalEl.textContent = formatPiValue(data.totalEarnings || 0, 3) + ' Pi';
 
         const b = data.breakdown || {};
         const subD = Number(b.subscriptionCountDaily || 0);
@@ -5164,9 +5164,9 @@ function renderEarningsBreakdown(data) {
             const style = r.bold ? ' style="font-weight:700;"' : '';
             return '<tr' + style + '>' +
                 '<td' + style + '>' + escapeHtml(r.label) + '</td>' +
-                '<td' + style + '>' + escapeHtml(formatPiExact(r.daily)) + '</td>' +
-                '<td' + style + '>' + escapeHtml(formatPiExact(r.monthly)) + '</td>' +
-                '<td' + style + '>' + escapeHtml(formatPiExact(r.total)) + '</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiValue(r.daily || 0, 3)) + '</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiValue(r.monthly || 0, 3)) + '</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiValue(r.total || 0, 3)) + '</td>' +
             '</tr>';
         }).join('') +
         '</tbody></table></div>';
