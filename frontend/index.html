@@ -5549,6 +5549,7 @@ async function loadProfile() {
                 const filmsHtml = films.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("my_films")) + '</h3>' +
+                  '<div class="profile-table-scroll">' +
                   '<table>' +
                       '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_month")) + '</th><th>' + escapeHtml(t("col_total")) + '</th><th>' + escapeHtml(t("col_last_month")) + '</th><th>' + escapeHtml(t("col_all_time")) + '</th><th></th></tr></thead>' +
                       '<tbody>' +
@@ -5568,6 +5569,7 @@ async function loadProfile() {
                           }).join("") +
                       '</tbody>' +
                   '</table>' +
+                  '</div>' +
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_films")) + '</p>';
 
@@ -5575,6 +5577,7 @@ async function loadProfile() {
         const featuredHtml = featured.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("my_featured_list")) + '</h3>' +
+                  '<div class="profile-table-scroll">' +
                   '<table>' +
                       '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("featured_months")) + '</th><th>' + escapeHtml(t("featured_amount")) + '</th><th>' + escapeHtml(t("featured_days_left")) + '</th><th>' + escapeHtml(t("col_status")) + '</th></tr></thead>' +
                       '<tbody>' +
