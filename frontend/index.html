@@ -2292,11 +2292,11 @@ const I18N = {
         moderation_col_txid: "Txid",
         moderation_monthly_chart_title: "Månatligt intäktsdiagram",
         moderation_chart_empty: "Ingen diagramdata.",
-        gainers_monthly_title: "Mest tj?nade denna m?nad",
-        gainers_alltime_title: "Mest tj?nade genom tiderna",
-        gainers_col_user: "Anv?ndarnamn",
+        gainers_monthly_title: "Mest tjänade denna månad",
+        gainers_alltime_title: "Mest tjänade genom tiderna",
+        gainers_col_user: "Användarnamn",
         gainers_col_views: "Visningar",
-        gainers_col_earnings: "Int?kt (Pi)",
+        gainers_col_earnings: "Intäkt (Pi)",
         gainers_empty: "Ingen data ?nnu.",
         gainers_error: "Kunde inte ladda vinnarlistan.",
         moderation_comment_reports: "Kommentarsrapporter",
@@ -3204,10 +3204,10 @@ function syncFilePicker(input) {
 function fileToPosterDataUrl(file, maxW, maxH, quality) {
     return new Promise(function (resolve, reject) {
         const reader = new FileReader();
-        reader.onerror = function () { reject(new Error('Poster okunamad?.')); };
+        reader.onerror = function () { reject(new Error('Poster okunamadı.')); };
         reader.onload = function (e) {
             const img = new Image();
-            img.onerror = function () { reject(new Error('Poster okunamad?.')); };
+            img.onerror = function () { reject(new Error('Poster okunamadı.')); };
             img.onload = function () {
                 let w = img.width, h = img.height;
                 const scale = Math.min(1, maxW / w, maxH / h);
@@ -3218,7 +3218,7 @@ function fileToPosterDataUrl(file, maxW, maxH, quality) {
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0, w, h);
                 let dataUrl = canvas.toDataURL('image/jpeg', quality);
-                // boyut ?ok b?y?kse kaliteyi d???r
+                // boyut çok büyükse kaliteyi düşür
                 if (dataUrl.length > 700000) dataUrl = canvas.toDataURL('image/jpeg', 0.6);
                 if (dataUrl.length > 900000) dataUrl = canvas.toDataURL('image/jpeg', 0.45);
                 resolve(dataUrl);
@@ -3231,43 +3231,27 @@ function fileToPosterDataUrl(file, maxW, maxH, quality) {
 
 async function uploadPosterToSignedUrl(file) {
     const token = getSessionToken();
-    // 1) Supabase signed upload dene
-    try {
-        const res = await fetch(API_BASE + '/api/uploads/signed-url', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ kind: 'poster', fileName: file.name, contentType: file.type || 'image/jpeg' })
-        });
-        const data = await res.json();
-        if (res.ok && data.success && data.signedUrl) {
-            const put = await fetch(data.signedUrl, {
-                method: 'PUT',
-                headers: { 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
-                body: file
-            });
-            if (put.ok && data.publicUrl) return data.publicUrl;
-        }
-        console.warn('Signed upload ba?ar?s?z, yerel postere d???l?yor.', data && data.error);
-    } catch (e) {
-        console.warn('Signed upload hata, yerel postere d???l?yor:', e);
-    }
-
-    // 2) Yerel klas?re kaydet (frontend/assets/posters)
+    // Tek adim: tarayicida kucult, sunucuya gonder. Sunucu Supabase Storage'a yukler (kalici depo).
+    // Boylece tarayici -> Supabase PUT'u CORS/CSP engeline takilmaz ve poster deploy sonrasi kaybolmaz.
     const dataUrl = await fileToPosterDataUrl(file, 900, 1350, 0.84);
     try {
-        const res2 = await fetch(API_BASE + '/api/uploads/poster-file', {
+        const res = await fetch(API_BASE + '/api/uploads/poster-file', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
             body: JSON.stringify({ dataUrl: dataUrl, fileName: file.name || 'poster.jpg' })
         });
-        const data2 = await res2.json();
-        if (res2.ok && data2.success && data2.publicUrl) return data2.publicUrl;
-        console.warn('Yerel poster kayd? ba?ar?s?z:', data2 && data2.error);
+        const data = await res.json();
+        if (res.ok && data.success && data.publicUrl) {
+            if (String(data.publicUrl).indexOf('/assets/') === 0) {
+                console.warn('Poster yerel diske kaydedildi (kalici degil). Supabase storage ayarlarini kontrol edin.');
+            }
+            return data.publicUrl;
+        }
+        console.warn('Poster kaydi basarisiz:', data && data.error);
     } catch (e) {
-        console.warn('Yerel poster kayd? hata:', e);
+        console.warn('Poster kaydi hata:', e);
     }
-
-    // 3) Son ?are: data URL (DB'de saklan?r)
+    // Son care: data URL (DB'de saklanir, boyut sinirli)
     return dataUrl;
 }
 
@@ -3288,7 +3272,7 @@ async function submitFilmUpload(event) {
 
     if (!videoUrl) { alert(t('upload_video_required')); return; }
     if (!/^https?:\/\//i.test(videoUrl)) { alert(t('upload_url_invalid')); return; }
-    // Poster dosyadan se?ildiyse URL alan?n? zorunlu/format kontrol?nden muaf tut (sunucuya y?klenip URL ?retilecek)
+    // Poster dosyadan seçildiyse URL alanını zorunlu/format kontrolünden muaf tut (sunucuya yüklenip URL üretilecek)
     if (!posterFile && posterUrl && !/^https?:\/\//i.test(posterUrl) && !/^data:image\//i.test(posterUrl) && !/^\/assets\/posters\//i.test(posterUrl)) { alert(t('upload_url_invalid')); return; }
 
     btn.disabled = true;
@@ -3611,8 +3595,8 @@ async function openMovie(id, trailerOnly, focusComments) {
             if (focusComments) focusInlineComments();
         });
 
-                // Tam film ger?ekten izlendi?inde kaydet (birikimli s?re).
-        // HTML5 video: timeupdate ile ger?ek oynatma. YouTube iframe: t?klama/odak ile saya? ba?lat (fallback).
+                // Tam film gerçekten izlendiğinde kaydet (birikimli süre).
+        // HTML5 video: timeupdate ile gerçek oynatma. YouTube iframe: tıklama/odak ile sayaç başlat (fallback).
         if (result.canWatchFull && !showTrailer) {
             const player = body.querySelector("video.player");
             const ytFrame = body.querySelector("iframe#movie-yt-player");
@@ -3661,8 +3645,8 @@ async function openMovie(id, trailerOnly, focusComments) {
                     }
                 });
             } else if (ytFrame) {
-                // YouTube iframe cross-origin oldu?u i?in do?rudan play/pause yakalanamaz.
-                // Kullan?c? oynatmak i?in iframe'e t?klay?nca saya? ba?lat?l?r; sekme gizlenince/odak ??k?nca/modal kapan?nca durur.
+                // YouTube iframe cross-origin olduğu için doğrudan play/pause yakalanamaz.
+                // Kullanıcı oynatmak için iframe'e tıklayınca sayaç başlatılır; sekme gizlenince/odak çıkınca/modal kapanınca durur.
                 function stopYtCounting() {
                     ytCounting = false;
                     ytLastTick = null;
@@ -3674,7 +3658,7 @@ async function openMovie(id, trailerOnly, focusComments) {
                 }
                 window.addEventListener('blur', function ytBlur() {
                     if (currentMovieId !== movie.id) { window.removeEventListener('blur', ytBlur); return; }
-                    // iframe t?klamas? pencereyi blur eder; k?sa gecikmeyle odak iframe'deyse sayac? ba?lat
+                    // iframe tıklaması pencereyi blur eder; kısa gecikmeyle odak iframe'deyse sayacı başlat
                     setTimeout(function () {
                         if (currentMovieId !== movie.id) return;
                         if (document.activeElement === ytFrame) startYtCounting();
@@ -3682,7 +3666,7 @@ async function openMovie(id, trailerOnly, focusComments) {
                 });
                 window.addEventListener('focus', function ytFocus() {
                     if (currentMovieId !== movie.id) { window.removeEventListener('focus', ytFocus); return; }
-                    // Oda?? iframe d???na al?nca (pause/ba?ka yere t?klama) sayac? durdur
+                    // Odağı iframe dışına alınca (pause/başka yere tıklama) sayacı durdur
                     if (document.activeElement !== ytFrame) stopYtCounting();
                 });
                 ytFrame.addEventListener('pointerdown', startYtCounting);
@@ -3732,7 +3716,7 @@ function closeMovie() {
     const body = document.getElementById("movie-modal-body");
     const wasOpen = modal.classList.contains("open");
 
-    // Oynat?c?y? tamamen durdur: modal kapan?nca ses arkada devam etmesin
+    // Oynatıcıyı tamamen durdur: modal kapanınca ses arkada devam etmesin
     stopMovieVideos();
 
     if (body) body.innerHTML = "";
@@ -3745,7 +3729,7 @@ function closeMovie() {
     currentMovieId = null;
     currentTrailerOnly = false;
 
-    // Saya? g?ncellendiyse karttaki izlenme say?s? kapatma sonras? yenilensin
+    // Sayaç güncellendiyse karttaki izlenme sayısı kapatma sonrası yenilensin
     if (wasOpen && viewedMovieId) {
         loadMovies().catch(function () {});
     }
@@ -4903,7 +4887,7 @@ function showView(view) {
     if (view === "creator") {
         refreshCreatorGate();
     } else {
-        // creator alanlar?n? sayfa de?i?iminde temizle (se?ili film/form kalmas?n)
+        // creator alanlarını sayfa değişiminde temizle (seçili film/form kalmasın)
         const f = document.getElementById('upload-form');
         if (f) f.reset();
         const sel = document.getElementById('my-movie-select');
@@ -4952,7 +4936,7 @@ async function loadMyMoviesForEdit() {
             select.value = '';
         }
     } catch (e) {
-        console.error('Filmlerim y?klenemedi:', e);
+        console.error('Filmlerim yüklenemedi:', e);
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>';
         select.value = '';
     }

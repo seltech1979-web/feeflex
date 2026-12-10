@@ -138,7 +138,7 @@ app.use(function (req, res, next) {
             "img-src 'self' data: blob: https:",
             "media-src 'self' blob: https:",
             "font-src 'self' data:",
-            "connect-src 'self' https://*.minepi.com https://minepi.com wss://*.minepi.com wss://minepi.com https://*.pinet.com https://pinet.com wss://*.pinet.com wss://pinet.com https://socialchain.app https://*.socialchain.app wss://socialchain.app wss://*.socialchain.app",
+            "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.minepi.com https://minepi.com wss://*.minepi.com wss://minepi.com https://*.pinet.com https://pinet.com wss://*.pinet.com wss://pinet.com https://socialchain.app https://*.socialchain.app wss://socialchain.app wss://*.socialchain.app",
             "frame-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
             "child-src 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com",
             "frame-ancestors 'self' https://*.minepi.com https://minepi.com https://*.pinet.com https://pinet.com",
@@ -390,7 +390,7 @@ async function validateYoutubeEmbeddable(url) {
         if (!response.ok) return { ok: false, reason: 'Bu YouTube linki oynatılamıyor veya gömülü oynatmaya izin vermiyor.' };
         return { ok: true };
     } catch (error) {
-        return { ok: false, reason: 'YouTube linki do?rulanamad?. L?tfen linki kontrol et.' };
+        return { ok: false, reason: 'YouTube linki doğrulanamadı. Lütfen linki kontrol et.' };
     } finally {
         clearTimeout(timer);
     }
@@ -404,7 +404,7 @@ app.get("/api/my-movies", async (req, res) => {
         return res.json({ success: true, movies });
     } catch (error) {
         console.error("Filmlerim hatas?:", error);
-        return res.status(500).json({ success: false, error: "Filmler y?klenemedi." });
+        return res.status(500).json({ success: false, error: "Filmler yüklenemedi." });
     }
 });
 
@@ -430,8 +430,8 @@ app.put("/api/movies/:id", async (req, res) => {
 
         if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
-        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
-        if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir poster URL'si gir." });
+        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Geçerli bir http/https video linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Geçerli bir poster URL'si gir." });
         if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster görseli çok büyük. Daha küçük bir görsel seç." });
 
         if (isYoutubeUrl(video_url)) {
@@ -465,8 +465,8 @@ app.post("/api/movies", async (req, res) => {
 
         if (!title) return res.status(400).json({ success: false, error: "Başlık gerekli." });
         if (!video_url) return res.status(400).json({ success: false, error: "Video linki gerekli." });
-        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Ge?erli bir http/https video linki gir." });
-        if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Ge?erli bir poster URL'si gir." });
+        if (!/^https?:\/\//i.test(video_url)) return res.status(400).json({ success: false, error: "Geçerli bir http/https video linki gir." });
+        if (poster_url && !/^https?:\/\//i.test(poster_url) && !/^data:image\//i.test(poster_url) && !/^\/assets\/posters\//i.test(poster_url)) return res.status(400).json({ success: false, error: "Geçerli bir poster URL'si gir." });
         if (poster_url && /^data:image\//i.test(poster_url) && poster_url.length > 1600000) return res.status(400).json({ success: false, error: "Poster görseli çok büyük. Daha küçük bir görsel seç." });
 
         if (isYoutubeUrl(video_url)) {
@@ -492,7 +492,7 @@ app.post("/api/movies", async (req, res) => {
         if (!movie) return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
         return res.json({ success: true, movie });
     } catch (error) {
-        console.error("Film olu?turma hatas?:", error);
+        console.error("Film oluşturma hatası:", error);
         return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
     }
 });
@@ -793,7 +793,7 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
             });
         }
 
-        // Not: kendi filminde saya? ?imdilik aktif (kullan?c? iste?i).
+        // Not: kendi filminde sayaç şimdilik aktif (kullanıcı isteği).
 
         const counted = await recordView(movie.id, user.uid);
 
@@ -1639,7 +1639,7 @@ app.post("/api/notifications/read-all", async (req, res) => {
 
 // Supabase Storage signed upload (Film ekle)
 function getSupabaseStorageConfig() {
-    // SUPABASE_URL bazen /rest/v1 ile girilebiliyor; storage endpoint'i i?in k?k URL gerekir.
+    // SUPABASE_URL bazen /rest/v1 ile girilebiliyor; storage endpoint'i için kök URL gerekir.
     const url = (process.env.SUPABASE_URL || '')
         .trim()
         .replace(/\/$/, '')
@@ -1647,6 +1647,62 @@ function getSupabaseStorageConfig() {
     const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
     const bucket = (process.env.SUPABASE_STORAGE_BUCKET || 'movies').trim();
     return { url, key, bucket };
+}
+
+// Poster binary'sini dogrudan Supabase Storage'a yukler (service role key ile, sunucu tarafi).
+// Basarili olursa public URL, olmazsa null doner. Boylece tarayici CORS/CSP engeline takilmaz.
+async function uploadPosterBufferToSupabase(buf, contentType, ext, userLabel) {
+    const { url, key, bucket } = getSupabaseStorageConfig();
+    if (!url || !key) {
+        console.error('Supabase poster upload skipped: missing SUPABASE_URL or service role key');
+        return null;
+    }
+    const safeUid = String(userLabel || 'user').replace(/[^a-zA-Z0-9_-]/g, '') || 'user';
+    const objectPath = 'posters/' + safeUid + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + '.' + ext;
+    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+    const endpoint = url + '/storage/v1/object/' + encodeURIComponent(bucket) + '/' + encodedPath;
+
+    const doUpload = () => fetch(endpoint, {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + key,
+            'apikey': key,
+            'Content-Type': contentType,
+            'x-upsert': 'true'
+        },
+        body: buf
+    });
+
+    try {
+        let uploadRes = await doUpload();
+        if (!uploadRes.ok) {
+            let detail = await uploadRes.text().catch(() => '');
+            const bucketMissing = /bucket[^.]*not found|Bucket not found|NoSuchBucket/i.test(detail);
+            if (bucketMissing) {
+                const createRes = await fetch(url + '/storage/v1/bucket', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + key,
+                        'apikey': key,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ id: bucket, name: bucket, public: true })
+                });
+                const createDetail = await createRes.text().catch(() => '');
+                console.error('Supabase bucket create:', createRes.status, createDetail);
+                uploadRes = await doUpload();
+                if (!uploadRes.ok) detail = await uploadRes.text().catch(() => '');
+            }
+            if (!uploadRes.ok) {
+                console.error('Supabase poster upload error:', uploadRes.status, detail);
+                return null;
+            }
+        }
+        return url + '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/' + encodedPath;
+    } catch (error) {
+        console.error('Supabase poster upload exception:', error && error.message ? error.message : error);
+        return null;
+    }
 }
 
 
@@ -1670,6 +1726,15 @@ app.post('/api/uploads/poster-file', async (req, res) => {
         const buf = Buffer.from(m[2], 'base64');
         if (!buf.length) return res.status(400).json({ success: false, error: 'Geçersiz poster dosyası.' });
 
+        // 1) Kalıcı depo: Supabase Storage (deploy sonrası kaybolmaz)
+        const contentType = ext === 'jpg' ? 'image/jpeg' : ('image/' + ext);
+        const supabaseUrl = await uploadPosterBufferToSupabase(buf, contentType, ext, user.uid);
+        if (supabaseUrl) {
+            console.log('Poster Supabase Storage\'a yuklendi:', supabaseUrl);
+            return res.json({ success: true, publicUrl: supabaseUrl, path: supabaseUrl, storage: 'supabase' });
+        }
+
+        // 2) Yedek: yerel disk (yalnızca Supabase yapılandırılmamışsa/başarısızsa)
         const postersDir = path.join(STATIC_DIR, 'assets', 'posters');
         fs.mkdirSync(postersDir, { recursive: true });
 
@@ -1693,7 +1758,7 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         const { url, key, bucket } = getSupabaseStorageConfig();
         if (!url || !key) {
             console.error('Storage config missing:', { hasUrl: !!url, hasKey: !!key, bucket });
-            return res.status(500).json({ success: false, error: "Storage yap?land?r?lmad? (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." });
+            return res.status(500).json({ success: false, error: "Storage yapılandırılmadı (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." });
         }
 
         const kind = String((req.body && req.body.kind) || 'video');
@@ -1704,7 +1769,7 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         const isPoster = kind === 'poster';
         const allowed = isPoster ? allowedPoster : allowedVideo;
         if (!allowed.includes(contentType)) {
-            return res.status(400).json({ success: false, error: "Desteklenmeyen dosya t?r?." });
+            return res.status(400).json({ success: false, error: "Desteklenmeyen dosya türü." });
         }
 
         const extMap = {
