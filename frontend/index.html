@@ -5505,11 +5505,8 @@ async function loadProfile() {
             ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
             : '<p class="value">-</p>';
 
-        const actionButton = sub.active
-            ? '<button class="btn" onclick="startSubscription()">' + escapeHtml(t("extend_sub")) + ' (' +
-              escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>'
-            : '<button class="btn gold" onclick="startSubscription()">' + escapeHtml(t("pay_with_pi")) + ' (' +
-              escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
+        const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:100%;">' +
+            escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
 
         const spending = data.spending || { monthly: 0, total: 0 };
         const spendingHtml =
@@ -5655,8 +5652,7 @@ async function loadProfile() {
             '</div>' +
             '<div class="profile-grid profile-grid-pair">' +
                 '<div class="stat">' +
-                    '<p class="label">' + escapeHtml(t("user")) + '</p>' +
-                    '<p class="value">' + escapeHtml(data.user.username) + '</p>' +
+                    actionButton +
                 '</div>' +
                 '<div class="stat">' +
                     '<p class="label">' + escapeHtml(t("subscription")) + '</p>' +
@@ -5671,7 +5667,6 @@ async function loadProfile() {
                     '<p class="value">' + (sub.active ? escapeHtml(formatDate(sub.endsAt)) : "-") + '</p>' +
                 '</div>' +
             '</div>' +
-            '<div class="profile-actions">' + actionButton + '</div>' +
             spendingHtml +
             featuredHtml +
             filmsHtml +
