@@ -4698,8 +4698,7 @@ function renderEarningsBreakdown(data) {
     const rows = [
         { label: t('earn_row_platform', { pct: String(pShare) }), monthly: b.platformMonthly, total: b.platformTotal },
         { label: t('earn_row_reserve', { pct: String(rShare) }), monthly: b.reserveMonthly, total: b.reserveTotal },
-        { label: t('earn_row_upload_fees'), monthly: b.uploadFeeMonthly, total: b.uploadFeeTotal },
-        { label: t('earn_row_owner_total'), monthly: data.monthlyEarnings, total: data.totalEarnings, bold: true }
+        { label: t('earn_row_upload_fees'), monthly: b.uploadFeeMonthly, total: b.uploadFeeTotal }
     ];
 
     return '<div style="overflow-x:auto;">' +
