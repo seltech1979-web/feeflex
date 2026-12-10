@@ -1691,7 +1691,10 @@ app.post("/api/uploads/signed-url", async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
 
         const { url, key, bucket } = getSupabaseStorageConfig();
-        if (!url || !key) return res.status(500).json({ success: false, error: "Storage yapılandırılmadı (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." });
+        if (!url || !key) {
+            console.error('Storage config missing:', { hasUrl: !!url, hasKey: !!key, bucket });
+            return res.status(500).json({ success: false, error: "Storage yap?land?r?lmad? (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)." });
+        }
 
         const kind = String((req.body && req.body.kind) || 'video');
         const contentType = String((req.body && req.body.contentType) || '').toLowerCase();
