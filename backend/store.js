@@ -198,6 +198,26 @@ async function updateMoviePosterUrlSystem(movieId, posterUrl) {
     return rows[0] || null;
 }
 
+async function clearMovieLocalMediaUrls(movieId, fields) {
+    if (!hasDb) {
+        const m = (memory.movies || []).find((x) => x.id === movieId);
+        if (!m) return null;
+        if (fields && fields.poster_url === null) m.poster_url = null;
+        if (fields && fields.trailer_url === null) m.trailer_url = null;
+        return m;
+    }
+    const sets = [];
+    const values = [movieId];
+    if (fields && fields.poster_url === null) { values.push(null); sets.push(`poster_url = $${values.length}`); }
+    if (fields && fields.trailer_url === null) { values.push(null); sets.push(`trailer_url = $${values.length}`); }
+    if (!sets.length) return null;
+    const { rows } = await pool.query(
+        `update movies set ${sets.join(', ')} where id = $1 returning *`,
+        values
+    );
+    return rows[0] || null;
+}
+
 async function listMoviesByCreator(piUid) {
     if (!hasDb || !piUid) return [];
 
@@ -1264,6 +1284,7 @@ module.exports = {
     markUploadPaymentUsed,
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
+    clearMovieLocalMediaUrls,
     getUserByUsername,
     getSubscription,
     isSubscribed,

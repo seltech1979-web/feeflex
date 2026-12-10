@@ -19,6 +19,7 @@ const {
     markUploadPaymentUsed,
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
+    clearMovieLocalMediaUrls,
     getUserByUsername,
     getSubscription,
     isSubscribed,
@@ -2223,6 +2224,37 @@ console.log('Supabase storage config:', storageCfgAtBoot.url
     : 'NOT CONFIGURED (SUPABASE_URL empty)');
 
 
+async function cleanupMissingLocalMediaUrls() {
+    try {
+        const movies = await listMovies();
+        let cleared = 0;
+        for (const movie of movies) {
+            const updates = {};
+
+            const trailer = String(movie.trailer_url || '').trim();
+            if (trailer.startsWith('/assets/videos/')) {
+                const local = path.join(__dirname, '..', 'frontend', trailer.replace(/^\/+/, ''));
+                if (!fs.existsSync(local)) updates.trailer_url = null;
+            }
+
+            const poster = String(movie.poster_url || '').trim();
+            if (poster.startsWith('/assets/posters/')) {
+                const local = path.join(__dirname, '..', 'frontend', poster.replace(/^\/+/, ''));
+                if (!fs.existsSync(local)) updates.poster_url = null;
+            }
+
+            if (Object.keys(updates).length === 0) continue;
+            await clearMovieLocalMediaUrls(movie.id, updates);
+            cleared += 1;
+            console.log('Eksik local medya URL temizlendi:', movie.id, Object.keys(updates).join(','));
+        }
+        return { cleared };
+    } catch (error) {
+        console.warn('Local medya URL temizleme hatas?:', error.message);
+        return { cleared: 0, error: error.message };
+    }
+}
+
 async function seedRequestedMovies() {
     try {
         const wantedId = 'elephants-dream-2006';
@@ -2337,4 +2369,7 @@ app.listen(PORT, "0.0.0.0", () => {
     seedRequestedMovies()
         .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
         .catch((e) => console.warn('Seed film hatas?:', e.message));
+    cleanupMissingLocalMediaUrls()
+        .then((r) => { if (r && r.cleared) console.log('Local medya URL temizli?i:', r); })
+        .catch((e) => console.warn('Local medya URL temizleme hatas?:', e.message));
 });
