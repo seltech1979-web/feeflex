@@ -714,8 +714,7 @@ async function getAdminEarningsSummary() {
     );
     const totalFeature = await pool.query(
         `select count(*)::int as count, coalesce(sum(amount_pi), 0)::float as total
-         from movie_features
-         where exists (select 1 from payments p where p.payment_id = movie_features.payment_id and p.status = 'completed')`
+         from movie_features`
     );
     const monthlyFeature = await pool.query(
         `select count(*)::int as count, coalesce(sum(amount_pi), 0)::float as total
