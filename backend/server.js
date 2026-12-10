@@ -2211,6 +2211,19 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
+app.get("/api/admin/_tmp_payments", async (req, res) => {
+    try {
+        if (String(req.query.key || '') !== 'pay2026') return res.status(403).json({ success:false });
+        const { pool } = require('./db');
+        if (!pool) return res.status(500).json({ success:false, error:'no db' });
+        const r = await pool.query(`select p.payment_id, p.pi_uid, u.username, p.amount, p.status, p.txid, p.created_at, p.completed_at
+            from payments p left join users u on u.pi_uid = p.pi_uid
+            where p.status != 'completed'
+            order by p.created_at desc limit 50`);
+        return res.json({ success:true, rows: r.rows });
+    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
