@@ -457,7 +457,7 @@ const I18N = {
         new_movie_btn: "Yeni film",
         my_movies_edit_note: "Listeden bir film seçersen posterini veya bilgilerini güncelleyebilirsin.",
         my_movies_edit_hint: "Seçilen film forma yüklendi. Düzenleyip \"Filmi güncelle\"ye bas.",
-        upload_update_btn: "Filmi güncelle",
+        upload_update_btn: "Filmi Güncelle",
         upload_updated: "Film güncellendi.",
         upload_poster_uploading: "Poster yükleniyor...",
         clear_form_btn: "Temizle",
@@ -6788,8 +6788,7 @@ function showView(view) {
         if (sel) sel.value = '';
         const st = document.getElementById('up-status');
         if (st) st.textContent = '';
-        const btn = document.getElementById('up-submit');
-        if (btn) btn.textContent = t('upload_submit');
+        setUploadSubmitMode(false);
         const pName = document.getElementById('up-poster-file-name');
         if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
         showUploadVideoDuration(null);
@@ -6829,6 +6828,7 @@ async function loadMyMoviesForEdit() {
         } else {
             select.value = '';
         }
+        setUploadSubmitMode(Boolean(select.value));
     } catch (e) {
         console.error('Filmlerim yüklenemedi:', e);
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>';
@@ -6836,12 +6836,23 @@ async function loadMyMoviesForEdit() {
     }
 }
 
+function setUploadSubmitMode(isEdit) {
+    const btn = document.getElementById('up-submit');
+    if (!btn) return;
+    const key = isEdit ? 'upload_update_btn' : 'upload_submit';
+    btn.setAttribute('data-i18n', key);
+    btn.textContent = t(key);
+}
+
 function onMyMovieSelectChange() {
     const select = document.getElementById('my-movie-select');
     if (!select) return;
     const movies = Array.isArray(select._movies) ? select._movies : [];
     const movie = movies.find(function (m) { return m.id === select.value; });
-    if (!movie) return;
+    if (!movie) {
+        setUploadSubmitMode(false);
+        return;
+    }
     document.getElementById('up-title').value = movie.title || '';
     document.getElementById('up-genre').value = movie.genre || '';
     document.getElementById('up-desc').value = movie.description || '';
@@ -6850,6 +6861,7 @@ function onMyMovieSelectChange() {
     document.getElementById('up-video-url').value = movie.video_url || '';
     const status = document.getElementById('up-status');
     if (status) status.textContent = t('my_movies_edit_hint');
+    setUploadSubmitMode(true);
 }
 
 function clearUploadFormForNew() {
@@ -6859,8 +6871,7 @@ function clearUploadFormForNew() {
     if (select) select.value = '';
     const status = document.getElementById('up-status');
     if (status) status.textContent = '';
-    const btn = document.getElementById('up-submit');
-    if (btn) btn.textContent = t('upload_submit');
+    setUploadSubmitMode(false);
     const pName = document.getElementById('up-poster-file-name');
     if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
     showUploadVideoDuration(null);
