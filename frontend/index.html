@@ -204,6 +204,7 @@ const I18N = {
         spending_total: "Toplam ödemeler",
         col_date: "Tarih",
         col_amount: "Tutar",
+        col_amount_pi: "Tutar (Pi)",
         col_purpose: "İşlem",
         purpose_subscription: "Abonelik",
         purpose_upload: "Film yükleme",
@@ -494,6 +495,7 @@ const I18N = {
         spending_total: "Total",
         col_date: "Date",
         col_amount: "Amount",
+        col_amount_pi: "Amount (Pi)",
         col_purpose: "Purpose",
         purpose_subscription: "Subscription",
         purpose_upload: "Film upload",
@@ -784,6 +786,7 @@ const I18N = {
         spending_total: "Total",
         col_date: "Fecha",
         col_amount: "Importe",
+        col_amount_pi: "Importe (Pi)",
         col_purpose: "Motivo",
         purpose_subscription: "Suscripción",
         purpose_upload: "Subida de película",
@@ -1074,6 +1077,7 @@ const I18N = {
         spending_total: "إجمالي المدفوعات",
         col_date: "التاريخ",
         col_amount: "المبلغ",
+        col_amount_pi: "المبلغ (Pi)",
         col_purpose: "الغرض",
         purpose_subscription: "اشتراك",
         purpose_upload: "رفع فيلم",
@@ -1364,6 +1368,7 @@ const I18N = {
         spending_total: "总支付",
         col_date: "日期",
         col_amount: "金额",
+        col_amount_pi: "金额 (Pi)",
         col_purpose: "用途",
         purpose_subscription: "订阅",
         purpose_upload: "电影上传",
@@ -1654,6 +1659,7 @@ const I18N = {
         spending_total: "총 결제",
         col_date: "날짜",
         col_amount: "금액",
+        col_amount_pi: "금액 (Pi)",
         col_purpose: "용도",
         purpose_subscription: "구독",
         purpose_upload: "영화 업로드",
@@ -1944,6 +1950,7 @@ const I18N = {
         spending_total: "Total des paiements",
         col_date: "Date",
         col_amount: "Montant",
+        col_amount_pi: "Montant (Pi)",
         col_purpose: "Objet",
         purpose_subscription: "Abonnement",
         purpose_upload: "Téléversement de film",
@@ -2265,6 +2272,7 @@ const I18N = {
         spending_total: "Zahlungen gesamt",
         col_date: "Datum",
         col_amount: "Betrag",
+        col_amount_pi: "Betrag (Pi)",
         col_purpose: "Zweck",
         purpose_subscription: "Abonnement",
         purpose_upload: "Film-Upload",
@@ -2555,6 +2563,7 @@ const I18N = {
         spending_total: "Всего платежей",
         col_date: "Дата",
         col_amount: "Сумма",
+        col_amount_pi: "Сумма (Pi)",
         col_purpose: "Назначение",
         purpose_subscription: "Подписка",
         purpose_upload: "Загрузка фильма",
@@ -2845,6 +2854,7 @@ const I18N = {
         spending_total: "Totala betalningar",
         col_date: "Datum",
         col_amount: "Belopp",
+        col_amount_pi: "Belopp (Pi)",
         col_purpose: "Syfte",
         purpose_subscription: "Prenumeration",
         purpose_upload: "Filmuppladdning",
@@ -5414,6 +5424,47 @@ async function payForFeature(movieId) {
     );
 }
 
+function renderProfilePaymentsTable() {
+    const el = document.getElementById('profile-payments-table');
+    if (!el) return;
+    const all = Array.isArray(window.lastProfilePayments) ? window.lastProfilePayments : [];
+    const month = window.selectedPaymentMonth || new Date().toISOString().slice(0,7);
+    const rows = all.filter(function(p){ return String(p.created_at || '').slice(0,7) === month; });
+
+    if (!rows.length) {
+        el.innerHTML = '<p class="muted" style="margin-top:8px;">' + escapeHtml(t("no_payments")) + '</p>';
+        return;
+    }
+
+    el.innerHTML =
+        '<div style="overflow-x:auto;">' +
+        '<table>' +
+            '<thead><tr>' +
+                '<th>' + escapeHtml(t("col_date")) + '</th>' +
+                '<th>' + escapeHtml(t("col_purpose")) + '</th>' +
+                '<th>' + escapeHtml(t("col_amount_pi")) + '</th>' +
+                '<th>' + escapeHtml(t("col_status")) + '</th>' +
+                '<th>' + escapeHtml(t("col_txid")) + '</th>' +
+            '</tr></thead>' +
+            '<tbody>' +
+                rows.map(function (payment) {
+                    const d = String(payment.created_at || '');
+                    const dateText = d ? d.slice(0,10) : '-';
+                    return (
+                        '<tr>' +
+                            '<td style="white-space:nowrap;">' + escapeHtml(dateText) + '</td>' +
+                            '<td>' + escapeHtml(paymentPurposeLabel(payment.purpose)) + '</td>' +
+                            '<td>' + escapeHtml(formatPiAmount(payment.amount)) + '</td>' +
+                            '<td>' + escapeHtml(paymentStatusLabel(payment.status)) + '</td>' +
+                            '<td class="txid" style="white-space:nowrap;max-width:none;overflow:visible;">' + escapeHtml(payment.txid || '-') + '</td>' +
+                        '</tr>'
+                    );
+                }).join('') +
+            '</tbody>' +
+        '</table>' +
+        '</div>';
+}
+
 async function loadProfile() {
     const body = document.getElementById("profile-body");
 
@@ -5470,27 +5521,29 @@ async function loadProfile() {
                 '</div>' +
             '</div>';
 
-        const paymentsHtml = data.payments.length
-            ? '<div class="payments">' +
-                  '<h3>' + escapeHtml(t("payment_history")) + '</h3>' +
-                  '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_date")) + '</th><th>' + escapeHtml(t("col_purpose")) + '</th><th>' + escapeHtml(t("col_amount")) + '</th><th>' + escapeHtml(t("col_status")) + '</th><th>' + escapeHtml(t("col_txid")) + '</th></tr></thead>' +
-                      '<tbody>' +
-                          data.payments.map(function (payment) {
-                              return (
-                                  '<tr>' +
-                                      '<td>' + escapeHtml(formatDate(payment.created_at)) + '</td>' +
-                                      '<td>' + escapeHtml(paymentPurposeLabel(payment.purpose)) + '</td>' +
-                                      '<td>' + escapeHtml(formatPiAmount(payment.amount)) + ' Pi</td>' +
-                                      '<td>' + escapeHtml(paymentStatusLabel(payment.status)) + '</td>' +
-                                      '<td class="txid">' + escapeHtml(payment.txid || "-") + '</td>' +
-                                  '</tr>'
-                              );
-                          }).join("") +
-                      '</tbody>' +
-                  '</table>' +
-              '</div>'
-            : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_payments")) + '</p>';
+        window.lastProfilePayments = Array.isArray(data.payments) ? data.payments : [];
+        const monthSet = [];
+        window.lastProfilePayments.forEach(function (p) {
+            const m = String(p.created_at || '').slice(0, 7);
+            if (m && monthSet.indexOf(m) === -1) monthSet.push(m);
+        });
+        monthSet.sort().reverse();
+        const currentMonthKey = new Date().toISOString().slice(0, 7);
+        const defaultPayMonth = monthSet.indexOf(currentMonthKey) !== -1 ? currentMonthKey : (monthSet[0] || currentMonthKey);
+        window.selectedPaymentMonth = defaultPayMonth;
+
+        const paymentsHtml =
+            '<div class="payments">' +
+                '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">' +
+                    '<h3 style="margin:0;">' + escapeHtml(t("payment_history")) + '</h3>' +
+                    '<select id="payment-month-select" onchange="window.selectedPaymentMonth=this.value;renderProfilePaymentsTable();" style="margin-left:auto;min-width:140px;">' +
+                        (monthSet.length ? monthSet.map(function (m) {
+                            return '<option value="' + escapeHtml(m) + '"' + (m === defaultPayMonth ? ' selected' : '') + '>' + escapeHtml(m) + '</option>';
+                        }).join('') : '<option value="' + escapeHtml(currentMonthKey) + '">' + escapeHtml(currentMonthKey) + '</option>') +
+                    '</select>' +
+                '</div>' +
+                '<div id="profile-payments-table"></div>' +
+            '</div>';
 
         // Eklediğim filmler: toplam izlenmeye göre çoktan aza sıralı, satır satır istatistik ve kazanç
         const films = (data.films || []).slice().sort(function (a, b) {
@@ -5626,6 +5679,7 @@ async function loadProfile() {
             favoritesHtml +
             watchHistoryHtml +
             paymentsHtml;
+        renderProfilePaymentsTable();
 
     } catch (error) {
         body.innerHTML =

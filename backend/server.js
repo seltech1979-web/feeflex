@@ -1227,7 +1227,7 @@ app.get("/api/profile", async (req, res) => {
         }
 
         const subscription = await getSubscription(user.uid);
-        const payments = await listUserPayments(user.uid, 10);
+        const payments = await listUserPayments(user.uid, 500);
         const language = await getUserLanguage(user.uid);
         const watchHistory = await listUserWatchHistory(user.uid, 50);
         const favorites = await listUserFavorites(user.uid, 50);
