@@ -1,6 +1,6 @@
 # FeeFlix – Eksikler ve İlerleme Tablosu
 
-Son güncelleme: 2026-12-06
+Son güncelleme: 2026-12-07
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
@@ -12,7 +12,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 |---|---|---|---|---|---|
 | K1 | Veri | Demo veri canlıda: 20 demo film, 1.999 sahte abone, 1.432 sahte izleyici | Kritik | Tamamlandı | Yedek alınarak temizlendi; 4 gerçek film, 1 gerçek abone ve 1 Pi havuz kaldı |
 | K2 | İçerik | Demo filmlerin poster (`x.jpg`) ve video (`x.mp4`) dosyaları yok | Kritik | Tamamlandı | Demo filmler kaldırıldı; kalan 4 filmin poster/video/fragman dosyaları canlıda 200 doğrulandı |
-| K3 | Ürün | Film yükleme modülü yok (0,25 Pi ücret, form, dosya, moderasyon) | Kritik | Bekliyor | Üretici paneli + yükleme API'si geliştirilecek |
+| K3 | Ürün | Film yükleme modülü (0,25 Pi ücret, form, dosya, moderasyon) | Kritik | MVP tamamlandı | Poster: sunucu taraflı Supabase Storage yükleme (kalıcı) + film oluşturma API + ayrı "Film Ekle" sayfası (giriş zorunlu). Kalan: 0,25 Pi upload ücreti akışı, moderasyon/onay. |
 | K4 | Gelir | Üretici ödemeleri yok; sadece tahmini hesaplama var | Kritik | Bekliyor | Ay sonu Pi transferi, ledger, ödeme talebi |
 | K5 | Yayın | Mainnet geçişi yapılmadı (`sandbox: true`) | Kritik | Bekliyor | Pi portalında Mainnet uygulaması + `PI_SANDBOX=false` |
 | K6 | Güvenlik | İzlenme doğrulaması yok; video `play` olur olmaz sayılıyor | Kritik | Tamamlandı | Birikimli süre; 30 sn veya %50 (min 5 sn) eşiği eklendi |
@@ -26,19 +26,19 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
 | No | Kategori | Eksik | Öncelik | Durum | Not / Çözüm |
 |---|---|---|---|---|---|
-| U1 | Keşif | Arama, tür filtresi ve sayfalama/sonsuz kaydırma yok | Yüksek | Bekliyor | Katalog büyüdükçe gerekli |
+| U1 | Keşif | Arama, tür filtresi ve sayfalama/sonsuz kaydırma yok | Yüksek | Tamamlandı | Ana sayfa arama, tür filtresi, "Daha fazla göster" eklendi. |
 | U2 | İzleyici | İzleme geçmişi ekranı yok (kayıtlar tutuluyor) | Orta | Tamamlandı | Profilde "İzlediklerim" listesi eklendi (son izleme + izleme sayısı) |
-| U3 | İzleyici | Favoriler / izleme listesi yok | Orta | Bekliyor | Kullanıcı bazlı kayıt |
+| U3 | İzleyici | Favoriler / izleme listesi yok | Orta | Tamamlandı | Favori toggle + profil listesi eklendi. |
 | U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Tamamlandı (temel) | Beğeni/yorum/yanıt + 1-5 puan + kendi yorumunu silme + yorum raporlama eklendi (admin moderasyon paneli U8'de) |
-| U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | Bekliyor | E-posta/Pi bildirimi veya uygulama içi |
-| U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Bekliyor | Bitişten önce hatırlatma akışı |
+| U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | MVP tamamlandı | Uygulama içi çan+modal: yorum yanıtı, filmine yorum, abonelik aktif, bitişe 3 gün kala, abonelik bitti. E-posta/push yok. |
+| U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Kısmen | U5 bitiş hatırlatması + profil "Aboneliği Uzat" çalışıyor. Gerçek otomatik Pi çekimi pratik değil. |
 | U7 | Hesap | Profil düzenleme/avatar/hesap silme/veri indirme | Orta | Kısmen tamamlandı | Avatar yükleme eklendi. Pi kimliği nedeniyle kullanıcı adı değişmez ve hesap silme yok; KVKK veri indirme beklemede. |
 | U8 | Yönetim | Admin/moderasyon paneli yok | Düşük | MVP tamamlandı | Admin yetkisi `ADMIN_PI_UIDS` env ile. Profilde adminlere “Raporlar” bölümü: yorum raporlarını listele, raporu kapat, yorumu sil. Film/kullanıcı/ödeme yönetimi beklemede. |
 | U9 | İçerik | Film başlık/açıklama/tür çevirisi yok (sadece UI dili değişiyor) | Düşük | MVP tamamlandı | Otomatik çeviri (MyMemory) + DB önbellek (`movie_translations`). `/api/movies?lang=` ve `/api/movies/:id?lang=`; frontend seçili dili gönderir. Sınırlar: ücretsiz API/rate-limit, uzun açıklama 480 karaktere kadar çevrilir. |
-| U10 | Keşif | PWA/SEO eksik: meta description, OG, manifest, sitemap, robots | Orta | Bekliyor | Paylaşım ve arama görünürlüğü |
-| U11 | Altyapı | 404 sayfası yok; bilinmeyen yollar 200 ile ana sayfayı döndürüyor | Düşük | Bekliyor | Gerçek 404 yanıtı |
+| U10 | Keşif | PWA/SEO eksik (meta/OG/manifest/sitemap/robots) | Orta | Tamamlandı | Meta/OG/Twitter/canonical + manifest/robots/sitemap eklendi. |
+| U11 | Altyapı | 404 sayfası yok; bilinmeyen yollar 200 dönüyor | Düşük | Tamamlandı | 404 sayfası ve gerçek 404 route eklendi. |
 | U12 | Erişilebilirlik | Kartlarda Enter/Space yok, modallarda focus trap yok | Orta | Tamamlandı | Enter/Space, odak tuzağı ve kapanınca odağın geri dönmesi eklendi |
-| U13 | Video | MP4 doğrudan sunuluyor; CDN/HLS/transcode yok | Yüksek | Bekliyor | Mobil performans ve bant genişliği |
+| U13 | Video | MP4 doğrudan sunuluyor; CDN/HLS/transcode yok | Yüksek | Bekliyor | Supabase Storage upload MVP var; CDN/HLS/transcode yok. |
 | U14 | Altyapı | Render free plan 15 dk sonra uyuyor; ilk açılış 30–60 sn | Orta | Devam ediyor | Pi SDK arka planda yükleniyor; gündüzleri 10 dk canlı tutma pingi kuruldu. Kalıcı çözüm ücretli plan |
 | U15 | Doküman | `docs/DEPLOY.md` güncel değil (%50/%10 split, eksik tablolar) | Düşük | Tamamlandı | %40/%20 ve güncel tablo listesi yapıldı |
 
@@ -74,3 +74,4 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: SEO/OG/manifest/robots/sitemap eklendi; gerçek 404 sayfası ve 404 route davranışı eklendi (U10/U11 tamamlandı).
 - 2026-12-06: U4 temel tamamlama: 1-5 yıldız puan, kendi yorumunu silme, yorum raporlama eklendi.
 - 2026-12-06: U5 MVP uygulama içi bildirimler eklendi (yorum yanıtı + abonelik bitiş hatırlatması). Yorum raporlarının admin görünümü U8 notuna eklendi.
+- 2026-12-10: Poster kalıcılığı kök nedeni bulundu ve çözüldü: tarayıcı Supabase'e doğrudan `PUT` atıyordu, CSP `connect-src`'te `*.supabase.co` olmadığı için istek engelleniyor ve sessizce `/assets/posters/...` local fallback'e düşüyordu (deploy'da kayboluyordu). Artık poster dosyası `/api/uploads/poster-file` üzerinden sunucuda Supabase Storage'a (service role key) yükleniyor; bucket yoksa otomatik oluşturuluyor; CSP `connect-src`'e `*.supabase.co` eklendi. Detay: `docs/POSTER_KALICI_YUKLEME_TODO.md`. Kalan: eski (`/assets/posters/...`) posterlerin yeniden yüklenmesi + Render logunda `Supabase storage config:` satırıyla env doğrulaması.
