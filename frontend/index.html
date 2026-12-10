@@ -3468,27 +3468,12 @@ function renderPopularity(movies) {
 
     const list = Array.isArray(movies) ? movies.slice() : [];
 
-    function ranking(items, key) {
-        const sorted = items
-            .filter(function (movie) { return Number(movie[key]) > 0; })
-            .sort(function (a, b) {
-                return Number(b[key]) - Number(a[key]) || a.title.localeCompare(b.title);
-            });
-
-        if (!sorted.length) {
-            return '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
-        }
-
-        return '<ol class="rank-list">' + sorted.map(function (movie, index) {
-            return '<li>' +
-                       '<span class="rank">' + (index + 1) + '</span>' +
-                       '<button type="button" class="rank-title" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(movie.title) + '</button>' +
-                       '<span class="rank-count">' + escapeHtml(compactNumber(movie[key])) + '</span>' +
-                   '</li>';
-        }).join("") + '</ol>';
+    function scoreTextOf(movie) {
+        return Number(movie.feature_score || 0).toFixed(2);
     }
 
-    function rankingByScore(items) {
+    function rankingByScore(items, opts) {
+        const withReward = !!(opts && opts.reward);
         const sorted = items
             .filter(function (movie) { return Number(movie.feature_score) > 0; })
             .sort(function (a, b) {
@@ -3504,22 +3489,21 @@ function renderPopularity(movies) {
         const poolPi = Number(homeTop10RewardPoolPi || 0);
 
         const head = '<div class="rank-head" style="display:flex;align-items:center;gap:8px;padding:0 4px 6px;color:#cbbfde;font-size:12px;">' +
-            '<span style="width:20px;">#</span>' +
+            '<span style="width:20px;text-align:center;">#</span>' +
             '<span style="flex:1;">Film</span>' +
-            '<span style="min-width:52px;text-align:right;">Puan</span>' +
-            '<span style="min-width:72px;text-align:right;">Ödül</span>' +
+            '<span style="min-width:64px;text-align:center;">Puan</span>' +
+            (withReward ? '<span style="min-width:84px;text-align:center;">Ödül (Pi)</span>' : '') +
         '</div>';
 
         return head + '<ol class="rank-list">' + top.map(function (movie, index) {
             const score = Number(movie.feature_score || 0);
-            const scoreText = Number.isInteger(score) ? String(score) : score.toFixed(2).replace(/\.?0+$/, '');
-            const reward = (poolPi > 0 && totalScore > 0) ? (poolPi * (score / totalScore)) : 0;
-            const rewardText = reward > 0 ? (reward.toFixed(4).replace(/\.?0+$/, '') + ' Pi') : '0 Pi';
-            return '<li>' +
-                       '<span class="rank">' + (index + 1) + '</span>' +
-                       '<button type="button" class="rank-title" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(movie.title) + '</button>' +
-                       '<span class="rank-count" title="Puan" style="min-width:52px;text-align:right;">' + escapeHtml(scoreText) + '</span>' +
-                       '<span class="rank-count" title="Ödül" style="min-width:72px;text-align:right;color:#f2c45a;">' + escapeHtml(rewardText) + '</span>' +
+            const reward = (withReward && poolPi > 0 && totalScore > 0) ? (poolPi * (score / totalScore)) : 0;
+            const rewardText = reward > 0 ? reward.toFixed(4).replace(/\.?0+$/, '') : '0';
+            return '<li style="align-items:center;">' +
+                       '<span class="rank" style="min-width:20px;text-align:center;">' + (index + 1) + '</span>' +
+                       '<button type="button" class="rank-title" style="font-size:10px;line-height:1.3;text-align:left;" onclick="openMovie(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(movie.title) + '</button>' +
+                       '<span class="rank-count" title="Puan" style="min-width:64px;text-align:center;font-size:12px;">' + escapeHtml(score.toFixed(2)) + '</span>' +
+                       (withReward ? '<span class="rank-count" title="Ödül (Pi)" style="min-width:84px;text-align:center;color:#f2c45a;font-size:12px;">' + escapeHtml(rewardText) + '</span>' : '') +
                    '</li>';
         }).join("") + '</ol>';
     }
@@ -3527,11 +3511,11 @@ function renderPopularity(movies) {
     container.innerHTML =
         '<div class="rank-card">' +
             '<h3>' + escapeHtml(t("pop_monthly")) + '</h3>' +
-            rankingByScore(list) +
+            rankingByScore(list, { reward: true }) +
         '</div>' +
         '<div class="rank-card">' +
             '<h3>' + escapeHtml(t("pop_all")) + '</h3>' +
-            ranking(list, "view_count") +
+            rankingByScore(list, { reward: false }) +
         '</div>';
 }
 
@@ -5179,7 +5163,7 @@ function openFeatureModal(movieId) {
     const likeCount = Number(movie.like_count || 0);
     const commentCount = Number(movie.comment_count || 0);
     const favCount = Number(movie.favorite_count || 0);
-    const viewCount = Number(movie.view_count || 0);
+    const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
     const avgRating = Number(movie.avg_rating || 0);
     const ratingCount = Number(movie.rating_count || 0);
     closeFeatureModal();
@@ -5197,7 +5181,7 @@ function openFeatureModal(movieId) {
         +     '<p style="margin:0 0 6px;color:#f3ecdf;font-weight:700;font-size:16px;">' + escapeHtml(film.title || movieId) + '</p>'
         +     (meta ? '<p style="margin:0 0 10px;color:#cbbfde;font-size:13px;">' + escapeHtml(meta) + '</p>' : '')
         +     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;color:#d8cfee;font-size:13px;">'
-        +       '<span title="' + escapeHtml(t('col_views')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + escapeHtml(String(viewCount)) + '</span>'
+        +       '<span title="' + escapeHtml(t('col_views')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + escapeHtml(String(viewCountText)) + '</span>'
         +       '<span title="' + escapeHtml(t('like')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.8 8.6a4.5 4.5 0 00-7.8-3L12 6.6l-1-1a4.5 4.5 0 00-7.8 3c0 1.4.6 2.7 1.6 3.6L12 19l7.2-6.8c1-.9 1.6-2.2 1.6-3.6z"/></svg>' + escapeHtml(String(likeCount)) + '</span>'
         +       '<span title="' + escapeHtml(t('comments_title')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>' + escapeHtml(String(commentCount)) + '</span>'
         +       '<span title="' + escapeHtml(t('favorites_title')) + '" style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>' + escapeHtml(String(favCount)) + '</span>'
