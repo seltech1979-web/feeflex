@@ -2,7 +2,7 @@
 
 - **Tarih:** 11 Aralık 2026
 - **Kapsam:** `backend/server.js`, `backend/store.js`, `backend/schema.sql`, `frontend/index.html`
-- **Durum:** Paket A ve B tamamlandı. Paket C ve D bekliyor.
+- **Durum:** Paket A, B ve C tamamlandı. Paket D bekliyor.
 - **İşaretler:** `[x]` tamamlandı, `[ ]` bekliyor, `[~]` devam ediyor.
 
 > Kural: Yeni Türkçe metinlerde `ı, İ, ş, Ş, ğ, Ğ, ü, Ü, ö, Ö, ç, Ç` karakterleri doğru kullanılmalı; ASCII karşılığı veya bozuk `?` kullanılmamalı.
@@ -83,36 +83,38 @@
 
 ### C-6. Öne çıkarma “Kalan gün” değeri şişiyor
 
-- [ ] Yeni öne çıkarma alımı mevcut bitiş tarihinin üzerine eklenmeli (`greatest(now(), max(ends_at))`).
-- [ ] `days_left` satır toplamı yerine `max(ends_at) - now()` olmalı.
-- [ ] Frontend'deki manuel `months * 30` eklemesi kaldırılmalı.
+- [x] Yeni öne çıkarma alımı mevcut bitiş tarihinin üzerine ekleniyor (`greatest(now(), max(ends_at))`).
+- [x] `days_left` satır toplamı yerine `max(ends_at) - now()` kullanılıyor.
+- [x] Frontend'deki manuel `months * 30` eklemesi kaldırıldı; ödeme sonrası profil sunucudan yenileniyor.
 
 ### C-7. `/api/video-meta` endpoint'i yok
 
-- [ ] Endpoint eklenmeli (timeout + cache) veya ölü çağrılar kaldırılmalı.
-- [ ] YouTube süresi bilinemediğinde süre 0 kontrolünün davranışı netleştirilmeli.
-- [ ] Ölçülen sürelerin kartlarda ve oynatıcıda görünmesi sağlanmalı.
+- [x] `GET /api/video-meta` eklendi (auth gerekli, timeout + 6 saat önbellek).
+- [x] YouTube için best-effort `lengthSeconds` ayrıştırması yapılıyor; süre bulunamazsa `null` dönülüyor (yükleme engellenmiyor).
+- [x] Frontend `null` süreyi artık `0` sanmıyor; gerçek `0` dışındaki bilinmeyen süreler yüklemeyi bloklamıyor.
+- [x] Süreler yükleme/güncellemede sunucuya kaydedildiği için kart/oynatıcı süre gösterimi besleniyor (YouTube süresi ayrıştırılabildiğinde).
 
 ### C-8. Ana sayfa `Top (N/10)` rozeti farklı sıralama kullanıyor
 
-- [ ] Rozet, Keşfet “Aylık Popüler” ve Top-10 ödülüyle aynı `feature_score` sıralamasını kullanmalı.
+- [x] Rozet sıralaması `feature_score` bazlı yapıldı (eşitlikte aylık/toplam izlenme).
 
 ### C-9. Seed fonksiyonu yükleyici değişikliklerini geri alıyor
 
-- [ ] `seedYunusksFilms` mevcut kayıtların poster/video alanlarını ezmemeli.
-- [ ] Gerekirse `SEED_OVERWRITE=true` gibi açık bir bayrak eklenmeli.
+- [x] `seedYunusksFilms` varsayılan olarak mevcut kayıtların poster/video alanlarını ezmiyor.
+- [x] Açık geçersiz kılma için `SEED_OVERWRITE=true` desteği eklendi.
 
 ### C-10. Çeviri akışı yavaş ve güvenilmez
 
-- [ ] `translateText` için `AbortController` ve timeout eklenmeli.
-- [ ] `/api/movies` çevirileri sıralı yerine paralel yapılmalı.
-- [ ] Başarısız çeviriler önbelleğe yazılmamalı.
-- [ ] Film güncellenince `movie_translations` kayıtları temizlenmeli.
+- [x] `translateText` için `AbortController` + 5 sn timeout eklendi.
+- [x] `/api/movies` çevirileri paralel (`Promise.all`) yapılıyor.
+- [x] Başarısız/boş çeviriler önbelleğe yazılmıyor.
+- [x] Film güncellenince `movie_translations` önbelleği temizleniyor.
 
 ### C-11. Admin kullanıcı adı koda gömülü
 
-- [ ] Yalnızca `ADMIN_PI_UIDS` veya rol tablosu kullanılmalı.
-- [ ] Frontend'deki kullanıcı adı kontrolü kaldırılmalı.
+- [x] Backend admin kontrolü yalnızca `ADMIN_PI_UIDS` ile yapılıyor (kullanıcı adı fallback'i kaldırıldı).
+- [x] Frontend'deki `dogotrader` kullanıcı adı admin fallback'i kaldırıldı.
+- [ ] **Deploy notu:** Production'da admin UID'leri `ADMIN_PI_UIDS` içinde yoksa admin erişimi kaybolur; deploy öncesi env doğrulanmalı.
 
 ---
 
@@ -143,6 +145,12 @@
 | 11.12.2026 | A-12 | Approve/reject durum kontrolü, zorunlu silme gerekçesi, feature temizliği, admin bildirimi | `node --check` |
 | 11.12.2026 | B-3 | `ru` içindeki 40 İsveççe anahtar `sv` paketine taşındı | Anahtar sayısı kontrolü (10 dil × 304) |
 | 11.12.2026 | B-4 | Bozuk Türkçe mesajlar/ayırıcılar düzeltildi; seed açıklaması self-heal eklendi | `node --check` + metin taraması |
+| 11.12.2026 | C-6 | Öne çıkarma süre uzatma/birikme ve kalan gün hesabı düzeltildi | `node --check` |
+| 11.12.2026 | C-7 | `/api/video-meta` eklendi; bilinmeyen süre 0 sayılmıyor | `node --check` + inline script |
+| 11.12.2026 | C-8 | Ana sayfa Top rozeti `feature_score` sıralamasına geçirildi | inline script |
+| 11.12.2026 | C-9 | Seed varsayılanı mevcut poster/video'yu ezmiyor; `SEED_OVERWRITE` eklendi | `node --check` |
+| 11.12.2026 | C-10 | Çeviri timeout/paralel/önbellek invalidation düzeltildi | `node --check` |
+| 11.12.2026 | C-11 | Admin kullanıcı adı fallback'i kaldırıldı (yalnızca `ADMIN_PI_UIDS`) | kod taraması |
 
 ---
 

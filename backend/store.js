@@ -1171,6 +1171,11 @@ async function saveMovieTranslation(movieId, lang, fields) {
     );
 }
 
+async function clearMovieTranslations(movieId) {
+    if (!hasDb || !movieId) return;
+    await pool.query('delete from movie_translations where movie_id = $1', [movieId]);
+}
+
 async function listUserFavorites(piUid, limit = 50) {
     if (!hasDb || !piUid) return [];
 
@@ -1560,9 +1565,21 @@ async function createMovieFeature({ movieId, piUid, paymentId, amountPi, months 
     const m = featurePlanMonths(months);
     if (!m) throw new Error('Geçersiz öne çıkarma süresi.');
     const amt = Number(amountPi) || 0;
+    // Yeni satın alma, aynı film için aktif kalan sürenin sonuna eklenir.
     const { rows } = await pool.query(
-        `insert into movie_features (movie_id, pi_uid, payment_id, amount_pi, months, starts_at, ends_at)
-         values ($1,$2,$3,$4,$5, now(), now() + ($5::int * interval '30 days'))
+        `with base as (
+            select greatest(
+                now(),
+                coalesce(
+                    (select max(ends_at) from movie_features
+                     where movie_id = $1 and pi_uid = $2 and ends_at > now()),
+                    now()
+                )
+            ) as starts_at
+         )
+         insert into movie_features (movie_id, pi_uid, payment_id, amount_pi, months, starts_at, ends_at)
+         select $1, $2, $3, $4, $5, base.starts_at, base.starts_at + ($5::int * interval '30 days')
+         from base
          returning *`,
         [movieId, piUid, paymentId || null, amt, m]
     );
@@ -1581,7 +1598,7 @@ async function listUserFeaturedMovies(piUid) {
                 max(f.created_at) as created_at,
                 max(m.title) as title,
                 max(m.poster_url) as poster_url,
-                sum(greatest(0, ceil(extract(epoch from (f.ends_at - now())) / 86400)))::int as days_left,
+                greatest(0, ceil(extract(epoch from (max(f.ends_at) - now())) / 86400))::int as days_left,
                 bool_or(f.ends_at > now()) as is_active
          from movie_features f
          left join movies m on m.id = f.movie_id
@@ -1694,6 +1711,7 @@ module.exports = {
     updateUserAvatar,
     getMovieTranslation,
     saveMovieTranslation,
+    clearMovieTranslations,
     listComments,
     createComment,
     toggleMovieLike,

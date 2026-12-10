@@ -51,6 +51,7 @@ const {
     updateUserAvatar,
     getMovieTranslation,
     saveMovieTranslation,
+    clearMovieTranslations,
     setMovieRating,
     getMovieRatingSummary,
     deleteComment,
@@ -232,14 +233,25 @@ async function translateText(text, targetLang, sourceLang) {
     // MyMemory free endpoint (best-effort, cached by caller)
     const chunk = raw.slice(0, 480);
     const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(chunk) + '&langpair=' + encodeURIComponent(src + '|' + targetLang);
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!res.ok) throw new Error('translate http ' + res.status);
-    const data = await res.json();
-    const out = data && data.responseData && data.responseData.translatedText;
-    if (typeof out === 'string' && out.trim() && !out.toUpperCase().includes('MYMEMORY WARNING') && !out.toUpperCase().includes('QUERY LENGTH LIMIT')) {
-        return out.trim();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+        const res = await fetch(url, {
+            headers: { 'Accept': 'application/json' },
+            signal: controller.signal
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const out = data && data.responseData && data.responseData.translatedText;
+        if (typeof out === 'string' && out.trim() && !out.toUpperCase().includes('MYMEMORY WARNING') && !out.toUpperCase().includes('QUERY LENGTH LIMIT')) {
+            return out.trim();
+        }
+        return null;
+    } catch (_) {
+        return null;
+    } finally {
+        clearTimeout(timer);
     }
-    return raw;
 }
 
 async function getOrTranslateMovie(movie, lang) {
@@ -255,50 +267,48 @@ async function getOrTranslateMovie(movie, lang) {
 
     try {
         const [title, description, genre] = await Promise.all([
-            movie.title ? translateText(movie.title, safeLang, 'tr') : Promise.resolve(movie.title),
-            movie.description ? translateText(movie.description, safeLang, 'tr') : Promise.resolve(movie.description),
-            movie.genre ? translateText(movie.genre, safeLang, 'tr') : Promise.resolve(movie.genre)
+            movie.title ? translateText(movie.title, safeLang, 'tr') : Promise.resolve(''),
+            movie.description ? translateText(movie.description, safeLang, 'tr') : Promise.resolve(''),
+            movie.genre ? translateText(movie.genre, safeLang, 'tr') : Promise.resolve('')
         ]);
-        await saveMovieTranslation(movie.id, safeLang, { title, description, genre });
-        return { ...movie, title: title || movie.title, description: description || movie.description, genre: genre || movie.genre, contentLang: safeLang, translated: true };
+
+        const translated = {
+            title: (typeof title === 'string' && title.trim()) ? title : (movie.title || ''),
+            description: (typeof description === 'string' && description.trim()) ? description : (movie.description || ''),
+            genre: (typeof genre === 'string' && genre.trim()) ? genre : (movie.genre || '')
+        };
+
+        // Başarısız/boş çeviriyi önbelleğe yazma; bir sonraki istekte tekrar denensin.
+        const anySuccess = (movie.title ? typeof title === 'string' && title.trim() : true)
+            && (movie.description ? typeof description === 'string' && description.trim() : true)
+            && (movie.genre ? typeof genre === 'string' && genre.trim() : true);
+
+        if (anySuccess) {
+            await saveMovieTranslation(movie.id, safeLang, translated).catch(() => {});
+        }
+
+        return { ...movie, ...translated, contentLang: safeLang, translated: anySuccess };
     } catch (e) {
         console.error('translate error:', movie.id, safeLang, e.message);
         return movie; // fallback original
     }
 }
 
-const ADMIN_USERNAMES_RAW = String(process.env.ADMIN_USERNAMES || 'dogotrader')
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
-const ADMIN_USERNAMES = ADMIN_USERNAMES_RAW.map((name) => name.toLowerCase());
-
 function isAdminUser(user) {
     if (!user) return false;
     const raw = process.env.ADMIN_PI_UIDS || '';
-    const list = raw.split(',').map(s => s.trim()).filter(Boolean);
-    const byUid = user.uid && list.includes(String(user.uid));
-    const byName = user.username && ADMIN_USERNAMES.includes(String(user.username).toLowerCase());
-    return Boolean(byUid || byName);
+    const list = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    return Boolean(user.uid && list.includes(String(user.uid)));
 }
 
-// Yönetici hesaplarının Pi UID listesi (env + kullanıcı adıyla tanımlı yöneticiler).
+// Yönetici hesaplarının Pi UID listesi (yalnızca ADMIN_PI_UIDS).
 async function getAdminPiUids() {
-    const ids = new Set(
+    return Array.from(new Set(
         String(process.env.ADMIN_PI_UIDS || '')
             .split(',')
             .map((uid) => uid.trim())
             .filter(Boolean)
-    );
-    for (const username of ADMIN_USERNAMES_RAW) {
-        try {
-            const found = await getUserByUsernameInsensitive(username);
-            if (found && found.pi_uid) ids.add(String(found.pi_uid));
-        } catch (error) {
-            console.error('Admin kullanıcı bulunamadı:', username, error.message);
-        }
-    }
-    return Array.from(ids);
+    ));
 }
 
 async function notifyAdminsMoviePending(movie, title) {
@@ -510,10 +520,7 @@ app.get("/api/movies", async (req, res) => {
 
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         if (lang && lang !== 'tr') {
-            const translated = [];
-            for (const m of publicMovies) {
-                translated.push(await getOrTranslateMovie(m, lang));
-            }
+            const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang)));
             return res.json({ success: true, movies: translated, top10RewardPoolPi });
         }
         return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
@@ -654,6 +661,9 @@ app.put("/api/movies/:id", async (req, res) => {
             const oldPath = supabasePosterPath(oldPosterUrl);
             if (oldPath) deleteSupabaseObject(oldPath).catch(() => {});
         }
+
+        // İçerik değiştiğinde eski çeviri önbelleğini temizle.
+        clearMovieTranslations(req.params.id).catch((e) => console.error('translation clear error:', e.message));
 
         if (videoChanged) {
             await notifyAdminsMoviePending(movie, 'Güncellenen film onay bekliyor');
@@ -2272,8 +2282,67 @@ app.post("/api/uploads/validate", async (req, res) => {
 
         return res.json({ success: true, ok: true, reason: "" });
     } catch (error) {
-        console.error("Video dogrulama hatasi:", error);
+        console.error("Video doğrulama hatası:", error);
         return res.status(500).json({ success: false, ok: false, error: "Video doğrulanamadı." });
+    }
+});
+
+const videoMetaCache = new Map();
+async function getYoutubeDurationSeconds(videoUrl) {
+    const id = extractYoutubeId(videoUrl);
+    if (!id) return null;
+    const cacheKey = 'yt:' + id;
+    const cached = videoMetaCache.get(cacheKey);
+    if (cached && (Date.now() - cached.at) < 6 * 60 * 60 * 1000) return cached.duration_seconds;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+        const res = await fetch('https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '&hl=en', {
+            headers: { 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0' },
+            signal: controller.signal
+        });
+        if (!res.ok) {
+            videoMetaCache.set(cacheKey, { at: Date.now(), duration_seconds: null });
+            return null;
+        }
+        const html = await res.text();
+        const m = html.match(/"lengthSeconds":"(\d+)"/) || html.match(/"length_seconds":"?(\d+)"?/);
+        const seconds = m ? Number(m[1]) : null;
+        const value = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : null;
+        videoMetaCache.set(cacheKey, { at: Date.now(), duration_seconds: value });
+        return value;
+    } catch (_) {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// YouTube/video süre bilgisi (best-effort, önbellekli)
+app.get("/api/video-meta", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const url = String(req.query.url || '').trim();
+        if (!url) return res.status(400).json({ success: false, error: "url gerekli." });
+        if (!/^https?:\/\//i.test(url)) {
+            return res.status(400).json({ success: false, error: "Geçerli bir http/https video linki gir." });
+        }
+
+        if (isInstagramReelsUrl(url)) {
+            return res.json({ success: true, duration_seconds: 0, blocked: true, reason: "Instagram Reels linkleri desteklenmiyor." });
+        }
+
+        if (isYoutubeUrl(url)) {
+            const duration_seconds = await getYoutubeDurationSeconds(url);
+            return res.json({ success: true, duration_seconds, source: 'youtube' });
+        }
+
+        return res.json({ success: true, duration_seconds: null, source: 'direct' });
+    } catch (error) {
+        console.error("Video meta hatası:", error);
+        return res.status(500).json({ success: false, error: "Video bilgisi alınamadı." });
     }
 });
 
@@ -2718,11 +2787,13 @@ async function seedYunusksFilms() {
         ];
 
         let created = 0;
+        const overwrite = String(process.env.SEED_OVERWRITE || '').toLowerCase() === 'true';
         const { pool } = require('./db');
         for (const film of films) {
             const existing = await getMovie(film.id);
             if (existing) {
-                if (pool) {
+                // Varsayılan: mevcut kayıtları ezme (yükleyicinin poster/video değişiklikleri korunur).
+                if (overwrite && pool) {
                     const nextPoster = film.poster_url || existing.poster_url;
                     const nextVideo = film.video_url || existing.video_url;
                     if (nextPoster !== existing.poster_url || nextVideo !== existing.video_url) {
@@ -2734,7 +2805,7 @@ async function seedYunusksFilms() {
             await createMovie(film);
             created++;
         }
-        return { ok: true, created, total: films.length };
+        return { ok: true, created, total: films.length, overwrite };
     } catch (error) {
         console.warn('seedYunusksFilms hatasi:', error.message);
         return { ok: false, reason: error.message };

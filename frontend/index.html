@@ -3353,7 +3353,7 @@ function escapeHtml(value) {
 
 function showLoggedIn(username, language, isAdmin) {
     currentUsername = username;
-    currentIsAdmin = Boolean(isAdmin || (String(username||'').toLowerCase() === 'dogotrader'));
+    currentIsAdmin = Boolean(isAdmin);
     updateLoginButton();
     updateAdminUi();
     loadNotifications();
@@ -3934,7 +3934,13 @@ function renderHomeMovies() {
 
     const monthlyRank = {};
     (Array.isArray(homeMovies) ? homeMovies.slice() : [])
-        .sort(function(a,b){ const d = Number(b.this_month_view_count||0) - Number(a.this_month_view_count||0); if (d !== 0) return d; return Number(b.view_count||0) - Number(a.view_count||0); })
+        .sort(function(a,b){
+            const d = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+            if (d !== 0) return d;
+            const m = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+            if (m !== 0) return m;
+            return Number(b.view_count || 0) - Number(a.view_count || 0);
+        })
         .slice(0, 10)
         .forEach(function(m,i){ monthlyRank[m.id] = i + 1; });
 
@@ -4204,7 +4210,11 @@ async function getVideoDurationSeconds(url) {
                 headers: { 'Authorization': 'Bearer ' + token }
             });
             const data = await res.json();
-            if (res.ok && data && data.success) return Number(data.duration_seconds || 0);
+            if (res.ok && data && data.success) {
+                if (data.duration_seconds === null || data.duration_seconds === undefined || data.duration_seconds === '') return null;
+                const d = Number(data.duration_seconds);
+                return Number.isFinite(d) ? d : null;
+            }
             return null;
         } catch (_) { return null; }
     }
@@ -5813,16 +5823,7 @@ async function payForFeature(movieId) {
             onReadyForServerCompletion: async function (paymentId, txid) {
                 try {
                     await apiPost("/api/payments/complete", { paymentId, txid });
-                    const beforeDays = getFeaturedDaysLeftForMovie(movieId);
                     await loadProfile();
-                    let afterDays = getFeaturedDaysLeftForMovie(movieId);
-                    if (afterDays <= beforeDays) {
-                        const data = window.lastProfileData || (window.lastProfileData = { featured: [] });
-                        if (!Array.isArray(data.featured)) data.featured = [];
-                        let row = data.featured.find(function (x) { return String(x.movie_id) === String(movieId); });
-                        if (!row) { row = { movie_id: movieId, days_left: 0 }; data.featured.push(row); }
-                        row.days_left = Number(afterDays || 0) + (Number(months || 0) * 30);
-                    }
                     try { refreshFeatureModalDays(movieId); } catch (_) {}
                     loadMovies().catch(function () {});
                     await new Promise(function (r) { setTimeout(r, 60); });
@@ -5915,7 +5916,7 @@ async function loadProfile() {
 
         const sub = data.subscription;
         if (data.user && data.user.uid) currentUserId = data.user.uid;
-        const adminFromProfile = Boolean(data.user && (data.user.isAdmin || String(data.user.username || '').toLowerCase() === 'dogotrader'));
+        const adminFromProfile = Boolean(data.user && data.user.isAdmin);
         if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
 
         const subscriptionValue = sub.active
