@@ -18,6 +18,7 @@ const {
     getUploadPaymentUse,
     markUploadPaymentUsed,
     updateMovieForCreator,
+    updateMoviePosterUrlSystem,
     getSubscription,
     isSubscribed,
     activateSubscription,
@@ -2208,7 +2209,72 @@ console.log('Supabase storage config:', storageCfgAtBoot.url
     ? ('url=' + storageCfgAtBoot.url + ' key=' + describeSupabaseKey(storageCfgAtBoot.key) + ' bucket=' + storageCfgAtBoot.bucket)
     : 'NOT CONFIGURED (SUPABASE_URL empty)');
 
+
+async function migrateLocalPostersToSupabase() {
+    const supabase = getSupabaseStorageConfig();
+    if (!supabase) return { migrated: 0, skipped: 'supabase_not_configured' };
+
+    let movies = [];
+    try {
+        movies = await listMovies();
+    } catch (error) {
+        console.warn('Poster migration: film listesi al?namad?:', error.message);
+        return { migrated: 0, skipped: 'list_failed' };
+    }
+
+    let migrated = 0;
+    for (const movie of movies) {
+        const posterUrl = String(movie.poster_url || '').trim();
+        const m = posterUrl.match(/^\/assets\/posters\/([A-Za-z0-9._-]+)$/i);
+        if (!m) continue;
+
+        const fileName = m[1];
+        const localPath = path.join(__dirname, '..', 'frontend', 'assets', 'posters', fileName);
+        let buffer = null;
+
+        if (fs.existsSync(localPath)) {
+            buffer = fs.readFileSync(localPath);
+        } else {
+            // Repo'dan silinmi? olabilir: ?nce canl? siteden, sonra GitHub raw'dan dene.
+            const candidates = [
+                `https://feeflix.onrender.com/assets/posters/${encodeURIComponent(fileName)}`,
+                `https://raw.githubusercontent.com/seltech1979-web/feeflex/master/frontend/assets/posters/${encodeURIComponent(fileName)}`
+            ];
+            for (const url of candidates) {
+                try {
+                    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                    if (!r.ok) continue;
+                    const ab = await r.arrayBuffer();
+                    if (ab && ab.byteLength > 0) { buffer = Buffer.from(ab); break; }
+                } catch (e) { /* sonraki aday? dene */ }
+            }
+            if (!buffer) {
+                console.warn('Poster migration: dosya bulunamad?, atland?:', movie.id, fileName);
+                continue;
+            }
+        }
+        if (!buffer || !buffer.length) continue;
+
+        const ext = (path.extname(fileName).replace('.', '') || 'jpg').toLowerCase();
+        const contentType = posterContentTypeFromExt(ext) || 'image/jpeg';
+        const objectPath = `posters/_migrated/movie-${String(movie.id).replace(/[^A-Za-z0-9._-]+/g, '-')}-${crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 10)}.${ext}`;
+
+        try {
+            const { publicUrl } = await uploadPosterBufferToSupabase({ objectPath, contentType, buffer });
+            await updateMoviePosterUrlSystem(movie.id, publicUrl);
+            migrated += 1;
+            console.log("Poster Supabase'e ta??nd?:", movie.id, '->', publicUrl);
+        } catch (error) {
+            console.warn('Poster migration ba?ar?s?z:', movie.id, error.message);
+        }
+    }
+
+    return { migrated };
+}
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
     logSupabaseBucketStatus().catch(() => {});
+    migrateLocalPostersToSupabase()
+        .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
+        .catch((e) => console.warn('Poster migration hatas?:', e.message));
 });

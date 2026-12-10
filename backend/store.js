@@ -184,6 +184,20 @@ async function updateMovieForCreator(movieId, piUid, updates) {
     return rows[0] || null;
 }
 
+async function updateMoviePosterUrlSystem(movieId, posterUrl) {
+    if (!hasDb) {
+        const m = (memory.movies || []).find((x) => x.id === movieId);
+        if (!m) return null;
+        m.poster_url = posterUrl;
+        return m;
+    }
+    const { rows } = await pool.query(
+        `update movies set poster_url = $2 where id = $1 returning *`,
+        [movieId, posterUrl || null]
+    );
+    return rows[0] || null;
+}
+
 async function listMoviesByCreator(piUid) {
     if (!hasDb || !piUid) return [];
 
@@ -1235,6 +1249,7 @@ module.exports = {
     getUploadPaymentUse,
     markUploadPaymentUsed,
     updateMovieForCreator,
+    updateMoviePosterUrlSystem,
     getSubscription,
     isSubscribed,
     activateSubscription,
