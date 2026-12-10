@@ -5601,7 +5601,7 @@ async function loadProfile() {
                               return (
                                 '<tr>' +
                                     '<td style="white-space:nowrap;"><button type="button" class="btn small" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(featureLabel) + '</button></td>' +
-                                    '<td style="white-space:nowrap;"><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
+                                    '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
                                     '<td>' + escapeHtml(compactNumber(film.monthViews)) + '</td>' +
                                     '<td>' + escapeHtml(compactNumber(film.totalViews)) + '</td>' +
                                     '<td>' + escapeHtml(formatPiExact(film.lastMonthPi)) + ' Pi</td>' +
