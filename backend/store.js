@@ -692,9 +692,10 @@ async function getAdminEarningsSummary() {
         };
     }
 
-    // Sahip kazanc?: abonelik havuzundan platform(%25)+rezerv(%15) + film y?kleme ?cretleri
-    const platformSplit = 0.25;
-    const reserveSplit = 0.15;
+    // Sahip kazanc?: abonelik havuzundan platform+rezerv + film y?kleme ?cretleri
+    const pricing = await getPricingConfig();
+    const platformSplit = Number(pricing.platformShare || 0) / 100;
+    const reserveSplit = Number(pricing.reserveShare || 0) / 100;
     const ownerSplit = platformSplit + reserveSplit;
 
     const { rows: monthRows } = await pool.query(
@@ -837,7 +838,11 @@ async function getAdminEarningsSummary() {
             subscriptionCountMonthly: Number(monthlySub.rows[0]?.count || 0),
             subscriptionCountTotal: Number(totalSub.rows[0]?.count || 0),
             uploadCountMonthly: Number(monthlyUpload.rows[0]?.count || 0),
-            uploadCountTotal: Number(totalUpload.rows[0]?.count || 0)
+            uploadCountTotal: Number(totalUpload.rows[0]?.count || 0),
+            platformShare: pricing.platformShare,
+            reserveShare: pricing.reserveShare,
+            viewerShare: pricing.viewerShare,
+            creatorShare: pricing.creatorShare
         }
     };
 }
@@ -1190,11 +1195,15 @@ async function listUserWatchHistory(piUid, limit = 50) {
     return rows;
 }
 
-// Tarife: abonelik fiyatı/süresi ve yükleme ücreti. settings tablosunda 'pricing_config' JSON olarak tutulur.
+// Tarife: abonelik fiyat?/s?resi, y?kleme ?creti ve havuz da??l?m?. settings tablosunda 'pricing_config' JSON olarak tutulur.
 const DEFAULT_PRICING = {
     subscriptionPrice: SUBSCRIPTION_PRICE,
     subscriptionDays: SUBSCRIPTION_DAYS,
-    uploadFee: 0.25
+    uploadFee: 0.25,
+    viewerShare: 40,
+    creatorShare: 20,
+    platformShare: 25,
+    reserveShare: 15
 };
 
 function normalizePricing(raw) {
@@ -1202,10 +1211,39 @@ function normalizePricing(raw) {
     const subscriptionPrice = Number(data.subscriptionPrice);
     const subscriptionDays = Number(data.subscriptionDays);
     const uploadFee = Number(data.uploadFee);
+    let viewerShare = Number(data.viewerShare);
+    let creatorShare = Number(data.creatorShare);
+    let platformShare = Number(data.platformShare);
+    let reserveShare = Number(data.reserveShare);
+
+    const shares = [viewerShare, creatorShare, platformShare, reserveShare];
+    const sharesValid = shares.every((n) => Number.isFinite(n) && n >= 0);
+    const sum = shares.reduce((a, b) => a + b, 0);
+    if (!sharesValid || Math.abs(sum - 100) > 0.001) {
+        viewerShare = DEFAULT_PRICING.viewerShare;
+        creatorShare = DEFAULT_PRICING.creatorShare;
+        platformShare = DEFAULT_PRICING.platformShare;
+        reserveShare = DEFAULT_PRICING.reserveShare;
+    }
+
     return {
         subscriptionPrice: Number.isFinite(subscriptionPrice) && subscriptionPrice > 0 ? subscriptionPrice : DEFAULT_PRICING.subscriptionPrice,
         subscriptionDays: Number.isFinite(subscriptionDays) && subscriptionDays > 0 ? Math.round(subscriptionDays) : DEFAULT_PRICING.subscriptionDays,
-        uploadFee: Number.isFinite(uploadFee) && uploadFee >= 0 ? uploadFee : DEFAULT_PRICING.uploadFee
+        uploadFee: Number.isFinite(uploadFee) && uploadFee >= 0 ? uploadFee : DEFAULT_PRICING.uploadFee,
+        viewerShare,
+        creatorShare,
+        platformShare,
+        reserveShare
+    };
+}
+
+function revenueSplitFromPricing(pricing) {
+    const p = normalizePricing(pricing);
+    return {
+        viewers: p.viewerShare / 100,
+        creators: p.creatorShare / 100,
+        platform: p.platformShare / 100,
+        reserve: p.reserveShare / 100
     };
 }
 
@@ -1411,5 +1449,6 @@ module.exports = {
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE,
     getPricingConfig,
-    setPricingConfig
+    setPricingConfig,
+    revenueSplitFromPricing
 };

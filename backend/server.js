@@ -71,7 +71,8 @@ const {
     SUBSCRIPTION_DAYS,
     SUBSCRIPTION_PRICE,
     getPricingConfig,
-    setPricingConfig
+    setPricingConfig,
+    revenueSplitFromPricing
 } = require("./store");
 
 const app = express();
@@ -80,7 +81,8 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 
 // Gelir dağılımı: %40 izleyici havuzu, %20 üretici havuzu, %25 platform, %15 rezerv
-const REVENUE_SPLIT = { viewers: 0.4, creators: 0.2, platform: 0.25, reserve: 0.15 };
+const DEFAULT_REVENUE_SPLIT = { viewers: 0.4, creators: 0.2, platform: 0.25, reserve: 0.15 };
+async function getRevenueSplit() { try { const pricing = await getPricingConfig(); return revenueSplitFromPricing(pricing); } catch (e) { return DEFAULT_REVENUE_SPLIT; } }
 const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
 // Film yukleme ucreti (Pi). Odeme alinmadan film olusturulamaz.
 const UPLOAD_FEE = Number(process.env.UPLOAD_FEE || 0.25);
@@ -941,10 +943,11 @@ app.get("/api/revenue", async (req, res) => {
         );
 
         const monthlyPool = Number(snapshot.paymentPool || 0);
-        const viewersPool = monthlyPool * REVENUE_SPLIT.viewers;
-        const creatorsPool = monthlyPool * REVENUE_SPLIT.creators;
-        const platformPool = monthlyPool * REVENUE_SPLIT.platform;
-        const reservePool = monthlyPool * REVENUE_SPLIT.reserve;
+        const split = await getRevenueSplit();
+        const viewersPool = monthlyPool * split.viewers;
+        const creatorsPool = monthlyPool * split.creators;
+        const platformPool = monthlyPool * split.platform;
+        const reservePool = monthlyPool * split.reserve;
 
         const viewsByMovie = new Map(
             snapshot.views.map((row) => [row.movie_id, Number(row.views)])
@@ -1019,8 +1022,8 @@ app.get("/api/revenue", async (req, res) => {
             if (entry.month === currentMonth) continue;
 
             const monthPool = Number(entry.pool_pi);
-            const monthViewers = monthPool * REVENUE_SPLIT.viewers;
-            const monthCreators = monthPool * REVENUE_SPLIT.creators;
+            const monthViewers = monthPool * split.viewers;
+            const monthCreators = monthPool * split.creators;
             const monthRows = await getMonthViewRows(entry.month, user ? user.uid : null);
 
             const monthTotalViews = monthRows.reduce(
@@ -1085,7 +1088,7 @@ app.get("/api/revenue", async (req, res) => {
             subscribers: snapshot.subscribers,
             subscriptionPrice: SUBSCRIPTION_PRICE,
             monthlyPool,
-            split: REVENUE_SPLIT,
+            split,
             amounts: {
                 viewers: viewersPool,
                 creators: creatorsPool,
@@ -1168,7 +1171,7 @@ app.get("/api/profile", async (req, res) => {
             0
         );
         const creatorsPool =
-            Number(snapshot.paymentPool || 0) * REVENUE_SPLIT.creators;
+            Number(snapshot.paymentPool || 0) * (await getRevenueSplit()).creators;
 
         // Geçmiş ayların havuzları ve film izlenmeleri
         const currentMonth = new Date().toISOString().slice(0, 7);
@@ -1186,7 +1189,7 @@ app.get("/api/profile", async (req, res) => {
 
             pastMonths.push({
                 month: entry.month,
-                creatorsPool: Number(entry.pool_pi) * REVENUE_SPLIT.creators,
+                creatorsPool: Number(entry.pool_pi) * (await getRevenueSplit()).creators,
                 totalViews: monthViews,
                 byMovie: new Map(
                     monthRows.map((row) => [row.movie_id, Number(row.views)])
@@ -2066,22 +2069,38 @@ app.post("/api/admin/pricing", async (req, res) => {
         const user = await getAuthUser(req);
         if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
 
-        const body = req.body || {};
+                const body = req.body || {};
         const subscriptionPrice = Number(body.subscriptionPrice);
         const subscriptionDays = Number(body.subscriptionDays);
         const uploadFee = Number(body.uploadFee);
+        const viewerShare = Number(body.viewerShare);
+        const creatorShare = Number(body.creatorShare);
+        const platformShare = Number(body.platformShare);
+        const reserveShare = Number(body.reserveShare);
 
         if (!Number.isFinite(subscriptionPrice) || subscriptionPrice <= 0 || subscriptionPrice > 10000) {
-            return res.status(400).json({ success: false, error: "Abonelik fiyatı 0'dan büyük olmalı." });
+            return res.status(400).json({ success: false, error: "Abonelik fiyat? 0'dan b?y?k olmal?." });
         }
         if (!Number.isFinite(subscriptionDays) || subscriptionDays < 1 || subscriptionDays > 3650) {
-            return res.status(400).json({ success: false, error: "Abonelik süresi 1-3650 gün arasında olmalı." });
+            return res.status(400).json({ success: false, error: "Abonelik s?resi 1-3650 g?n aras?nda olmal?." });
         }
         if (!Number.isFinite(uploadFee) || uploadFee < 0 || uploadFee > 10000) {
-            return res.status(400).json({ success: false, error: "Yükleme ücreti 0-10000 Pi arasında olmalı." });
+            return res.status(400).json({ success: false, error: "Y?kleme ?creti 0-10000 Pi aras?nda olmal?." });
         }
 
-        const pricing = await setPricingConfig({ subscriptionPrice, subscriptionDays, uploadFee });
+        const shares = [viewerShare, creatorShare, platformShare, reserveShare];
+        if (shares.some((n) => !Number.isFinite(n) || n < 0 || n > 100)) {
+            return res.status(400).json({ success: false, error: "Havuz paylar? 0-100 aras?nda olmal?." });
+        }
+        const shareSum = shares.reduce((a, b) => a + b, 0);
+        if (Math.abs(shareSum - 100) > 0.001) {
+            return res.status(400).json({ success: false, error: "Havuz paylar? toplam? 100 olmal?." });
+        }
+
+        const pricing = await setPricingConfig({
+            subscriptionPrice, subscriptionDays, uploadFee,
+            viewerShare, creatorShare, platformShare, reserveShare
+        });
         return res.json({ success: true, pricing });
     } catch (error) {
         console.error("Admin pricing save error:", error);
