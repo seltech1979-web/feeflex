@@ -76,3 +76,12 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 - 2026-12-06: U5 MVP uygulama içi bildirimler eklendi (yorum yanıtı + abonelik bitiş hatırlatması). Yorum raporlarının admin görünümü U8 notuna eklendi.
 - 2026-12-10: Poster kalıcılığı kök nedeni bulundu ve çözüldü: tarayıcı Supabase'e doğrudan `PUT` atıyordu, CSP `connect-src`'te `*.supabase.co` olmadığı için istek engelleniyor ve sessizce `/assets/posters/...` local fallback'e düşüyordu (deploy'da kayboluyordu). Artık poster dosyası `/api/uploads/poster-file` üzerinden sunucuda Supabase Storage'a (service role key) yükleniyor; bucket yoksa otomatik oluşturuluyor; CSP `connect-src`'e `*.supabase.co` eklendi. Detay: `docs/POSTER_KALICI_YUKLEME_TODO.md`. Kalan: eski (`/assets/posters/...`) posterlerin yeniden yüklenmesi + Render logunda `Supabase storage config:` satırıyla env doğrulaması.
 - 2026-12-10: K3 tamamlandı: film ekleme artık abonelik + 0,25 Pi yükleme ücreti gerektiriyor. Akış: form -> ön izleme (sayaçlara yansımaz) -> Pi ödemesi (`metadata.type: upload_fee`) -> film `pending` olarak oluşturulur -> moderasyon "Onay" sekmesinde onay/red -> onaylanınca yayına girer. Ödeme başına tek film (`upload_payment_uses` settings kaydı), YouTube gömülebilirlik kontrolü ödeme öncesi `/api/uploads/validate` ile yapılıyor. Yeni metinler 10 dil paketine eklendi. Kalan: eski `/assets/posters/...` posterlerin yeniden yüklenmesi.
+
+
+## ?dev / Notlar (2026-12-10)
+
+- **Video dili (b?lgesel i?erik) ?zelli?i**: Profildeki dil se?imi uygulama dili olarak kal?r; ama kullan?c?lar kendi dilindeki i?erikleri ?ne almak isteyebilir (?r. Arap kullan?c? T?rk?e videolar? en ba?ta g?rmek istemeyebilir).
+  - Film ekleme formuna **Video dili** alan? eklenecek (combobox). Se?enekler: profil dil se?enekleri + `Animasyon / Sessiz` (dilsiz i?erik).
+  - Ana sayfada **video dili filtresi** olacak; se?ilen dile g?re videolar listelenecek.
+  - Dilsiz/animasyon (seslendirme olmayan) videolar t?m dil se?imlerinde listede g?r?nmeli.
+  - ?lgili alanlar?n backend/API/DB (movie kayd?) ve frontend filtre/s?ralama taraf?na eklenmesi gerekiyor.

@@ -1225,6 +1225,8 @@ const DEFAULT_PRICING = {
     subscriptionPrice: SUBSCRIPTION_PRICE,
     subscriptionDays: SUBSCRIPTION_DAYS,
     uploadFee: 0.25,
+    featureFee: 0.1,
+    top10RewardPercent: 3,
     viewerShare: 40,
     creatorShare: 20,
     platformShare: 25,
@@ -1237,6 +1239,7 @@ function normalizePricing(raw) {
     const subscriptionDays = Number(data.subscriptionDays);
     const uploadFee = Number(data.uploadFee);
     const featureFee = Number(data.featureFee);
+    const top10RewardPercent = Number(data.top10RewardPercent);
     let viewerShare = Number(data.viewerShare);
     let creatorShare = Number(data.creatorShare);
     let platformShare = Number(data.platformShare);
@@ -1257,6 +1260,7 @@ function normalizePricing(raw) {
         subscriptionDays: Number.isFinite(subscriptionDays) && subscriptionDays > 0 ? Math.round(subscriptionDays) : DEFAULT_PRICING.subscriptionDays,
         uploadFee: Number.isFinite(uploadFee) && uploadFee >= 0 ? uploadFee : DEFAULT_PRICING.uploadFee,
         featureFee: Number.isFinite(featureFee) && featureFee >= 0 ? featureFee : DEFAULT_PRICING.featureFee,
+        top10RewardPercent: Number.isFinite(top10RewardPercent) && top10RewardPercent >= 0 && top10RewardPercent <= 100 ? top10RewardPercent : DEFAULT_PRICING.top10RewardPercent,
         viewerShare,
         creatorShare,
         platformShare,

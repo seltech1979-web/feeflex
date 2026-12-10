@@ -1431,20 +1431,20 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
             requiredAmount = pricingForPayment.uploadFee;
         } else if (paymentPurpose === 'feature_fee') {
             featureMonths = featurePlanMonths(meta.months);
-            if (!featureMonths) return res.status(400).json({ success: false, error: "One cikarma suresi gecersiz." });
+            if (!featureMonths) return res.status(400).json({ success: false, error: "?ne ??karma s?resi ge?ersiz." });
             requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
             const movie = await getMovie(String(meta.movieId || ''));
-            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadi." });
-            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini one cikarabilirsin." });
+            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini ?ne ??karabilirsin." });
         }
         if (Number(payment.amount) < Number(requiredAmount)) {
             return res.status(400).json({
                 success: false,
                 error: paymentPurpose === 'upload_fee'
-                    ? "Odeme tutari yukleme ucretinden dusuk."
+                    ? "?deme tutar? y?kleme ?cretinden d???k."
                     : (paymentPurpose === 'feature_fee'
-                        ? "Odeme tutari one cikarma ucretinden dusuk."
-                        : "Odeme tutari abonelik ucretinden dusuk.")
+                        ? "?deme tutar? ?ne ??karma ?cretinden d???k."
+                        : "?deme tutar? abonelik ?cretinden d???k.")
             });
         }
 
@@ -1544,20 +1544,20 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             requiredAmount = pricingForPayment.uploadFee;
         } else if (paymentPurpose === 'feature_fee') {
             featureMonths = featurePlanMonths(meta.months);
-            if (!featureMonths) return res.status(400).json({ success: false, error: "One cikarma suresi gecersiz." });
+            if (!featureMonths) return res.status(400).json({ success: false, error: "?ne ??karma s?resi ge?ersiz." });
             requiredAmount = featurePriceForMonths(featureMonths, pricingForPayment.featureFee);
             const movie = await getMovie(String(meta.movieId || ''));
-            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadi." });
-            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini one cikarabilirsin." });
+            if (!movie) return res.status(404).json({ success: false, error: "Film bulunamad?." });
+            if (movie.creator_pi_uid !== user.uid) return res.status(403).json({ success: false, error: "Sadece kendi filmini ?ne ??karabilirsin." });
         }
         if (Number(payment.amount) < Number(requiredAmount)) {
             return res.status(400).json({
                 success: false,
                 error: paymentPurpose === 'upload_fee'
-                    ? "Odeme tutari yukleme ucretinden dusuk."
+                    ? "?deme tutar? y?kleme ?cretinden d???k."
                     : (paymentPurpose === 'feature_fee'
-                        ? "Odeme tutari one cikarma ucretinden dusuk."
-                        : "Odeme tutari abonelik ucretinden dusuk.")
+                        ? "?deme tutar? ?ne ??karma ?cretinden d???k."
+                        : "?deme tutar? abonelik ?cretinden d???k.")
             });
         }
 
@@ -2160,6 +2160,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         const subscriptionDays = Number(body.subscriptionDays);
         const uploadFee = Number(body.uploadFee);
         const featureFee = Number(body.featureFee);
+        const top10RewardPercent = Number(body.top10RewardPercent);
         const viewerShare = Number(body.viewerShare);
         const creatorShare = Number(body.creatorShare);
         const platformShare = Number(body.platformShare);
@@ -2176,7 +2177,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         }
 
         if (!Number.isFinite(featureFee) || featureFee < 0 || featureFee > 10000) {
-            return res.status(400).json({ success: false, error: "One cikarma ucreti 0-10000 Pi arasinda olmali." });
+            return res.status(400).json({ success: false, error: "?ne ??karma ?creti 0-10000 Pi aras?nda olmal?." });
         }
 
         const shares = [viewerShare, creatorShare, platformShare, reserveShare];
@@ -2189,7 +2190,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         }
 
         const pricing = await setPricingConfig({
-            subscriptionPrice, subscriptionDays, uploadFee, featureFee,
+            subscriptionPrice, subscriptionDays, uploadFee, featureFee, top10RewardPercent,
             viewerShare, creatorShare, platformShare, reserveShare
         });
         return res.json({ success: true, pricing });
@@ -2650,4 +2651,10 @@ app.listen(PORT, "0.0.0.0", () => {
     seedYunusksFilms()
         .then((r) => { if (r && r.ok) console.log('Yunusks film seed:', r); })
         .catch((e) => console.warn('Yunusks film seed hatasi:', e.message));
+    (async () => {
+        try {
+            const { pool } = require('./db');
+            if (pool) await pool.query("alter table movies add column if not exists language text");
+        } catch (e) { console.warn('movie language column:', e.message); }
+    })();
 });
