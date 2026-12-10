@@ -13,6 +13,10 @@ const {
     listMoviesByCreator,
     hideMovieForCreator,
     createMovie,
+    listMoviesByStatus,
+    setMovieStatus,
+    getUploadPaymentUse,
+    markUploadPaymentUsed,
     updateMovieForCreator,
     getSubscription,
     isSubscribed,
@@ -72,6 +76,8 @@ const PI_API_BASE = process.env.PI_API_BASE || "https://api.minepi.com";
 // Gelir dağılımı: %40 izleyici havuzu, %20 üretici havuzu, %25 platform, %15 rezerv
 const REVENUE_SPLIT = { viewers: 0.4, creators: 0.2, platform: 0.25, reserve: 0.15 };
 const REVENUE_PERIOD_DAYS = Number(process.env.REVENUE_PERIOD_DAYS || 30);
+// Film yukleme ucreti (Pi). Odeme alinmadan film olusturulamaz.
+const UPLOAD_FEE = Number(process.env.UPLOAD_FEE || 0.25);
 
 // Arayüzde desteklenen diller (frontend/index.html ile aynı)
 const SUPPORTED_LANGUAGES = ["tr", "en", "es", "ar", "zh", "ko", "fr", "de", "ru", "sv"];
@@ -304,6 +310,11 @@ app.get("/api/config", async (req, res) => {
             days: SUBSCRIPTION_DAYS,
             currency: "Pi",
             paymentsEnabled
+        },
+        upload: {
+            fee: UPLOAD_FEE,
+            currency: "Pi",
+            paymentsEnabled
         }
     });
 });
@@ -465,6 +476,66 @@ app.post("/api/movies", async (req, res) => {
         const user = await getAuthUser(req);
         if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamad?." });
 
+        // K3: Film eklemek icin aktif abonelik + 0.25 Pi yukleme ucreti zorunlu.
+        if (!(await isSubscribed(user.uid))) {
+            return res.status(403).json({
+                success: false,
+                code: "subscription_required",
+                error: "Film eklemek için abonelik gerekli."
+            });
+        }
+
+        const paymentId = String((req.body && req.body.paymentId) || '').trim();
+        if (!paymentId) {
+            return res.status(402).json({
+                success: false,
+                code: "payment_required",
+                error: "Film yükleme ücreti ödenmedi."
+            });
+        }
+
+        const usedUploadPayment = await getUploadPaymentUse(paymentId).catch(() => null);
+        if (usedUploadPayment) {
+            return res.status(409).json({
+                success: false,
+                code: "payment_used",
+                error: "Bu ödeme zaten bir film için kullanıldı."
+            });
+        }
+
+        const uploadRecord = await getPaymentRecord(paymentId);
+        if (!uploadRecord || uploadRecord.pi_uid !== user.uid || uploadRecord.status !== "completed") {
+            return res.status(402).json({
+                success: false,
+                code: "payment_not_completed",
+                error: "Yükleme ücreti ödemesi tamamlanmadı."
+            });
+        }
+
+        const uploadApiKey = await getPiApiKey();
+        if (!uploadApiKey) {
+            return res.status(503).json({ success: false, error: "Ödeme yapılandırması eksik (PI_API_KEY)." });
+        }
+
+        const uploadLookup = await piFetch(uploadApiKey, `/v2/payments/${encodeURIComponent(paymentId)}`);
+        if (!uploadLookup.ok || !uploadLookup.data) {
+            return res.status(502).json({
+                success: false,
+                error: "Ödeme bilgisi alınamadı. " + piErrorDetail(uploadLookup.data)
+            });
+        }
+
+        const uploadPayment = uploadLookup.data;
+        if (uploadPayment.user_uid && uploadPayment.user_uid !== user.uid) {
+            return res.status(403).json({ success: false, error: "Bu ödeme bu kullanıcıya ait değil." });
+        }
+        if (!(uploadPayment.metadata && uploadPayment.metadata.type === "upload_fee")) {
+            return res.status(400).json({ success: false, error: "Bu ödeme film yükleme ücreti değil." });
+        }
+        if (Number(uploadPayment.amount) < UPLOAD_FEE) {
+            return res.status(400).json({ success: false, error: "Ödeme tutarı yükleme ücretinden düşük." });
+        }
+
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
         const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
         const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
@@ -496,11 +567,22 @@ app.post("/api/movies", async (req, res) => {
             video_url,
             creator_pi_uid: user.uid,
             duration_seconds: null,
-            release_year
+            release_year,
+            status: 'pending'
         });
 
         if (!movie) return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
-        return res.json({ success: true, movie });
+
+        await markUploadPaymentUsed(paymentId, movie.id);
+        try {
+            const admins = String(process.env.ADMIN_PI_UIDS || '')
+                .split(',').map((x) => x.trim()).filter(Boolean);
+            for (const adminUid of admins) {
+                await createNotification(adminUid, 'movie_pending', 'Yeni film onay bekliyor', movie.title + ' yayın için onay bekliyor.', { movieId: movie.id });
+            }
+        } catch (e) { console.error('Pending movie notify error:', e.message); }
+
+        return res.json({ success: true, movie, pending: true });
     } catch (error) {
         console.error("Film oluşturma hatası:", error);
         return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
@@ -1265,10 +1347,15 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
             });
         }
 
-        if (Number(payment.amount) < SUBSCRIPTION_PRICE) {
+        const paymentPurpose = (payment.metadata && payment.metadata.type === 'upload_fee') ? 'upload_fee' : 'subscription';
+        const requiredAmount = paymentPurpose === 'upload_fee' ? UPLOAD_FEE : SUBSCRIPTION_PRICE;
+
+        if (Number(payment.amount) < requiredAmount) {
             return res.status(400).json({
                 success: false,
-                error: "Ödeme tutarı abonelik ücretinden düşük."
+                error: paymentPurpose === 'upload_fee'
+                    ? "Ödeme tutarı yükleme ücretinden düşük."
+                    : "Ödeme tutarı abonelik ücretinden düşük."
             });
         }
 
@@ -1392,6 +1479,17 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
                     error: "Ödeme tamamlanamadı. " + piErrorDetail(complete.data)
                 });
             }
+        }
+
+        if (paymentPurpose === 'upload_fee') {
+            await recordPayment(
+                paymentId,
+                user.uid,
+                Number(payment.amount),
+                "completed",
+                transactionId
+            );
+            return res.json({ success: true, purpose: "upload_fee" });
         }
 
         const endsAt = await activateSubscription(
@@ -1864,6 +1962,30 @@ app.post("/api/uploads/signed-url", async (req, res) => {
     }
 });
 
+// K3: Odeme oncesi video linki dogrulama (YouTube gomulebilirlik kontrolu)
+app.post("/api/uploads/validate", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const videoUrl = String((req.body && req.body.videoUrl) || '').trim();
+        if (!videoUrl) return res.status(400).json({ success: false, ok: false, error: "Video linki gerekli." });
+        if (!/^https?:\/\//i.test(videoUrl)) {
+            return res.status(400).json({ success: false, ok: false, error: "Geçerli bir http/https video linki gir." });
+        }
+
+        if (isYoutubeUrl(videoUrl)) {
+            const yt = await validateYoutubeEmbeddable(videoUrl);
+            return res.json({ success: true, ok: Boolean(yt.ok), reason: yt.ok ? "" : yt.reason });
+        }
+
+        return res.json({ success: true, ok: true, reason: "" });
+    } catch (error) {
+        console.error("Video dogrulama hatasi:", error);
+        return res.status(500).json({ success: false, ok: false, error: "Video doğrulanamadı." });
+    }
+});
+
 // Admin / moderasyon (U8 MVP)
 app.get("/api/admin/reports", async (req, res) => {
     try {
@@ -1886,6 +2008,50 @@ app.get("/api/admin/earnings", async (req, res) => {
     } catch (error) {
         console.error("Admin earnings error:", error);
         return res.status(500).json({ success: false, error: "Kazanç özeti alınamadı." });
+    }
+});
+
+app.get("/api/admin/movies/pending", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const movies = await listMoviesByStatus('pending', 100);
+        return res.json({ success: true, movies });
+    } catch (error) {
+        console.error("Admin pending movies error:", error);
+        return res.status(500).json({ success: false, error: "Onay bekleyen filmler alınamadı." });
+    }
+});
+
+app.post("/api/admin/movies/:id/approve", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const movie = await setMovieStatus(req.params.id, 'published');
+        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        try {
+            await createNotification(movie.creator_pi_uid, 'movie_approved', 'Filmin yayında', movie.title + ' onaylandı ve yayına alındı.', { movieId: movie.id });
+        } catch (e) { console.error('Approve notify error:', e.message); }
+        return res.json({ success: true, movie });
+    } catch (error) {
+        console.error("Admin approve movie error:", error);
+        return res.status(500).json({ success: false, error: "Film onaylanamadı." });
+    }
+});
+
+app.post("/api/admin/movies/:id/reject", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const movie = await setMovieStatus(req.params.id, 'rejected');
+        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        try {
+            await createNotification(movie.creator_pi_uid, 'movie_rejected', 'Film onaylanmadı', movie.title + ' onaylanmadı.', { movieId: movie.id });
+        } catch (e) { console.error('Reject notify error:', e.message); }
+        return res.json({ success: true, movie });
+    } catch (error) {
+        console.error("Admin reject movie error:", error);
+        return res.status(500).json({ success: false, error: "Film reddedilemedi." });
     }
 });
 

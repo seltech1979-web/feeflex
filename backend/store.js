@@ -71,16 +71,78 @@ async function getMovie(id) {
 
 // Bir üreticinin yayınlanmış filmleri (istatistik sütunlarıyla)
 async function createMovie(movie) {
-    if (!hasDb) return null;
+    const status = movie.status || 'published';
+
+    if (!hasDb) {
+        const row = Object.assign({}, movie, { status: status, created_at: new Date().toISOString() });
+        memory.movies.push(row);
+        return row;
+    }
+
     const id = movie.id;
     const { rows } = await pool.query(
         `insert into movies (id, title, genre, description, poster_url, trailer_url, video_url, creator_pi_uid, status, duration_seconds, release_year)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,'published',$9,$10)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
          on conflict (id) do nothing
          returning *`,
-        [id, movie.title, movie.genre || null, movie.description || null, movie.poster_url || null, movie.trailer_url || null, movie.video_url || null, movie.creator_pi_uid || null, movie.duration_seconds || null, movie.release_year || null]
+        [id, movie.title, movie.genre || null, movie.description || null, movie.poster_url || null, movie.trailer_url || null, movie.video_url || null, movie.creator_pi_uid || null, status, movie.duration_seconds || null, movie.release_year || null]
     );
     return rows[0] || null;
+}
+
+// Moderasyon: belirli durumdaki filmler (pending / rejected / published)
+async function listMoviesByStatus(status, limit) {
+    if (!hasDb) {
+        return (memory.movies || []).filter((m) => m.status === status).slice(0, limit || 100);
+    }
+    const { rows } = await pool.query(
+        `select ${MOVIE_COLUMNS}
+         from movies
+         where status = $1
+         order by created_at asc
+         limit $2`,
+        [status, limit || 100]
+    );
+    return rows;
+}
+
+// Moderasyon: film durumunu degistirir (onayla / reddet)
+async function setMovieStatus(movieId, status) {
+    if (!hasDb) {
+        const m = (memory.movies || []).find((x) => x.id === movieId);
+        if (!m) return null;
+        m.status = status;
+        return m;
+    }
+    const { rows } = await pool.query(
+        `update movies set status = $2 where id = $1 returning *`,
+        [movieId, status]
+    );
+    return rows[0] || null;
+}
+
+// Y?kleme ?creti ?demesinin daha ?nce kullan?l?p kullan?lmad???n? settings i?inde tutar.
+async function getUploadPaymentUse(paymentId) {
+    if (!paymentId) return null;
+    const raw = await getSetting('upload_payment_uses');
+    if (!raw) return null;
+    try {
+        const map = JSON.parse(raw);
+        return map[paymentId] || null;
+    } catch (error) {
+        return null;
+    }
+}
+
+async function markUploadPaymentUsed(paymentId, movieId) {
+    if (!paymentId) return;
+    let map = {};
+    const raw = await getSetting('upload_payment_uses');
+    if (raw) {
+        try { map = JSON.parse(raw) || {}; } catch (error) { map = {}; }
+    }
+    map[paymentId] = { movieId: movieId || null, at: new Date().toISOString() };
+    await setSetting('upload_payment_uses', JSON.stringify(map));
 }
 
 async function updateMovieForCreator(movieId, piUid, updates) {
@@ -1132,6 +1194,10 @@ module.exports = {
     listMoviesByCreator,
     hideMovieForCreator,
     createMovie,
+    listMoviesByStatus,
+    setMovieStatus,
+    getUploadPaymentUse,
+    markUploadPaymentUsed,
     updateMovieForCreator,
     getSubscription,
     isSubscribed,
