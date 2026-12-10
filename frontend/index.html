@@ -5304,8 +5304,13 @@ function refreshFeatureModalDays(movieId) {
     const el = document.getElementById('feature-remaining-days');
     if (!el) return;
     const days = getFeaturedDaysLeftForMovie(movieId);
-    el.textContent = t('featured_days_left') + ':' + days;
-    el.style.display = '';
+    if (days > 0) {
+        el.textContent = t('featured_days_left') + ':' + days;
+        el.style.display = '';
+    } else {
+        el.textContent = '';
+        el.style.display = 'none';
+    }
 }
 
 function openFeatureModal(movieId) {
