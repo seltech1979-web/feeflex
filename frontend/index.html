@@ -5164,9 +5164,9 @@ function renderEarningsBreakdown(data) {
             const style = r.bold ? ' style="font-weight:700;"' : '';
             return '<tr' + style + '>' +
                 '<td' + style + '>' + escapeHtml(r.label) + '</td>' +
-                '<td' + style + '>' + escapeHtml(formatPiExact(r.daily)) + ' Pi</td>' +
-                '<td' + style + '>' + escapeHtml(formatPiExact(r.monthly)) + ' Pi</td>' +
-                '<td' + style + '>' + escapeHtml(formatPiExact(r.total)) + ' Pi</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiExact(r.daily)) + '</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiExact(r.monthly)) + '</td>' +
+                '<td' + style + '>' + escapeHtml(formatPiExact(r.total)) + '</td>' +
             '</tr>';
         }).join('') +
         '</tbody></table></div>';
