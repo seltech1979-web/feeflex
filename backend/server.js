@@ -1639,7 +1639,11 @@ app.post("/api/notifications/read-all", async (req, res) => {
 
 // Supabase Storage signed upload (Film ekle)
 function getSupabaseStorageConfig() {
-    const url = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+    // SUPABASE_URL bazen /rest/v1 ile girilebiliyor; storage endpoint'i i?in k?k URL gerekir.
+    const url = (process.env.SUPABASE_URL || '')
+        .trim()
+        .replace(/\/$/, '')
+        .replace(/\/rest\/v1$/i, '');
     const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
     const bucket = (process.env.SUPABASE_STORAGE_BUCKET || 'movies').trim();
     return { url, key, bucket };
