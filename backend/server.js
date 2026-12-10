@@ -1890,11 +1890,42 @@ app.get("*", (req, res, next) => {
 });
 
 // Sunucuyu başlat
+// Supabase anahtarinin turunu (service_role / anon / yeni sb_secret) loglar. Anahtar degeri yazilmaz.
+function describeSupabaseKey(key) {
+    if (!key) return 'MISSING';
+    if (key.indexOf('sb_secret_') === 0) return 'sb_secret';
+    if (key.indexOf('sb_publishable_') === 0) return 'sb_publishable (YANLIS: yukleme yapamaz)';
+    if (key.split('.').length === 3) {
+        try {
+            const payload = JSON.parse(Buffer.from(key.split('.')[1], 'base64').toString('utf8'));
+            if (payload && payload.role) return 'jwt:' + payload.role;
+        } catch (e) { /* yoksay */ }
+        return 'jwt:unknown';
+    }
+    return 'unknown(' + key.length + ')';
+}
+
+// Acilista bucket erisimini kontrol eder; sonuc Render loglarina duser.
+async function logSupabaseBucketStatus() {
+    const { url, key, bucket } = getSupabaseStorageConfig();
+    if (!url || !key) return;
+    try {
+        const r = await fetch(url + '/storage/v1/bucket/' + encodeURIComponent(bucket), {
+            headers: { 'Authorization': 'Bearer ' + key, 'apikey': key }
+        });
+        const body = await r.text().catch(() => '');
+        console.log('Supabase bucket check:', r.status, body.slice(0, 300));
+    } catch (error) {
+        console.error('Supabase bucket check failed:', error && error.message ? error.message : error);
+    }
+}
+
 const storageCfgAtBoot = getSupabaseStorageConfig();
 console.log('Supabase storage config:', storageCfgAtBoot.url
-    ? ('url=' + storageCfgAtBoot.url + ' key=' + (storageCfgAtBoot.key ? 'set(' + storageCfgAtBoot.key.length + ')' : 'MISSING') + ' bucket=' + storageCfgAtBoot.bucket)
+    ? ('url=' + storageCfgAtBoot.url + ' key=' + describeSupabaseKey(storageCfgAtBoot.key) + ' bucket=' + storageCfgAtBoot.bucket)
     : 'NOT CONFIGURED (SUPABASE_URL empty)');
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
+    logSupabaseBucketStatus().catch(() => {});
 });
