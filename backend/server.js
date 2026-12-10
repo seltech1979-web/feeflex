@@ -933,16 +933,17 @@ app.get("/api/revenue", async (req, res) => {
         const user = await getAuthUser(req);
         const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
         const movies = await listMovies();
-        const myViewRows = user
-            ? await countUserMovieViews(user.uid)
-            : [];
 
-        const totalViews = snapshot.views.reduce(
+        // Gelir sayfas? kazanc? takvim ay?na g?re hesaplan?r (Kazananlar ile ayn? d?nem)
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const monthViewRows = await getMonthViewRows(currentMonth, user ? user.uid : null);
+
+        const totalViews = monthViewRows.reduce(
             (sum, row) => sum + Number(row.views),
             0
         );
 
-        const monthlyPool = Number(snapshot.paymentPool || 0);
+        const monthlyPool = Number(await getProratedMonthPool(currentMonth)) || 0;
         const split = await getRevenueSplit();
         const viewersPool = monthlyPool * split.viewers;
         const creatorsPool = monthlyPool * split.creators;
@@ -950,10 +951,10 @@ app.get("/api/revenue", async (req, res) => {
         const reservePool = monthlyPool * split.reserve;
 
         const viewsByMovie = new Map(
-            snapshot.views.map((row) => [row.movie_id, Number(row.views)])
+            monthViewRows.map((row) => [row.movie_id, Number(row.views)])
         );
         const myViewsByMovie = new Map(
-            myViewRows.map((row) => [row.movie_id, Number(row.views)])
+            monthViewRows.map((row) => [row.movie_id, Math.min(1, Number(row.my_views) || 0)])
         );
 
         let myTotalPi = 0;
@@ -1007,7 +1008,7 @@ app.get("/api/revenue", async (req, res) => {
 
         // ---- Geçmiş ay kazançları ----
         const titleById = new Map(movies.map((movie) => [movie.id, movie.title]));
-        const currentMonth = new Date().toISOString().slice(0, 7);
+
         await ensurePreviousMonthPool();
         const pools = await listMonthlyPools();
 
@@ -1084,6 +1085,7 @@ app.get("/api/revenue", async (req, res) => {
         return res.json({
             success: true,
             periodDays: REVENUE_PERIOD_DAYS,
+            month: currentMonth,
             currency: "Pi",
             subscribers: snapshot.subscribers,
             subscriptionPrice: SUBSCRIPTION_PRICE,
