@@ -4763,6 +4763,8 @@ async function saveAdminPricing() {
     const subscriptionPrice = Number((document.getElementById('adm-price') || {}).value);
     const subscriptionDays = Number((document.getElementById('adm-days') || {}).value);
     const uploadFee = Number((document.getElementById('adm-fee') || {}).value);
+    const featureFee = Number((document.getElementById('adm-feature-fee') || {}).value);
+    const top10RewardPercent = Number((document.getElementById('adm-top10-percent') || {}).value);
     const viewerShare = Number((document.getElementById('adm-viewer-share') || {}).value);
     const creatorShare = Number((document.getElementById('adm-creator-share') || {}).value);
     const platformShare = Number((document.getElementById('adm-platform-share') || {}).value);
