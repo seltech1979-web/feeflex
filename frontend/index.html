@@ -4106,11 +4106,16 @@ document.addEventListener('click', function (e) {
     if (!wrap.contains(e.target)) panel.setAttribute('hidden', '');
 });
 
+function isYoutubeHost(host) {
+    const h = String(host || '').toLowerCase();
+    return h === 'youtu.be' || h === 'youtube.com' || h.endsWith('.youtube.com') ||
+        h === 'youtube-nocookie.com' || h.endsWith('.youtube-nocookie.com');
+}
+
 function isYoutubeLink(url) {
     try {
         const u = new URL(url);
-        const host = u.hostname.replace(/^www\./, '').toLowerCase();
-        return host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be';
+        return isYoutubeHost(u.hostname);
     } catch (_) { return false; }
 }
 
@@ -4121,7 +4126,7 @@ function extractYoutubeId(url) {
         if (host === 'youtu.be') {
             return (u.pathname || '').replace(/^\/+/, '').split('/')[0] || '';
         }
-        if (host !== 'youtube.com' && host !== 'm.youtube.com' && host !== 'youtube-nocookie.com') return '';
+        if (!isYoutubeHost(host)) return '';
         const v = u.searchParams.get('v');
         if (v) return v;
         const m = (u.pathname || '').match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{6,})/);
@@ -4133,7 +4138,7 @@ function isYoutubeShortsLink(url) {
     try {
         const u = new URL(String(url || '').trim());
         const host = u.hostname.replace(/^www\./, '').toLowerCase();
-        return (host === 'youtube.com' || host === 'm.youtube.com') && /^\/shorts\//i.test(u.pathname || '');
+        return isYoutubeHost(host) && /^\/shorts\//i.test(u.pathname || '');
     } catch (_) { return false; }
 }
 

@@ -474,11 +474,16 @@ app.get("/api/movies", async (req, res) => {
 });
 
 // Film detayı (tam film yalnızca aktif aboneye açılır)
+function isYoutubeHost(host) {
+    const h = String(host || '').toLowerCase();
+    return h === 'youtu.be' || h === 'youtube.com' || h.endsWith('.youtube.com') ||
+        h === 'youtube-nocookie.com' || h.endsWith('.youtube-nocookie.com');
+}
+
 function isYoutubeUrl(url) {
     try {
         const u = new URL(url);
-        const host = u.hostname.replace(/^www\./, '').toLowerCase();
-        return host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be';
+        return isYoutubeHost(u.hostname);
     } catch (_) { return false; }
 }
 
@@ -489,7 +494,7 @@ function extractYoutubeId(url) {
         if (host === 'youtu.be') {
             return (u.pathname || '').replace(/^\/+/, '').split('/')[0] || '';
         }
-        if (host !== 'youtube.com' && host !== 'm.youtube.com' && host !== 'youtube-nocookie.com') return '';
+        if (!isYoutubeHost(host)) return '';
         const v = u.searchParams.get('v');
         if (v) return v;
         const m = (u.pathname || '').match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{6,})/);
