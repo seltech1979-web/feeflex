@@ -2325,6 +2325,83 @@ async function cleanupMissingLocalMediaUrls() {
     }
 }
 
+async function seedYunusksFilms() {
+    try {
+        const creator = await getUserByUsername('yunusks');
+        if (!creator || !creator.pi_uid) {
+            console.log('seedYunusksFilms: yunusks kullanicisi bulunamadi');
+            return { ok: false, reason: 'user_not_found' };
+        }
+        const uid = creator.pi_uid;
+        const films = [
+            {
+                id: 'sintel-2010',
+                title: 'Sintel (2010)',
+                genre: 'Animation',
+                description: 'Blender Foundation open movie. CC BY 3.0.',
+                poster_url: 'https://vumbnail.com/148425391.jpg',
+                trailer_url: null,
+                video_url: 'https://vimeo.com/148425391',
+                creator_pi_uid: uid,
+                status: 'published',
+                duration_seconds: 888,
+                release_year: 2010
+            },
+            {
+                id: 'tears-of-steel-2012',
+                title: 'Tears of Steel (2012)',
+                genre: 'Sci-Fi',
+                description: 'Blender Foundation open movie. CC BY 3.0.',
+                poster_url: 'https://s2.dmcdn.net/v/7TJWb1gvriWU5Cof2/x720',
+                trailer_url: null,
+                video_url: 'https://www.dailymotion.com/video/x22ht7p',
+                creator_pi_uid: uid,
+                status: 'published',
+                duration_seconds: 734,
+                release_year: 2012
+            },
+            {
+                id: 'night-of-the-living-dead-1968',
+                title: 'Night of the Living Dead (1968)',
+                genre: 'Horror',
+                description: 'George A. Romero classic. Public Domain.',
+                poster_url: 'https://archive.org/services/img/night_of_the_living_dead',
+                trailer_url: null,
+                video_url: 'https://archive.org/details/night_of_the_living_dead',
+                creator_pi_uid: uid,
+                status: 'published',
+                duration_seconds: 5760,
+                release_year: 1968
+            },
+            {
+                id: 'big-buck-bunny-peertube',
+                title: 'Big Buck Bunny (2008) - PeerTube',
+                genre: 'Animation',
+                description: 'Blender Foundation open movie. CC BY. (PeerTube source)',
+                poster_url: 'https://spectra.video/lazy-static/thumbnails/b0e35802-f916-4707-89d9-556a43d86616.jpg',
+                trailer_url: null,
+                video_url: 'https://spectra.video/videos/watch/bc8ebeb0-2154-45b6-9868-c3f355e4aa1d',
+                creator_pi_uid: uid,
+                status: 'published',
+                duration_seconds: 596,
+                release_year: 2008
+            }
+        ];
+
+        let created = 0;
+        for (const film of films) {
+            const existing = await getMovie(film.id);
+            if (existing) continue;
+            await createMovie(film);
+            created++;
+        }
+        return { ok: true, created, total: films.length };
+    } catch (error) {
+        console.warn('seedYunusksFilms hatasi:', error.message);
+        return { ok: false, reason: error.message };
+    }
+}
+
 async function fixRequestedMovieCreators() {
     try {
         const creator = await getUserByUsername('yunusks');
@@ -2473,4 +2550,7 @@ app.listen(PORT, "0.0.0.0", () => {
     fixRequestedMovieCreators()
         .then((r) => { if (r && r.ok) console.log('Creator fix:', r); })
         .catch((e) => console.warn('Creator fix hatas?:', e.message));
+    seedYunusksFilms()
+        .then((r) => { if (r && r.ok) console.log('Yunusks film seed:', r); })
+        .catch((e) => console.warn('Yunusks film seed hatasi:', e.message));
 });
