@@ -345,12 +345,18 @@ async function recordPayment(paymentId, piUid, amount, status, txid) {
 
 async function listUserPayments(piUid, limit = 10) {
     if (!piUid || !hasDb) return [];
+    await ensureMovieFeaturesTable().catch(() => {});
 
     const { rows } = await pool.query(
-        `select payment_id, amount, status, txid, created_at, completed_at
-         from payments
-         where pi_uid = $1
-         order by created_at desc
+        `select p.payment_id, p.amount, p.status, p.txid, p.created_at, p.completed_at,
+                case
+                    when exists (select 1 from subscriptions s where s.payment_id = p.payment_id) then 'subscription'
+                    when exists (select 1 from movie_features f where f.payment_id = p.payment_id) then 'feature'
+                    else 'upload'
+                end as purpose
+         from payments p
+         where p.pi_uid = $1
+         order by p.created_at desc
          limit $2`,
         [piUid, limit]
     );

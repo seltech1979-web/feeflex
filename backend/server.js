@@ -1320,6 +1320,19 @@ app.get("/api/profile", async (req, res) => {
 
         const pricing = await getPricingConfig();
 
+        let spending = { monthly: 0, total: 0 };
+        try {
+            const { pool } = require('./db');
+            if (pool) {
+                const sr = await pool.query(`
+                    select
+                        coalesce(sum(case when date_trunc('month', coalesce(completed_at,created_at) at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC') then amount else 0 end),0)::float as monthly,
+                        coalesce(sum(amount),0)::float as total
+                    from payments where pi_uid=$1 and status='completed'`, [user.uid]);
+                spending = { monthly: Number(sr.rows[0].monthly || 0), total: Number(sr.rows[0].total || 0) };
+            }
+        } catch (_) {}
+
         return res.json({
             success: true,
             user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, isAdmin: isAdminUser(user) },
@@ -1329,6 +1342,7 @@ app.get("/api/profile", async (req, res) => {
                         watchHistory,
             favorites,
             featured,
+            spending,
             price: pricing.subscriptionPrice,
             days: pricing.subscriptionDays,
             uploadFee: pricing.uploadFee,
