@@ -1413,22 +1413,26 @@ async function bumpTokenVersion(piUid) {
 let _featureTableEnsured = false;
 async function ensureMovieFeaturesTable() {
     if (!hasDb || _featureTableEnsured) return;
-    await pool.query(`
-        create table if not exists movie_features (
-            id bigserial primary key,
-            movie_id text not null,
-            pi_uid text not null,
-            payment_id text,
-            amount_pi numeric not null default 0,
-            months integer not null default 1,
-            starts_at timestamptz not null default now(),
-            ends_at timestamptz not null,
-            created_at timestamptz not null default now()
-        )
-    `);
-    await pool.query(`create index if not exists idx_movie_features_movie on movie_features(movie_id)`);
-    await pool.query(`create index if not exists idx_movie_features_user on movie_features(pi_uid)`);
-    _featureTableEnsured = true;
+    try {
+        await pool.query(`
+            create table if not exists movie_features (
+                id bigserial primary key,
+                movie_id text not null,
+                pi_uid text not null,
+                payment_id text,
+                amount_pi numeric not null default 0,
+                months integer not null default 1,
+                starts_at timestamptz not null default now(),
+                ends_at timestamptz not null,
+                created_at timestamptz not null default now()
+            )
+        `);
+        await pool.query(`create index if not exists idx_movie_features_movie on movie_features(movie_id)`);
+        await pool.query(`create index if not exists idx_movie_features_user on movie_features(pi_uid)`);
+        _featureTableEnsured = true;
+    } catch (e) {
+        console.error('ensureMovieFeaturesTable error:', e.message);
+    }
 }
 
 function featurePlanMonths(raw) {
