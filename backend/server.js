@@ -1890,6 +1890,11 @@ app.get("*", (req, res, next) => {
 });
 
 // Sunucuyu başlat
+const storageCfgAtBoot = getSupabaseStorageConfig();
+console.log('Supabase storage config:', storageCfgAtBoot.url
+    ? ('url=' + storageCfgAtBoot.url + ' key=' + (storageCfgAtBoot.key ? 'set(' + storageCfgAtBoot.key.length + ')' : 'MISSING') + ' bucket=' + storageCfgAtBoot.bucket)
+    : 'NOT CONFIGURED (SUPABASE_URL empty)');
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
 });
