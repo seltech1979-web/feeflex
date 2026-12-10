@@ -2123,6 +2123,14 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
     }
 });
 
+app.get("/api/admin/_tmp_favcounts", async (req, res) => {
+    try {
+        const { pool } = require('./db');
+        if (!pool) return res.json({success:false});
+        const { rows } = await pool.query("select movie_id, count(*)::int as favs from favorites group by movie_id");
+        return res.json({success:true, rows});
+    } catch(e){ return res.status(500).json({success:false,error:e.message}); }
+});
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
