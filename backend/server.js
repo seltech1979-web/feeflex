@@ -2245,16 +2245,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
-app.post("/api/admin/_tmp_set_reward", async (req, res) => {
-    try {
-        if (String(req.query.key || '') !== 'setreward2026') return res.status(403).json({ success:false });
-        const pricing = await getPricingConfig();
-        const next = { ...pricing, top10RewardPercent: 5 };
-        const saved = await setPricingConfig(next);
-        return res.json({ success:true, saved });
-    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
-});
-
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
