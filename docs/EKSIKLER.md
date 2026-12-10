@@ -85,3 +85,5 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
   - Ana sayfada **video dili filtresi** olacak; se?ilen dile g?re videolar listelenecek.
   - Dilsiz/animasyon (seslendirme olmayan) videolar t?m dil se?imlerinde listede g?r?nmeli.
   - ?lgili alanlar?n backend/API/DB (movie kayd?) ve frontend filtre/s?ralama taraf?na eklenmesi gerekiyor.
+
+- **KURAL (kalıcı görev):** Her yeni eklediğin kelime Türkçe dil paketinde Türkçe karakter uyumuna uygun olmalı (ı,İ,ş,Ş,ğ,Ğ,ü,Ü,ö,Ö,ç,Ç). TR i18n metinleri ASCII/bozuk karakterle yazılmamalı.
