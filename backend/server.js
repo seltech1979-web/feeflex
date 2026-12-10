@@ -2211,16 +2211,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
-app.post("/api/admin/_tmp_fix_stuck", async (req, res) => {
-    try {
-        if (String(req.query.key || '') !== 'fixstuck2026') return res.status(403).json({ success:false });
-        const { pool } = require('./db');
-        if (!pool) return res.status(500).json({ success:false, error:'no db' });
-        const r = await pool.query(`update payments set status='cancelled' where status='approved' and txid is null returning payment_id, pi_uid, amount, status, created_at`);
-        return res.json({ success:true, updated: r.rows });
-    } catch (error) { return res.status(500).json({ success:false, error: error.message }); }
-});
-
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
