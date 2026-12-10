@@ -2125,8 +2125,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
 
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
-        const user = await getAuthUser(req);
-        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
         const username = String(req.query.username || '').trim();
         if (!username) return res.status(400).json({ success: false, error: "username gerekli." });
         const found = await getUserByUsername(username);
