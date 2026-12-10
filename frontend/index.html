@@ -4114,6 +4114,21 @@ function isYoutubeLink(url) {
     } catch (_) { return false; }
 }
 
+function extractYoutubeId(url) {
+    try {
+        const u = new URL(String(url || '').trim());
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        if (host === 'youtu.be') {
+            return (u.pathname || '').replace(/^\/+/, '').split('/')[0] || '';
+        }
+        if (host !== 'youtube.com' && host !== 'm.youtube.com' && host !== 'youtube-nocookie.com') return '';
+        const v = u.searchParams.get('v');
+        if (v) return v;
+        const m = (u.pathname || '').match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{6,})/);
+        return m ? m[1] : '';
+    } catch (_) { return ''; }
+}
+
 function isYoutubeShortsLink(url) {
     try {
         const u = new URL(String(url || '').trim());
@@ -4294,15 +4309,9 @@ async function uploadPosterToSignedUrl(file, movieId) {
 }
 
 function uploadPreviewEmbedUrl(url) {
-    try {
-        const u = new URL(url);
-        let id = '';
-        if (u.hostname.replace(/^www\./, '') === 'youtu.be') id = u.pathname.replace('/', '');
-        else if (u.searchParams.get('v')) id = u.searchParams.get('v');
-        else if (u.pathname.indexOf('/embed/') === 0) id = u.pathname.split('/embed/')[1];
-        if (!id) return null;
-        return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0&playsinline=1';
-    } catch (e) { return null; }
+    const id = extractYoutubeId(url);
+    if (!id) return null;
+    return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0&playsinline=1';
 }
 
 // K3: Odeme oncesi on izleme. Film henuz olusturulmadigi icin izlenme sayaci islemez.
@@ -4316,13 +4325,6 @@ async function handleUploadSubmit(event) {
     const videoUrl = (document.getElementById('up-video-url').value || '').trim();
     const status = document.getElementById('up-status');
     if (!videoUrl) { alert(t('upload_video_required')); return; }
-    if (isYoutubeShortsLink(videoUrl)) {
-        alert(t('upload_youtube_shorts_not_supported'));
-        const up = document.getElementById('up-video-url');
-        if (up) up.value = '';
-        if (status) status.textContent = '';
-        return;
-    }
     if (isInstagramReelsLink(videoUrl)) {
         alert(t('upload_instagram_reels_not_supported'));
         const up = document.getElementById('up-video-url');
@@ -4358,13 +4360,6 @@ function openUploadPreview() {
     if (!title) { alert(t('upload_title_required')); return; }
     if (!videoUrl) { alert(t('upload_video_required')); return; }
     if (!/^https?:\/\//i.test(videoUrl)) { alert(t('upload_url_invalid')); return; }
-    if (isYoutubeShortsLink(videoUrl)) {
-        alert(t('upload_youtube_shorts_not_supported'));
-        const up = document.getElementById('up-video-url');
-        if (up) up.value = '';
-        if (status) status.textContent = '';
-        return;
-    }
     if (isInstagramReelsLink(videoUrl)) {
         alert(t('upload_instagram_reels_not_supported'));
         const up = document.getElementById('up-video-url');
@@ -4395,8 +4390,9 @@ function openUploadPreview() {
     if (!modal.classList.contains('open')) rememberModalFocus();
 
     const embed = uploadPreviewEmbedUrl(videoUrl);
+    const portrait = isYoutubeShortsLink(videoUrl);
     const player = embed
-        ? '<div class="player-wrap" style="position:relative;"><iframe class="player" src="' + escapeHtml(embed) + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe></div>'
+        ? '<div class="player-wrap" style="position:relative;"><iframe class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(embed) + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="' + (portrait ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;' : 'aspect-ratio:16/9;') + 'width:100%;border:0;border-radius:10px;background:#000;"></iframe></div>'
         : '<video class="player" controls preload="metadata" playsinline' + (posterSrc ? ' poster="' + escapeHtml(posterSrc) + '"' : '') + '><source src="' + escapeHtml(videoUrl) + '" type="video/mp4"></video>';
 
     const meta = [genre || t('movie_word'), yearVal].filter(Boolean).join(' · ');
@@ -4732,22 +4728,20 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             : "";
 
         function ytEmbedUrl(url) {
-            try {
-                const u = new URL(url);
-                let id = '';
-                if (u.hostname.includes('youtu.be')) id = u.pathname.replace('/','');
-                else if (u.searchParams.get('v')) id = u.searchParams.get('v');
-                else if (u.pathname.startsWith('/embed/')) id = u.pathname.split('/embed/')[1];
-                if (!id) return null;
-                return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id);
-            } catch (e) { return null; }
+            const id = extractYoutubeId(url);
+            if (!id) return null;
+            return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id);
         }
 
         function playerBlock(label, url) {
             const yt = ytEmbedUrl(url);
+            const portrait = isYoutubeShortsLink(url);
+            const frameStyle = portrait
+                ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;width:100%;border:0;border-radius:10px;background:#000;'
+                : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
             const media = yt
                 ? '<div class="player-wrap" style="position:relative;">' +
-                      '<iframe id="movie-yt-player" class="player" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1&enablejsapi=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;"></iframe>' +
+                      '<iframe id="movie-yt-player" class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1&enablejsapi=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="' + frameStyle + '"></iframe>' +
                   '</div>'
                 : '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
                       '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
@@ -7511,6 +7505,12 @@ document.addEventListener("DOMContentLoaded", function () {
             background: #000;
             border-radius: 10px;
             border: 1px solid #332747;
+        }
+        .player.portrait {
+            aspect-ratio: 9 / 16;
+            max-width: 380px;
+            margin-left: auto;
+            margin-right: auto;
         }
         .locked {
             margin-top: 16px;

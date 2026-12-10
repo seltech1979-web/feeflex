@@ -482,8 +482,26 @@ function isYoutubeUrl(url) {
     } catch (_) { return false; }
 }
 
+function extractYoutubeId(url) {
+    try {
+        const u = new URL(String(url || '').trim());
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        if (host === 'youtu.be') {
+            return (u.pathname || '').replace(/^\/+/, '').split('/')[0] || '';
+        }
+        if (host !== 'youtube.com' && host !== 'm.youtube.com' && host !== 'youtube-nocookie.com') return '';
+        const v = u.searchParams.get('v');
+        if (v) return v;
+        const m = (u.pathname || '').match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{6,})/);
+        return m ? m[1] : '';
+    } catch (_) { return ''; }
+}
+
 async function validateYoutubeEmbeddable(url) {
-    const endpoint = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(url) + '&format=json';
+    // /shorts/ ve /live/ linkleri oEmbed tarafinda desteklenmeyebilir; ID'yi alip watch URL'ine cevir.
+    const videoId = extractYoutubeId(url);
+    const normalized = videoId ? ('https://www.youtube.com/watch?v=' + encodeURIComponent(videoId)) : url;
+    const endpoint = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(normalized) + '&format=json';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
