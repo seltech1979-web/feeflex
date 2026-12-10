@@ -2224,37 +2224,6 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
-app.get("/api/admin/_tmp_pool", async (req, res) => {
-    try {
-        if (String(req.query.key || '') !== 'pool2026') return res.status(403).json({ success:false });
-        const { pool } = require('./db');
-        if (!pool) return res.status(500).json({ success:false, error:'no db' });
-        const monthRes = await pool.query(`select to_char(date_trunc('month', now() at time zone 'UTC'), 'YYYY-MM') as month`);
-        const month = monthRes.rows[0].month;
-        const feature = await pool.query(`select coalesce(sum(amount_pi),0) as total from movie_features where created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`);
-        // upload fees: sum payments for payment_ids that exist in settings upload_payment_uses json
-        const upRaw = await pool.query(`select value from settings where key='upload_payment_uses' limit 1`);
-        let uploadFees = 0;
-        try {
-            const map = upRaw.rows[0] ? JSON.parse(upRaw.rows[0].value) : {};
-            const ids = Object.keys(map || {});
-            if (ids.length) {
-                const up = await pool.query(`select coalesce(sum(amount),0) as total from payments where status='completed' and payment_id = any($1::text[]) and created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`, [ids]);
-                uploadFees = Number(up.rows[0].total || 0);
-            }
-        } catch (_) {}
-        const pricing = await (require('./store').getPricingConfig)();
-        const monthPool = Number(await (require('./store').getProratedMonthPool)(month)) || 0;
-        const platform = monthPool * (Number(pricing.platformShare||0)/100);
-        const reserve = monthPool * (Number(pricing.reserveShare||0)/100);
-        const featureFees = Number(feature.rows[0].total||0);
-        const ownerPool = platform + reserve + uploadFees + featureFees;
-        const top10pct = Number(pricing.top10RewardPercent||0)/100;
-        const rewardPool = ownerPool * top10pct;
-        return res.json({ success:true, month, monthPool, platform, reserve, uploadFees, featureFees, ownerPool, top10RewardPercent: pricing.top10RewardPercent, rewardPool });
-    } catch (error) { return res.status(500).json({ success:false, error: error.message, stack: error.stack }); }
-});
-
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
