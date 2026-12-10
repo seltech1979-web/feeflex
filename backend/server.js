@@ -390,8 +390,9 @@ app.get("/api/movies", async (req, res) => {
             favoritedSet = new Set(favoritedIds);
         }
 
-        const featureMap = await getActiveFeaturedBoostMap();
+        let featureMap = new Map();
         const favCountMap = new Map();
+        try { featureMap = await getActiveFeaturedBoostMap(); } catch (e) { console.error('feature map error:', e.message); }
         try {
             const { pool } = require('./db');
             if (pool) {
@@ -1193,7 +1194,8 @@ app.get("/api/profile", async (req, res) => {
         const watchHistory = await listUserWatchHistory(user.uid, 50);
         const favorites = await listUserFavorites(user.uid, 50);
         const avatarUrl = await getUserAvatar(user.uid);
-        const featured = await listUserFeaturedMovies(user.uid);
+        let featured = [];
+        try { featured = await listUserFeaturedMovies(user.uid); } catch (e) { console.error('featured list error:', e.message); }
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
         const creatorFilms = await listMoviesByCreator(user.uid);
