@@ -20,6 +20,7 @@ const {
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
     clearMovieLocalMediaUrls,
+    listHiddenMoviesWithSupabasePoster,
     getUserByUsername,
     getSubscription,
     isSubscribed,
@@ -622,6 +623,14 @@ app.post("/api/movies/:id/hide", async (req, res) => {
         const result = await hideMovieForCreator(req.params.id, user.uid);
         if (!result.hidden) {
             return res.status(404).json({ success: false, error: "Film bulunamad?." });
+        }
+
+        // Gizlenen filmin Supabase posterini sil (best-effort)
+        const posterPath = supabasePosterPath(movie.poster_url || '');
+        if (posterPath) {
+            deleteSupabaseObject(posterPath).catch((e) => console.warn('Gizlenen film posteri silinemedi:', e.message));
+            // poster_url'yi de temizle
+            clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
         }
         return res.json({ success: true });
     } catch (error) {
@@ -2224,6 +2233,25 @@ console.log('Supabase storage config:', storageCfgAtBoot.url
     : 'NOT CONFIGURED (SUPABASE_URL empty)');
 
 
+async function cleanupHiddenMoviePosters() {
+    try {
+        const hidden = await listHiddenMoviesWithSupabasePoster();
+        let cleaned = 0;
+        for (const movie of hidden) {
+            const posterPath = supabasePosterPath(movie.poster_url || '');
+            if (!posterPath) continue;
+            await deleteSupabaseObject(posterPath).catch((e) => console.warn('Hidden poster silinemedi:', movie.id, e.message));
+            await clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
+            cleaned += 1;
+            console.log('Gizli film posteri temizlendi:', movie.id, posterPath);
+        }
+        return { cleaned };
+    } catch (error) {
+        console.warn('Gizli film posteri temizleme hatas?:', error.message);
+        return { cleaned: 0, error: error.message };
+    }
+}
+
 async function cleanupMissingLocalMediaUrls() {
     try {
         const movies = await listMovies();
@@ -2372,4 +2400,7 @@ app.listen(PORT, "0.0.0.0", () => {
     cleanupMissingLocalMediaUrls()
         .then((r) => { if (r && r.cleared) console.log('Local medya URL temizli?i:', r); })
         .catch((e) => console.warn('Local medya URL temizleme hatas?:', e.message));
+    cleanupHiddenMoviePosters()
+        .then((r) => { if (r && r.cleaned) console.log('Gizli film posteri temizli?i:', r); })
+        .catch((e) => console.warn('Gizli film posteri temizleme hatas?:', e.message));
 });

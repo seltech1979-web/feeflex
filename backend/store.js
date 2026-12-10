@@ -198,6 +198,15 @@ async function updateMoviePosterUrlSystem(movieId, posterUrl) {
     return rows[0] || null;
 }
 
+async function listHiddenMoviesWithSupabasePoster() {
+    if (!hasDb) {
+        return (memory.movies || []).filter((m) => m && m.status === 'hidden' && m.poster_url);
+    }
+    const { rows } = await pool.query(
+        `select id, poster_url, creator_pi_uid, status from movies where status = 'hidden' and poster_url is not null and poster_url <> ''`
+    );
+    return rows;
+}
 async function clearMovieLocalMediaUrls(movieId, fields) {
     if (!hasDb) {
         const m = (memory.movies || []).find((x) => x.id === movieId);
@@ -1285,6 +1294,7 @@ module.exports = {
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
     clearMovieLocalMediaUrls,
+    listHiddenMoviesWithSupabasePoster,
     getUserByUsername,
     getSubscription,
     isSubscribed,
