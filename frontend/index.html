@@ -5498,8 +5498,8 @@ async function loadProfile() {
         if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
 
         const subscriptionValue = sub.active
-            ? '<p class="value ok" style="color:lime;text-align:center;">' + escapeHtml(t("active")) + '</p>'
-            : '<p class="value warn" style="text-align:center;">' + escapeHtml(t("passive")) + '</p>';
+            ? '<p class="value ok" style="color:lime;flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(t("active")) + '</p>'
+            : '<p class="value warn" style="flex:1;display:flex;align-items:center;justify-content:center;margin:0;">' + escapeHtml(t("passive")) + '</p>';
 
         const remainingValue = sub.active
             ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
@@ -5652,7 +5652,7 @@ async function loadProfile() {
             '</div>' +
             '<div style="margin:14px 0 10px;width:100%;">' + actionButton + '</div>' +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
-                '<div class="stat" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">' +
+                '<div class="stat" style="display:flex;flex-direction:column;">' +
                     '<p class="label">' + escapeHtml(t("subscription")) + '</p>' +
                     subscriptionValue +
                 '</div>' +
