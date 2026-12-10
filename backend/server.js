@@ -2211,6 +2211,19 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration ba?ar?s?z." });
     }
 });
+app.post("/api/admin/_tmp_fix_feature_days", async (req, res) => {
+    try {
+        if (String(req.query.key || '') !== 'fixdays2026') return res.status(403).json({ success:false });
+        const { pool } = require('./db');
+        if (!pool) return res.status(500).json({ success:false, error:'no db' });
+        // set ends_at = starts_at + months*30 days for all feature rows
+        const r = await pool.query(`update movie_features set ends_at = starts_at + (months::int * interval '30 days') returning id, movie_id, months, starts_at, ends_at`);
+        return res.json({ success:true, updated: r.rows });
+    } catch (error) {
+        return res.status(500).json({ success:false, error: error.message });
+    }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);

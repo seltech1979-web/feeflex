@@ -1462,7 +1462,7 @@ async function createMovieFeature({ movieId, piUid, paymentId, amountPi, months 
     const amt = Number(amountPi) || 0;
     const { rows } = await pool.query(
         `insert into movie_features (movie_id, pi_uid, payment_id, amount_pi, months, starts_at, ends_at)
-         values ($1,$2,$3,$4,$5, now(), now() + make_interval(months => $5::int))
+         values ($1,$2,$3,$4,$5, now(), now() + ($5::int * interval '30 days'))
          returning *`,
         [movieId, piUid, paymentId || null, amt, m]
     );
