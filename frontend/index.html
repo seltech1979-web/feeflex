@@ -6693,9 +6693,6 @@ document.addEventListener("DOMContentLoaded", function () {
             background: #14101f;
             border-bottom: 1px solid #241b33;
             overflow-x: auto;
-            position: sticky;
-            top: 78px;
-            z-index: 49;
         }
         .subnav a {
             color: #c9bfd8;
@@ -6705,19 +6702,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         .subnav a:hover { color: #f0c060; }
         .hero {
-            padding: 20px 20px;
+            padding: 36px 28px;
             text-align: center;
             background: linear-gradient(135deg, #25153c, #100d1b);
             max-width: 760px;
-            margin: 0 auto;
+            margin: 18px auto 0;
             border-radius: 16px;
-        }
-        .home-sticky-top {
-            position: sticky;
-            top: 118px;
-            z-index: 30;
-            background: #0d0d16;
-            padding-top: 0;
         }
         .hero h1 { font-size: 44px; margin: 0 0 10px; }
         .hero p { color: #c9bfd8; font-size: 18px; margin: 0 0 18px; }
@@ -7279,12 +7269,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         @media(max-width:600px) {
             .hero h1 { font-size: 34px; }
-            .home-sticky-top { top: 98px; }
             header { padding: 10px 4%; gap: 8px; }
             .brand-logo { height: 44px; width: 44px; }
             .brand-text { font-size: 20px; }
             .login-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
-            .subnav { gap: 14px; padding: 8px 5%; top: 64px; }
+            .subnav { gap: 14px; padding: 8px 5%; }
         }
 
         [hidden] { display: none !important; }
@@ -7418,7 +7407,6 @@ document.addEventListener("DOMContentLoaded", function () {
     </nav>
 
     <div id="home-view">
-        <div class="home-sticky-top">
         <section class="hero">
             <h1>Watch. Create. Earn.</h1>
             <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
@@ -7428,7 +7416,6 @@ document.addEventListener("DOMContentLoaded", function () {
             <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
             <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
             <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popüler</button>
-        </div>
         </div>
 
         <main>
