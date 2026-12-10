@@ -5505,7 +5505,7 @@ async function loadProfile() {
             ? '<p class="value">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
             : '<p class="value">-</p>';
 
-        const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:220px;max-width:100%;">' +
+        const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:100%;font-size:16pt;">' +
             escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
 
         const spending = data.spending || { monthly: 0, total: 0 };
@@ -5650,9 +5650,9 @@ async function loadProfile() {
                     '<p class="muted" style="margin:6px 0 0;font-size:12px;">PNG/JPG/WEBP, maks 200KB</p>' +
                 '</div>' +
             '</div>' +
-            '<div style="margin:14px 0 10px;max-width:220px;">' + actionButton + '</div>' +
+            '<div style="margin:14px 0 10px;width:100%;">' + actionButton + '</div>' +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
-                '<div class="stat">' +
+                '<div class="stat" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">' +
                     '<p class="label">' + escapeHtml(t("subscription")) + '</p>' +
                     subscriptionValue +
                 '</div>' +
