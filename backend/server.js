@@ -65,7 +65,9 @@ const {
     getTokenVersion,
     bumpTokenVersion,
     SUBSCRIPTION_DAYS,
-    SUBSCRIPTION_PRICE
+    SUBSCRIPTION_PRICE,
+    getPricingConfig,
+    setPricingConfig
 } = require("./store");
 
 const app = express();
@@ -295,6 +297,11 @@ app.get("/api/health", (req, res) => {
 // Frontend için genel yapılandırma
 app.get("/api/config", async (req, res) => {
     let paymentsEnabled = false;
+    let pricing = {
+        subscriptionPrice: SUBSCRIPTION_PRICE,
+        subscriptionDays: SUBSCRIPTION_DAYS,
+        uploadFee: UPLOAD_FEE
+    };
 
     try {
         paymentsEnabled = Boolean(await getPiApiKey());
@@ -302,17 +309,23 @@ app.get("/api/config", async (req, res) => {
         paymentsEnabled = false;
     }
 
+    try {
+        pricing = await getPricingConfig();
+    } catch (error) {
+        console.error("Tarife okunamadı:", error.message);
+    }
+
     res.json({
         success: true,
         sandbox: process.env.PI_SANDBOX !== "false",
         subscription: {
-            price: SUBSCRIPTION_PRICE,
-            days: SUBSCRIPTION_DAYS,
+            price: pricing.subscriptionPrice,
+            days: pricing.subscriptionDays,
             currency: "Pi",
             paymentsEnabled
         },
         upload: {
-            fee: UPLOAD_FEE,
+            fee: pricing.uploadFee,
             currency: "Pi",
             paymentsEnabled
         }
@@ -532,7 +545,8 @@ app.post("/api/movies", async (req, res) => {
         if (!(uploadPayment.metadata && uploadPayment.metadata.type === "upload_fee")) {
             return res.status(400).json({ success: false, error: "Bu ödeme film yükleme ücreti değil." });
         }
-        if (Number(uploadPayment.amount) < UPLOAD_FEE) {
+        const pricingForUpload = await getPricingConfig();
+        if (Number(uploadPayment.amount) < pricingForUpload.uploadFee) {
             return res.status(400).json({ success: false, error: "Ödeme tutarı yükleme ücretinden düşük." });
         }
 
@@ -1097,13 +1111,14 @@ app.get("/api/subscription", async (req, res) => {    try {
         }
 
         const subscription = await getSubscription(user.uid);
+        const pricing = await getPricingConfig();
 
         return res.json({
             success: true,
             active: subscription.active,
             endsAt: subscription.endsAt,
-            price: SUBSCRIPTION_PRICE,
-            days: SUBSCRIPTION_DAYS
+            price: pricing.subscriptionPrice,
+            days: pricing.subscriptionDays
         });
     } catch (error) {
         console.error("Abonelik kontrol hatası:", error);
@@ -1216,6 +1231,8 @@ app.get("/api/profile", async (req, res) => {
               )
             : 0;
 
+        const pricing = await getPricingConfig();
+
         return res.json({
             success: true,
             user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, isAdmin: isAdminUser(user) },
@@ -1224,8 +1241,9 @@ app.get("/api/profile", async (req, res) => {
             films,
                         watchHistory,
             favorites,
-            price: SUBSCRIPTION_PRICE,
-            days: SUBSCRIPTION_DAYS
+            price: pricing.subscriptionPrice,
+            days: pricing.subscriptionDays,
+            uploadFee: pricing.uploadFee
         });
     } catch (error) {
         console.error("Profil hatası:", error);
@@ -1348,7 +1366,8 @@ app.post("/api/payments/approve", paymentLimiter, async (req, res) => {
         }
 
         const paymentPurpose = (payment.metadata && payment.metadata.type === 'upload_fee') ? 'upload_fee' : 'subscription';
-        const requiredAmount = paymentPurpose === 'upload_fee' ? UPLOAD_FEE : SUBSCRIPTION_PRICE;
+        const pricingForPayment = await getPricingConfig();
+        const requiredAmount = paymentPurpose === 'upload_fee' ? pricingForPayment.uploadFee : pricingForPayment.subscriptionPrice;
 
         if (Number(payment.amount) < requiredAmount) {
             return res.status(400).json({
@@ -1446,10 +1465,16 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
             });
         }
 
-        if (Number(payment.amount) < SUBSCRIPTION_PRICE) {
+        const paymentPurpose = (payment.metadata && payment.metadata.type === 'upload_fee') ? 'upload_fee' : 'subscription';
+        const pricingForPayment = await getPricingConfig();
+        const requiredAmount = paymentPurpose === 'upload_fee' ? pricingForPayment.uploadFee : pricingForPayment.subscriptionPrice;
+
+        if (Number(payment.amount) < requiredAmount) {
             return res.status(400).json({
                 success: false,
-                error: "Ödeme tutarı abonelik ücretinden düşük."
+                error: paymentPurpose === 'upload_fee'
+                    ? "Ödeme tutarı yükleme ücretinden düşük."
+                    : "Ödeme tutarı abonelik ücretinden düşük."
             });
         }
 
@@ -1495,7 +1520,8 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
         const endsAt = await activateSubscription(
             user.uid,
             paymentId,
-            Number(payment.amount)
+            Number(payment.amount),
+            pricingForPayment.subscriptionDays
         );
 
         await recordPayment(
@@ -2008,6 +2034,46 @@ app.get("/api/admin/earnings", async (req, res) => {
     } catch (error) {
         console.error("Admin earnings error:", error);
         return res.status(500).json({ success: false, error: "Kazanç özeti alınamadı." });
+    }
+});
+
+app.get("/api/admin/pricing", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const pricing = await getPricingConfig();
+        return res.json({ success: true, pricing });
+    } catch (error) {
+        console.error("Admin pricing read error:", error);
+        return res.status(500).json({ success: false, error: "Tarife okunamadı." });
+    }
+});
+
+app.post("/api/admin/pricing", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+
+        const body = req.body || {};
+        const subscriptionPrice = Number(body.subscriptionPrice);
+        const subscriptionDays = Number(body.subscriptionDays);
+        const uploadFee = Number(body.uploadFee);
+
+        if (!Number.isFinite(subscriptionPrice) || subscriptionPrice <= 0 || subscriptionPrice > 10000) {
+            return res.status(400).json({ success: false, error: "Abonelik fiyatı 0'dan büyük olmalı." });
+        }
+        if (!Number.isFinite(subscriptionDays) || subscriptionDays < 1 || subscriptionDays > 3650) {
+            return res.status(400).json({ success: false, error: "Abonelik süresi 1-3650 gün arasında olmalı." });
+        }
+        if (!Number.isFinite(uploadFee) || uploadFee < 0 || uploadFee > 10000) {
+            return res.status(400).json({ success: false, error: "Yükleme ücreti 0-10000 Pi arasında olmalı." });
+        }
+
+        const pricing = await setPricingConfig({ subscriptionPrice, subscriptionDays, uploadFee });
+        return res.json({ success: true, pricing });
+    } catch (error) {
+        console.error("Admin pricing save error:", error);
+        return res.status(500).json({ success: false, error: "Tarife kaydedilemedi." });
     }
 });
 

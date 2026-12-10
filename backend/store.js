@@ -244,8 +244,9 @@ async function isSubscribed(piUid) {
     return subscription.active;
 }
 
-async function activateSubscription(piUid, paymentId, amount) {
+async function activateSubscription(piUid, paymentId, amount, days) {
     if (!piUid) throw new Error("Abonelik için kullanıcı gerekli.");
+    const durationDays = Number(days) > 0 ? Number(days) : SUBSCRIPTION_DAYS;
 
     if (hasDb) {
         const { rows } = await pool.query(
@@ -265,7 +266,7 @@ async function activateSubscription(piUid, paymentId, amount) {
                 $3
              )
              returning ends_at`,
-            [piUid, amount, paymentId || null, SUBSCRIPTION_DAYS]
+            [piUid, amount, paymentId || null, durationDays]
         );
 
         return rows[0].ends_at;
@@ -276,7 +277,7 @@ async function activateSubscription(piUid, paymentId, amount) {
     const base =
         previous && new Date(previous) > now ? new Date(previous) : now;
     const endsAt = new Date(
-        base.getTime() + SUBSCRIPTION_DAYS * 24 * 60 * 60 * 1000
+        base.getTime() + durationDays * 24 * 60 * 60 * 1000
     );
     memory.subscriptions.set(piUid, endsAt.toISOString());
     return endsAt.toISOString();
@@ -1069,6 +1070,41 @@ async function listUserWatchHistory(piUid, limit = 50) {
     return rows;
 }
 
+// Tarife: abonelik fiyatı/süresi ve yükleme ücreti. settings tablosunda 'pricing_config' JSON olarak tutulur.
+const DEFAULT_PRICING = {
+    subscriptionPrice: SUBSCRIPTION_PRICE,
+    subscriptionDays: SUBSCRIPTION_DAYS,
+    uploadFee: 0.25
+};
+
+function normalizePricing(raw) {
+    const data = Object.assign({}, DEFAULT_PRICING, raw && typeof raw === 'object' ? raw : {});
+    const subscriptionPrice = Number(data.subscriptionPrice);
+    const subscriptionDays = Number(data.subscriptionDays);
+    const uploadFee = Number(data.uploadFee);
+    return {
+        subscriptionPrice: Number.isFinite(subscriptionPrice) && subscriptionPrice > 0 ? subscriptionPrice : DEFAULT_PRICING.subscriptionPrice,
+        subscriptionDays: Number.isFinite(subscriptionDays) && subscriptionDays > 0 ? Math.round(subscriptionDays) : DEFAULT_PRICING.subscriptionDays,
+        uploadFee: Number.isFinite(uploadFee) && uploadFee >= 0 ? uploadFee : DEFAULT_PRICING.uploadFee
+    };
+}
+
+async function getPricingConfig() {
+    const rawValue = await getSetting('pricing_config');
+    if (!rawValue) return Object.assign({}, DEFAULT_PRICING);
+    try {
+        return normalizePricing(JSON.parse(rawValue));
+    } catch (error) {
+        return Object.assign({}, DEFAULT_PRICING);
+    }
+}
+
+async function setPricingConfig(pricing) {
+    const normalized = normalizePricing(pricing);
+    await setSetting('pricing_config', JSON.stringify(normalized));
+    return normalized;
+}
+
 async function getSetting(key) {
     if (!hasDb) return null;
 
@@ -1249,5 +1285,7 @@ module.exports = {
     getTokenVersion,
     bumpTokenVersion,
     SUBSCRIPTION_DAYS,
-    SUBSCRIPTION_PRICE
+    SUBSCRIPTION_PRICE,
+    getPricingConfig,
+    setPricingConfig
 };
