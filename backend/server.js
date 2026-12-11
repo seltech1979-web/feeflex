@@ -3077,8 +3077,18 @@ app.get("/api/admin/users", async (req, res) => {
         const user = await getAuthUser(req);
         if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
         const items = await listUsersForAdmin();
-        const onlineCount = (items || []).filter(function (u) { return !!u.is_online; }).length;
-        return res.json({ success: true, items, onlineCount, total: (items || []).length });
+        const myUid = String(user.uid || '');
+        const sorted = (items || []).slice().sort(function (a, b) {
+            const aMe = String(a.pi_uid || '') === myUid ? 1 : 0;
+            const bMe = String(b.pi_uid || '') === myUid ? 1 : 0;
+            if (bMe !== aMe) return bMe - aMe;
+            const aOn = a.is_online ? 1 : 0;
+            const bOn = b.is_online ? 1 : 0;
+            if (bOn !== aOn) return bOn - aOn;
+            return String(a.username || '').localeCompare(String(b.username || ''), 'tr', { sensitivity: 'base' });
+        });
+        const onlineCount = sorted.filter(function (u) { return !!u.is_online; }).length;
+        return res.json({ success: true, items: sorted, onlineCount, total: sorted.length });
     } catch (error) {
         console.error("Admin users error:", error);
         return res.status(500).json({ success: false, error: "Kullanıcılar alınamadı." });
