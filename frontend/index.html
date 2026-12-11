@@ -5511,7 +5511,7 @@ async function loadPayoutLedgerUI(month) {
                     '<td>' + escapeHtml(formatPiExact(Number(r.total_pi||0))) + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.carryover_pi||0))) + '</td>' +
                     '<td><strong>' + escapeHtml(formatPiExact(Number(r.payable_pi||0))) + '</strong></td>' +
-                    '<td>' + escapeHtml(r.payment_ref || '-') + '</td>' +
+                    '<td style="white-space:nowrap;">' + escapeHtml(r.payment_ref || '-') + '</td>' +
                 '</tr>';
             }).join('') + '</tbody></table></div>';
     } catch (e) {
