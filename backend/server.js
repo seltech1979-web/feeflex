@@ -750,7 +750,7 @@ app.post("/api/movies", async (req, res) => {
             return res.status(403).json({
                 success: false,
                 code: "payout_wallet_required",
-                error: "Film eklemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
+                error: "Video eklemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
             });
         }
 

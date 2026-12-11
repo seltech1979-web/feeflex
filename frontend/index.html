@@ -4449,7 +4449,7 @@ async function handleUploadSubmit(event) {
     if (event && event.preventDefault) event.preventDefault();
     if (!getSessionToken()) { alert(t('comment_login')); return; }
     await ensureCurrentPayoutWalletLoaded();
-    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired(); return; }
+    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired('upload'); return; }
     const selectedId = (document.getElementById('my-movie-select') && document.getElementById('my-movie-select').value) || '';
     if (selectedId) {
         submitFilmUpload(null);
@@ -4501,7 +4501,7 @@ async function handleUploadSubmit(event) {
 async function openUploadPreview() {
     if (!getSessionToken()) { alert(t('comment_login')); return; }
     await ensureCurrentPayoutWalletLoaded();
-    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired(); return; }
+    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired('upload'); return; }
     const title = (document.getElementById('up-title').value || '').trim();
     const genre = (document.getElementById('up-genre').value || '').trim();
     const description = (document.getElementById('up-desc').value || '').trim();
@@ -4584,7 +4584,7 @@ function getUploadFee() {
 async function startUploadPayment() {
     if (!getSessionToken()) { alert(t('comment_login')); return; }
     await ensureCurrentPayoutWalletLoaded();
-    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired(); return; }
+    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired('upload'); return; }
     const token = getSessionToken();
     if (!token) { alert(t('alert_login_required')); return; }
 
@@ -4919,8 +4919,11 @@ async function ensureCurrentPayoutWalletLoaded() {
     return currentPayoutWallet;
 }
 
-function showPayoutWalletRequired() {
-    alert('Video izlemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.');
+function showPayoutWalletRequired(action) {
+    const msg = action === 'upload'
+        ? 'Video eklemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.'
+        : 'Video izlemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.';
+    alert(msg);
     showView('profile');
 }
 
