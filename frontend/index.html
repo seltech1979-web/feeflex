@@ -4763,6 +4763,14 @@ async function submitFilmUpload(event, paymentId) {
     }
 }
 
+let _moviesRefreshTimer = null;
+function refreshMoviesSoon(delayMs) {
+    clearTimeout(_moviesRefreshTimer);
+    _moviesRefreshTimer = setTimeout(function () {
+        loadMovies().catch(function () {});
+    }, typeof delayMs === 'number' ? delayMs : 400);
+}
+
 async function loadMovies() {
     const container = document.getElementById("movies");
 
@@ -5078,6 +5086,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 tracked = true;
                 if (isAdminPreview || movie.status !== 'published') return;
                 apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
+                    .then(function () { refreshMoviesSoon(800); })
                     .catch(function (error) {
                         console.error("?zlenme kaydedilemedi:", error.message);
                     });
@@ -7121,6 +7130,7 @@ async function sendInlineComment(content, parentId) {
 
         await loadInlineComments(currentMovieId);
         renderHomeMovies();
+        refreshMoviesSoon();
     } catch (error) {
         console.error("Yorum gönderilemedi:", error);
         alert(t("alert_login_error", { error: error.message || error }));
@@ -7190,6 +7200,7 @@ async function toggleFavoriteMovie(movieId, fromModal) {
             const profilePanel = document.getElementById("profil");
             if (profilePanel && !profilePanel.hidden) loadProfile();
         }
+        refreshMoviesSoon();
     } catch (error) {
         console.error("Favori güncellenemedi:", error);
     }
@@ -7226,6 +7237,7 @@ async function toggleLikeMovie(movieId, fromModal) {
                     + '<span class="action-count">' + escapeHtml(String(movie ? (movie.like_count || 0) : (countEl ? countEl.textContent : "0"))) + '</span>';
             }
         }
+        refreshMoviesSoon();
     } catch (error) {
         console.error("Beğeni alınamadı:", error);
     }
