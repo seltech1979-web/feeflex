@@ -25,6 +25,7 @@ const {
     clearMovieLocalMediaUrls,
     listHiddenMoviesWithSupabasePoster,
     getUserByUsername,
+    getUserByPiUid,
     getUserByUsernameInsensitive,
     getSubscription,
     isSubscribed,
@@ -308,6 +309,10 @@ async function getOrTranslateMovie(movie, lang) {
         console.error('translate error:', movie.id, safeLang, e.message);
         return movie; // fallback original
     }
+}
+
+function hasValidPayoutWallet(wallet) {
+    return /^G[A-Z2-7]{55}$/.test(String(wallet || '').trim().toUpperCase());
 }
 
 function isAdminUser(user) {
@@ -737,6 +742,15 @@ app.post("/api/movies", async (req, res) => {
                 success: false,
                 code: "subscription_required",
                 error: "Film eklemek için abonelik gerekli."
+            });
+        }
+
+        const dbUser = await getUserByPiUid(user.uid);
+        if (!hasValidPayoutWallet(dbUser && dbUser.payout_wallet)) {
+            return res.status(403).json({
+                success: false,
+                code: "payout_wallet_required",
+                error: "Film eklemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
             });
         }
 
@@ -1177,6 +1191,15 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
             return res.status(403).json({
                 success: false,
                 error: "İzlenme kaydı için abonelik gerekir."
+            });
+        }
+
+        const dbUser = await getUserByPiUid(user.uid);
+        if (!hasValidPayoutWallet(dbUser && dbUser.payout_wallet)) {
+            return res.status(403).json({
+                success: false,
+                code: "payout_wallet_required",
+                error: "Video izlemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
             });
         }
 

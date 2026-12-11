@@ -3282,6 +3282,7 @@ let currentLang = "en";
 
 let currentUsername = null;
 let currentUserId = null;
+let currentPayoutWallet = '';
 let currentIsAdmin = false;
 
 // Açık olan film penceresi (giriş sonrası yeniden çizmek için)
@@ -3441,6 +3442,7 @@ function logoutFromFeeFlix() {
     sessionStorage.removeItem("feeflixSession");
     currentUsername = null;
     currentUserId = null;
+    currentPayoutWallet = '';
     currentIsAdmin = false;
     for (const k in likedMovieIds) delete likedMovieIds[k];
     for (const k in favoritedMovieIds) delete favoritedMovieIds[k];
@@ -4445,6 +4447,9 @@ function uploadPreviewEmbedUrl(url) {
 // K3: Odeme oncesi on izleme. Film henuz olusturulmadigi icin izlenme sayaci islemez.
 async function handleUploadSubmit(event) {
     if (event && event.preventDefault) event.preventDefault();
+    if (!getSessionToken()) { alert(t('comment_login')); return; }
+    await ensureCurrentPayoutWalletLoaded();
+    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired(); return; }
     const selectedId = (document.getElementById('my-movie-select') && document.getElementById('my-movie-select').value) || '';
     if (selectedId) {
         submitFilmUpload(null);
@@ -4493,7 +4498,10 @@ async function handleUploadSubmit(event) {
     openUploadPreview();
 }
 
-function openUploadPreview() {
+async function openUploadPreview() {
+    if (!getSessionToken()) { alert(t('comment_login')); return; }
+    await ensureCurrentPayoutWalletLoaded();
+    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired(); return; }
     const title = (document.getElementById('up-title').value || '').trim();
     const genre = (document.getElementById('up-genre').value || '').trim();
     const description = (document.getElementById('up-desc').value || '').trim();
@@ -4574,6 +4582,9 @@ function getUploadFee() {
 }
 
 async function startUploadPayment() {
+    if (!getSessionToken()) { alert(t('comment_login')); return; }
+    await ensureCurrentPayoutWalletLoaded();
+    if (!hasValidPayoutWalletClient(currentPayoutWallet)) { showPayoutWalletRequired(); return; }
     const token = getSessionToken();
     if (!token) { alert(t('alert_login_required')); return; }
 
@@ -4890,6 +4901,29 @@ function syncBodyScrollLock() {
     document.body.style.overflow = (movieOpen || featureOpen) ? 'hidden' : '';
 }
 
+function hasValidPayoutWalletClient(wallet) {
+    return /^G[A-Z2-7]{55}$/.test(String(wallet || '').trim().toUpperCase());
+}
+
+async function ensureCurrentPayoutWalletLoaded() {
+    if (hasValidPayoutWalletClient(currentPayoutWallet)) return currentPayoutWallet;
+    const token = getSessionToken();
+    if (!token) return '';
+    try {
+        const res = await fetch(API_BASE + '/api/profile', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (res.ok && data && data.success && data.user) {
+            currentPayoutWallet = String(data.user.payoutWallet || '').trim().toUpperCase();
+        }
+    } catch (_) {}
+    return currentPayoutWallet;
+}
+
+function showPayoutWalletRequired() {
+    alert('Video izlemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.');
+    showView('profile');
+}
+
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
@@ -4897,6 +4931,18 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     currentMovieId = id;
     currentTrailerOnly = trailerOnly === true;
     const isAdminPreview = adminPreview === true;
+
+    if (!currentTrailerOnly && !isAdminPreview) {
+        if (!getSessionToken()) {
+            alert('Video izlemek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
+            return;
+        }
+        await ensureCurrentPayoutWalletLoaded();
+        if (!hasValidPayoutWalletClient(currentPayoutWallet)) {
+            showPayoutWalletRequired();
+            return;
+        }
+    }
 
     // Önceki oynatıcı varsa sesi arkada kalmasın
     stopMovieVideos();
@@ -6536,6 +6582,7 @@ async function savePayoutWalletUI() {
             }
             throw new Error((data && data.error) || 'Kaydedilemedi.');
         }
+        currentPayoutWallet = String((data && data.payoutWallet) || payoutWallet || '').trim().toUpperCase();
         if (status) status.textContent = payoutWallet ? 'Kaydedildi.' : 'Cüzdan adresi temizlendi.';
         await loadProfile();
     } catch (e) {
@@ -6735,6 +6782,7 @@ async function loadProfile() {
             ? '<img src="' + escapeHtml(avatarUrl) + '" alt="Avatar" class="profile-avatar-img">'
             : '<div class="profile-avatar-fallback">' + escapeHtml((data.user.username || '?').charAt(0).toUpperCase()) + '</div>';
         const pw = String((data.user && data.user.payoutWallet) || '').trim().toUpperCase();
+        currentPayoutWallet = pw;
         const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
         const pwInputMasked = /^G[A-Z2-7]{55}$/.test(pw);
 

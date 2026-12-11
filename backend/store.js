@@ -1201,6 +1201,24 @@ async function getUserByUsername(username) {
     return rows[0] || null;
 }
 
+async function getUserByPiUid(piUid) {
+    if (!hasDb || !piUid) return null;
+    try {
+        const { rows } = await pool.query(
+            `select pi_uid, username, language, avatar_url, payout_wallet, last_seen_at
+             from users where pi_uid = $1 limit 1`,
+            [piUid]
+        );
+        return rows[0] || null;
+    } catch (e) {
+        const { rows } = await pool.query(
+            `select pi_uid, username from users where pi_uid = $1 limit 1`,
+            [piUid]
+        );
+        return rows[0] || null;
+    }
+}
+
 async function getUserByUsernameInsensitive(username) {
     const target = String(username || '').trim().toLowerCase();
     if (!target) return null;
@@ -2166,6 +2184,7 @@ module.exports = {
     searchMoviesForAdmin,
     adminDeleteMovie,
     getUserByUsername,
+    getUserByPiUid,
     getUserByUsernameInsensitive,
     getSubscription,
     isSubscribed,
