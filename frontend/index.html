@@ -4600,6 +4600,8 @@ async function startUploadPayment() {
     if (!hasPoster) {
         alert(t('upload_poster_required'));
         if (payBtn) payBtn.disabled = true;
+        closeMovie();
+        showView('creator');
         return;
     }
 
