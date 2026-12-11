@@ -985,18 +985,23 @@ async function computeTopEarnersAllTime(limit) {
 }
 
 async function computeTopEarnersForMonthList(months, limit) {
-    const totals = new Map(); // pi_uid -> {pi_uid, views, earnings}
+    const totals = new Map(); // pi_uid -> {pi_uid, views, watchEarnings, creatorEarnings, popularityEarnings}
 
     const pricing = await getPricingConfig();
     const split = revenueSplitFromPricing(pricing);
     const viewerShare = split.viewers;
     const creatorShare = split.creators;
+    const platformShare = split.platform;
+    const reserveShare = split.reserve;
+    const top10Pct = Number(pricing.top10RewardPercent || 0) / 100;
 
     for (const month of months) {
         const monthPool = Number(await getProratedMonthPool(month)) || 0;
-        if (!(monthPool > 0)) continue;
         const viewersPool = monthPool * viewerShare;
         const creatorsPool = monthPool * creatorShare;
+        const platformPool = monthPool * platformShare;
+        const reservePool = monthPool * reserveShare;
+        const start = month + '-01';
 
         const { rows: viewRows } = await pool.query(
             `select movie_id, pi_uid, count(*)::int as views
@@ -1004,13 +1009,10 @@ async function computeTopEarnersForMonthList(months, limit) {
              where created_at >= ($1::date::timestamp at time zone 'UTC')
                and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
              group by movie_id, pi_uid`,
-            [month + '-01']
+            [start]
         );
-        if (!viewRows.length) continue;
 
         const totalViews = viewRows.reduce((s, r) => s + Number(r.views || 0), 0);
-        if (totalViews <= 0) continue;
-
         const movieTotals = new Map();
         for (const r of viewRows) {
             movieTotals.set(r.movie_id, (movieTotals.get(r.movie_id) || 0) + Number(r.views || 0));
@@ -1027,27 +1029,73 @@ async function computeTopEarnersForMonthList(months, limit) {
         }
 
         // viewer earnings (from watching) - ayda film basina 1 kez (uretici kendi filminde de kazanabilir)
-        for (const r of viewRows) {
-            const uid = r.pi_uid;
-            const v = Math.min(1, Number(r.views || 0));
-            const mv = movieTotals.get(r.movie_id) || 0;
-            if (!uid || v <= 0 || mv <= 0) continue;
-            const movieViewerPool = viewersPool * (mv / totalViews);
-            const earned = movieViewerPool * (v / mv);
-            const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
-            rec.views += v;
-            rec.watchEarnings += earned;
-            totals.set(uid, rec);
+        if (totalViews > 0 && viewersPool > 0) {
+            for (const r of viewRows) {
+                const uid = r.pi_uid;
+                const v = Math.min(1, Number(r.views || 0));
+                const mv = movieTotals.get(r.movie_id) || 0;
+                if (!uid || v <= 0 || mv <= 0) continue;
+                const movieViewerPool = viewersPool * (mv / totalViews);
+                const earned = movieViewerPool * (v / mv);
+                const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0, popularityEarnings: 0 };
+                rec.views += v;
+                rec.watchEarnings += earned;
+                totals.set(uid, rec);
+            }
+
+            // creator earnings (from own movies' views)
+            for (const [movieId, mv] of movieTotals.entries()) {
+                const creatorUid = creatorByMovie.get(movieId);
+                if (!creatorUid || mv <= 0) continue;
+                const earned = creatorsPool * (mv / totalViews);
+                const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, watchEarnings: 0, creatorEarnings: 0, popularityEarnings: 0 };
+                rec.creatorEarnings += earned;
+                totals.set(creatorUid, rec);
+            }
         }
 
-        // creator earnings (from own movies' views)
-        for (const [movieId, mv] of movieTotals.entries()) {
-            const creatorUid = creatorByMovie.get(movieId);
-            if (!creatorUid || mv <= 0) continue;
-            const earned = creatorsPool * (mv / totalViews);
-            const rec = totals.get(creatorUid) || { pi_uid: creatorUid, views: 0, watchEarnings: 0, creatorEarnings: 0 };
-            rec.creatorEarnings += earned;
-            totals.set(creatorUid, rec);
+        // popularity earnings (Top 10, skor ağırlıklı) - K4 ile aynı mantık
+        try {
+            let uploadFees = 0; let featureFees = 0;
+            const feat = await pool.query(`select coalesce(sum(amount_pi),0) as total from movie_features where created_at >= ($1::date::timestamp at time zone 'UTC') and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')`, [start]);
+            featureFees = Number(feat.rows[0]?.total || 0);
+            const upRaw = await pool.query(`select value from settings where key='upload_payment_uses' limit 1`);
+            const map = upRaw.rows[0] ? JSON.parse(upRaw.rows[0].value) : {};
+            const ids = Object.keys(map || {});
+            if (ids.length) {
+                const up = await pool.query(`select coalesce(sum(amount),0) as total from payments where status='completed' and payment_id = any($1::text[]) and created_at >= ($2::date::timestamp at time zone 'UTC') and created_at < (($2::date + interval '1 month')::timestamp at time zone 'UTC')`, [ids, start]);
+                uploadFees = Number(up.rows[0]?.total || 0);
+            }
+            const ownerPool = platformPool + reservePool + uploadFees + featureFees;
+            const popularityPool = ownerPool * top10Pct;
+            if (popularityPool > 0) {
+                const { rows: scoreRows } = await pool.query(
+                    `select m.id, m.creator_pi_uid,
+                        (coalesce((select count(*) from views vw where vw.movie_id=m.id),0)*0.40 +
+                         coalesce((select count(*) from comments c where c.movie_id=m.id),0)*0.30 +
+                         coalesce((select count(*) from movie_likes ml where ml.movie_id=m.id),0)*0.20 +
+                         coalesce((select count(*) from movie_favorites mf where mf.movie_id=m.id),0)*0.10 +
+                         coalesce((select avg(r.rating)::numeric from movie_ratings r where r.movie_id=m.id),0)*0.50)::numeric as score
+                     from movies m
+                     where coalesce(m.status,'') <> 'deleted'
+                     order by score desc, m.id asc
+                     limit 10`
+                );
+                const top = (scoreRows || []).filter(r => Number(r.score || 0) > 0).slice(0, 10);
+                const scoreSum = top.reduce((s, r) => s + Number(r.score || 0), 0);
+                if (scoreSum > 0) {
+                    for (const item of top) {
+                        const uid = item.creator_pi_uid;
+                        if (!uid) continue;
+                        const earned = popularityPool * (Number(item.score || 0) / scoreSum);
+                        const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0, popularityEarnings: 0 };
+                        rec.popularityEarnings += earned;
+                        totals.set(uid, rec);
+                    }
+                }
+            }
+        } catch (e) {
+            console.error('gainers popularity calc error:', month, e && e.message ? e.message : e);
         }
     }
 
@@ -1062,7 +1110,7 @@ async function computeTopEarnersForMonthList(months, limit) {
     for (const r of uploadRows) {
         uploadCountByUid.set(r.pi_uid, Number(r.uploads || 0));
         if (!totals.has(r.pi_uid)) {
-            totals.set(r.pi_uid, { pi_uid: r.pi_uid, views: 0, earnings: 0 });
+            totals.set(r.pi_uid, { pi_uid: r.pi_uid, views: 0, watchEarnings: 0, creatorEarnings: 0, popularityEarnings: 0 });
         }
     }
 
@@ -1077,7 +1125,7 @@ async function computeTopEarnersForMonthList(months, limit) {
     }
     for (const item of list) {
         item.username = nameByUid.get(item.pi_uid) || item.pi_uid;
-        item.earnings = Number(item.watchEarnings || 0) + Number(item.creatorEarnings || 0);
+        item.earnings = Number(item.watchEarnings || 0) + Number(item.creatorEarnings || 0) + Number(item.popularityEarnings || 0);
     }
     list.sort((a,b) => b.earnings - a.earnings || b.views - a.views || (uploadCountByUid.get(b.pi_uid)||0) - (uploadCountByUid.get(a.pi_uid)||0));
     return list.slice(0, limit).map(x => ({
