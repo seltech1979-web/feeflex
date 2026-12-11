@@ -5337,7 +5337,7 @@ function paymentPurposeLabel(purpose) {
 }
 
 function setModerationTab(tab) {
-    const tabs = ['reports', 'earnings', 'gainers', 'homerank', 'pending', 'pricing', 'badcontent', 'payouts'];
+    const tabs = ['reports', 'earnings', 'gainers', 'homerank', 'users', 'pending', 'pricing', 'badcontent', 'payouts'];
     tabs.forEach(function (name) {
         const panel = document.getElementById('mod-tab-' + name);
         const btn = document.querySelector('.mod-tab[data-modtab="' + name + '"]');
@@ -5348,6 +5348,7 @@ function setModerationTab(tab) {
     if (tab === 'earnings') loadAdminEarnings();
     if (tab === 'gainers') loadAdminGainers();
     if (tab === 'homerank') loadAdminHomeRankingUI();
+    if (tab === 'users') loadAdminUsersUI();
     if (tab === 'pending') loadAdminPending();
     if (tab === 'pricing') loadAdminPricing();
     if (tab === 'payouts') { initPayoutMonth(); loadPayoutPeriodsUI(); }
@@ -5359,6 +5360,7 @@ async function loadModeration() {
     // Onay bekleyen say?s?n? sekmede g?ster
     loadAdminPendingCount();
     loadAdminReportsCount();
+    loadAdminUsersCount();
 }
 
 async function loadAdminPendingCount() {
@@ -5791,6 +5793,52 @@ function renderGainersTable(rows) {
                 '</tr>';
         }).join('') +
         '</tbody></table></div>';
+}
+
+async function loadAdminUsersCount() {
+    const token = getSessionToken();
+    const badge = document.getElementById('mod-users-online');
+    if (!token || !badge) return;
+    try {
+        const res = await fetch(API_BASE + '/api/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (res.ok && data.success) badge.textContent = '(' + String(Number(data.onlineCount || 0)) + ')';
+    } catch (_) {}
+}
+
+async function loadAdminUsersUI() {
+    const token = getSessionToken();
+    const box = document.getElementById('admin-users-list');
+    const badge = document.getElementById('mod-users-online');
+    if (!token || !box) return;
+    box.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kullanıcılar alınamadı.');
+        const rows = data.items || [];
+        const onlineCount = Number(data.onlineCount || 0);
+        if (badge) badge.textContent = onlineCount ? ('(' + onlineCount + ')') : '(0)';
+        if (!rows.length) { box.innerHTML = '<p class="muted">Kullanıcı yok.</p>'; return; }
+        box.innerHTML = '<div class="muted" style="margin-bottom:10px;font-size:12px;">Toplam: ' + escapeHtml(String(data.total || rows.length)) + ' · Çevrimiçi: <span style="color:#7CFC00;">' + escapeHtml(String(onlineCount)) + '</span></div>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 14px;">' +
+            rows.map(function(u){
+                const name = String(u.username || '');
+                const initial = escapeHtml((name.trim().charAt(0) || '?').toUpperCase());
+                const avatar = u.avatar_url
+                    ? '<img src="' + escapeHtml(String(u.avatar_url)) + '" alt="" style="width:66px;height:66px;border-radius:50%;object-fit:cover;background:#2a213d;border:2px solid #5a4a72;display:block;">'
+                    : '<div style="width:66px;height:66px;border-radius:50%;background:linear-gradient(135deg,#6a4fb0,#2f2347);border:2px solid #5a4a72;display:flex;align-items:center;justify-content:center;color:#d9c8ff;font-weight:700;font-size:22px;">' + initial + '</div>';
+                const online = !!u.is_online;
+                const nameStyle = online ? 'color:#7CFC00;' : 'color:#d8d0e6;';
+                return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">' +
+                    avatar +
+                    '<div style="font-size:12px;line-height:1.2;word-break:break-word;max-width:96px;' + nameStyle + '">@' + escapeHtml(name) + '</div>' +
+                '</div>';
+            }).join('') +
+            '</div>';
+    } catch (e) {
+        box.innerHTML = '<p class="muted">' + escapeHtml(e.message || 'Hata') + '</p>';
+    }
 }
 
 async function loadAdminHomeRankingUI() {
@@ -8577,6 +8625,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazanç</button>
                 <button type="button" class="mod-tab" data-modtab="gainers" onclick="setModerationTab('gainers')" data-i18n="moderation_tab_gainers">Kazananlar</button>
                 <button type="button" class="mod-tab" data-modtab="homerank" onclick="setModerationTab('homerank')">Ana Sayfa Liste</button>
+                <button type="button" class="mod-tab" data-modtab="users" onclick="setModerationTab('users')">Users <span id="mod-users-online" style="color:#7CFC00;font-size:12px;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')"><span data-i18n="moderation_tab_pending">Onay</span> <span id="mod-pending-count" class="mod-count-badge" style="display:none;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">K?t? ??erik</button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
@@ -8671,6 +8720,16 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                     <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Sıralama: 1) Aktif öne çıkarma tutarı 2) Sıralama skoru ((tutar+1)×(puan+1)) 3) En yeni üstte. (Tutar=0 ve puan=0 olanlarda da en yeni üstte.)</p>
                     <div id="admin-home-ranking"><p class="muted">Yükleniyor...</p></div>
+                </div>
+            </div>
+
+            <div id="mod-tab-users" class="mod-tab-panel" hidden>
+                <div class="payments">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                        <h3 style="margin:0;">Users</h3>
+                        <button type="button" class="btn ghost" onclick="loadAdminUsersUI()" style="padding:6px 10px;font-size:12px;">Yenile</button>
+                    </div>
+                    <div id="admin-users-list"><p class="muted">Yükleniyor...</p></div>
                 </div>
             </div>
         </section>

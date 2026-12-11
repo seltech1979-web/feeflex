@@ -80,6 +80,8 @@ const {
     upsertUser,
     getUserLanguage,
     setUserLanguage,
+    touchUserLastSeen,
+    listUsersForAdmin,
     getTokenVersion,
     bumpTokenVersion,
     SUBSCRIPTION_DAYS,
@@ -385,6 +387,8 @@ async function getAuthUser(req) {
             if (userVersion !== fresh) return null;
         }
 
+        // Son görülme (çevrimiçi göstergesi) - yanıtı bloklamaz
+        touchUserLastSeen(user.uid).catch(() => {});
         return user;
     } catch (error) {
         return null;
@@ -3065,6 +3069,19 @@ app.post("/api/admin/movies/:id/delete", async (req, res) => {
     } catch (error) {
         console.error("Admin delete movie error:", error);
         return res.status(500).json({ success: false, error: "Film silinemedi." });
+    }
+});
+
+app.get("/api/admin/users", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const items = await listUsersForAdmin();
+        const onlineCount = (items || []).filter(function (u) { return !!u.is_online; }).length;
+        return res.json({ success: true, items, onlineCount, total: (items || []).length });
+    } catch (error) {
+        console.error("Admin users error:", error);
+        return res.status(500).json({ success: false, error: "Kullanıcılar alınamadı." });
     }
 });
 

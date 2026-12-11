@@ -1596,6 +1596,41 @@ async function setUserLanguage(piUid, language) {
     memory.languages.set(piUid, language);
 }
 
+async function touchUserLastSeen(piUid) {
+    if (!hasDb || !piUid) return;
+    try {
+        await pool.query(
+            `update users
+             set last_seen_at = now()
+             where pi_uid = $1
+               and (last_seen_at is null or last_seen_at < now() - interval '2 minutes')`,
+            [piUid]
+        );
+    } catch (e) {
+        // kolon yoksa sessiz geç (migration sonrası düzelir)
+    }
+}
+
+async function listUsersForAdmin() {
+    if (!hasDb) return [];
+    try {
+        const { rows } = await pool.query(
+            `select pi_uid, username, avatar_url, last_seen_at,
+                    (last_seen_at is not null and last_seen_at > now() - interval '5 minutes') as is_online
+             from users
+             order by (last_seen_at is not null and last_seen_at > now() - interval '5 minutes') desc, lower(username) asc`
+        );
+        return rows;
+    } catch (e) {
+        // last_seen_at yoksa fallback
+        const { rows } = await pool.query(
+            `select pi_uid, username, avatar_url, null::timestamptz as last_seen_at, false as is_online
+             from users order by lower(username) asc`
+        );
+        return rows;
+    }
+}
+
 // Oturum iptali: kullanıcının token sürümü. Çıkışta artırılır; eski token geçersiz olur.
 async function getTokenVersion(piUid) {
     if (!piUid) return 0;
@@ -2195,6 +2230,8 @@ module.exports = {
     upsertUser,
     getUserLanguage,
     setUserLanguage,
+    touchUserLastSeen,
+    listUsersForAdmin,
     getTokenVersion,
     bumpTokenVersion,
     SUBSCRIPTION_DAYS,

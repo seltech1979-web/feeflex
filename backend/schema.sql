@@ -15,6 +15,8 @@ alter table users add column if not exists avatar_url text;
 alter table users add column if not exists token_version integer not null default 0;
 -- K4: Ödeme yapılacak Pi cüzdan adresi / kullanıcı adı
 alter table users add column if not exists payout_wallet text;
+-- Çevrimiçi durumu (son görülme)
+alter table users add column if not exists last_seen_at timestamptz;
 
 create table if not exists movies (
     id text primary key,
