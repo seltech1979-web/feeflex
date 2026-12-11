@@ -2676,65 +2676,36 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
         let paymentStatus = null;
         let raw = null;
         try {
-            // pi-backend: createPayment returns payment identifier
+            // pi-backend: createPayment -> submitPayment -> completePayment
             const created = await pi.createPayment(paymentData);
             paymentId = typeof created === 'string' ? created : (created && (created.identifier || created.paymentId || created.id)) || null;
-            raw = created;
+            raw = { created };
+            if (!paymentId) throw new Error('Pi ödeme kimliği alınamadı.');
 
-            // Some SDK versions expose submitPayment/completePayment/getPayment
-            if (paymentId) {
-                try {
-                    if (typeof pi.submitPayment === 'function') {
-                        const submitted = await pi.submitPayment(paymentId);
-                        txid = txid || (submitted && (submitted.txid || submitted.transaction?.txid || submitted.identifier)) || null;
-                        raw = { created, submitted };
-                    }
-                } catch (_) { /* continue */ }
+            // submitPayment returns txid (string)
+            const submitted = await pi.submitPayment(paymentId);
+            txid = typeof submitted === 'string' ? submitted : (submitted && (submitted.txid || submitted.transaction?.txid || submitted.id)) || null;
+            raw.submitted = submitted;
+            if (!txid) throw new Error('A2U submit başarılı ama txid alınamadı.');
 
-                try {
-                    if (typeof pi.completePayment === 'function') {
-                        // completePayment may need txid for U2A; for A2U some versions handle internally.
-                        if (txid) {
-                            const completed = await pi.completePayment(paymentId, txid);
-                            raw = { ...(raw || {}), completed };
-                        } else {
-                            const completed = await pi.completePayment(paymentId);
-                            raw = { ...(raw || {}), completed };
-                        }
-                    }
-                } catch (_) { /* continue */ }
+            // completePayment returns payment object
+            const completed = await pi.completePayment(paymentId, txid);
+            raw.completed = completed;
+            const completedStatus = completed && completed.status;
+            const verified = !!(completedStatus && (completedStatus.transaction_verified || completedStatus.developer_completed || completedStatus.verified));
+            paymentStatus = verified ? 'verified' : (completedStatus && completedStatus.developer_completed ? 'completed' : 'submitted');
 
-                try {
-                    if (typeof pi.getPayment === 'function') {
-                        const p = await pi.getPayment(paymentId);
-                        raw = { ...(raw || {}), payment: p };
-                        txid = txid || (p && (p.transaction?.txid || p.txid || p.tx_hash)) || null;
-                        const s = p && (p.status?.transaction_verified ? 'verified' : (p.status?.developer_completed ? 'completed' : p.status?.developer_approved ? 'approved' : null));
-                        paymentStatus = s || (p && p.status && typeof p.status === 'string' ? p.status : null);
-                    }
-                } catch (_) { /* continue */ }
-            }
-
-            // Fallback: if SDK returned a full object with tx info
-            if (!txid && raw && typeof raw === 'object') {
-                txid = raw.txid || raw.transaction?.txid || raw.payment?.transaction?.txid || raw.completed?.txid || null;
-            }
-
-            if (!paymentId) {
-                throw new Error('Pi ödeme kimliği alınamadı.');
-            }
-
-            const ref = txid ? `txid:${txid}` : `payment:${paymentId}`;
+            const ref = `txid:${txid}`;
             const note = `A2U ${month} -> ${wallet.slice(0,4)}...${wallet.slice(-4)}${paymentStatus ? ' ['+paymentStatus+']' : ''}`;
             const updated = await setPayoutStatus(month, piUid, {
-                status: (txid || paymentStatus === 'completed' || paymentStatus === 'verified') ? 'paid' : 'processing',
+                status: verified ? 'paid' : 'processing',
                 paidBy: user.uid,
                 paymentRef: ref,
                 note
             });
 
             try {
-                await createNotification(piUid, 'payout_paid', 'Ödeme gönderildi', `${month} dönemi için ${amount.toFixed(6)} Pi ödeme işlemi başlatıldı/gönderildi. Ref: ${ref}`, { month, amount, paymentId, txid, wallet });
+                await createNotification(piUid, 'payout_paid', 'Ödeme gönderildi', `${month} dönemi için ${amount.toFixed(6)} Pi ödeme işlemi gönderildi. Ref: ${ref}`, { month, amount, paymentId, txid, wallet });
             } catch (e) { console.error('payout notify error:', e.message); }
 
             return res.json({
@@ -2748,16 +2719,21 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
                 row: updated
             });
         } catch (e) {
-            const msg = (e && (e.message || e.toString())) || 'A2U ödeme başarısız.';
+            const msgRaw = (e && (e.message || e.toString())) || 'A2U ödeme başarısız.';
+            let msg = String(msgRaw);
+            // Stellar/Horizon 404 genelde yanlış ağ (mainnet/testnet) veya cüzdan hesabı o ağda yok/aktif değil demektir
+            if (msg.includes('Resource Missing') || msg.includes('"status":404') || msg.includes('not_found')) {
+                msg += ' | Olası neden: Uygulama cüzdanı (seed) bu ağda bulunamadı. PI_WALLET_PRIVATE_SEED Testnet uygulama cüzdanına ait mi? Sandbox/Testnet için Pi Developer Portal\'daki Testnet wallet seed kullanılmalı.';
+            }
             console.error('A2U payout error:', msg, e && e.response?.data ? e.response.data : '');
             await setPayoutStatus(month, piUid, {
                 status: 'failed',
                 paidBy: user.uid,
-                paymentRef: paymentId ? `payment:${paymentId}` : null,
+                paymentRef: txid ? `txid:${txid}` : (paymentId ? `payment:${paymentId}` : null),
                 note: `A2U hata: ${String(msg).slice(0,180)}`
             });
             const failedRow = await getPayoutLedgerRow(month, piUid);
-            return res.status(502).json({ success: false, error: "A2U ödeme başarısız: " + String(msg).slice(0,200), paymentId, txid, row: failedRow });
+            return res.status(502).json({ success: false, error: "A2U ödeme başarısız: " + String(msg).slice(0,300), paymentId, txid, row: failedRow });
         }
     } catch (error) {
         console.error("Admin payout pay error:", error);
