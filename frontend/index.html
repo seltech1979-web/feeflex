@@ -3876,12 +3876,13 @@ function sortedHomeMovies() {
         });
     }
 
-    // Son Eklenenler: (öne çıkarma tutarı + 1) * (popülerlik puanı + 1) desc; eşitse en yeni üstte
+    // Son Eklenenler: 1) aktif öne çıkarma tutarı desc 2) sıralama skoru desc 3) en yeni üstte
     return list.sort(function (a, b) {
         const aAmt = Number(a.featured_amount || 0);
         const bAmt = Number(b.featured_amount || 0);
         const aScore = Number(a.feature_score || 0);
         const bScore = Number(b.feature_score || 0);
+        if (bAmt !== aAmt) return bAmt - aAmt;
         const aRank = (aAmt + 1) * (aScore + 1);
         const bRank = (bAmt + 1) * (bScore + 1);
         if (bRank !== aRank) return bRank - aRank;
@@ -8624,7 +8625,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         <h3 style="margin:0;">Ana Sayfa Liste (Çarpım Sıralaması)</h3>
                         <button type="button" class="btn ghost" onclick="loadAdminHomeRankingUI()" style="padding:6px 10px;font-size:12px;">Yenile</button>
                     </div>
-                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Sıralama: (aktif öne çıkarma tutarı + 1) × (popülerlik puanı + 1), eşitse en yeni üstte.</p>
+                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Sıralama: 1) Aktif öne çıkarma tutarı 2) Sıralama skoru ((tutar+1)×(puan+1)) 3) En yeni üstte. (Tutar=0 ve puan=0 olanlarda da en yeni üstte.)</p>
                     <div id="admin-home-ranking"><p class="muted">Yükleniyor...</p></div>
                 </div>
             </div>

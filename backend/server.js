@@ -3114,14 +3114,14 @@ app.get("/api/admin/home-ranking", async (req, res) => {
               left join featured f on f.movie_id = s.id
             )
             select
-              row_number() over (order by siralama_skoru desc, created_at desc) as sira,
+              row_number() over (order by aktif_one_cikarma_tutari desc, siralama_skoru desc, created_at desc) as sira,
               film,
               aktif_one_cikarma_tutari,
               populerlik_puani,
               siralama_skoru,
               to_char(created_at at time zone 'UTC', 'YY-MM-DD-HH24-MI-SS') as created_at_fmt
             from final
-            order by siralama_skoru desc, created_at desc
+            order by aktif_one_cikarma_tutari desc, siralama_skoru desc, created_at desc
         `);
         return res.json({ success: true, items: rows });
     } catch (error) {
