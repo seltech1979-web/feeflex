@@ -5343,7 +5343,7 @@ async function loadPayoutLedgerUI(month) {
                     '<td><strong>' + escapeHtml(formatPiExact(Number(r.payable_pi||0))) + '</strong></td>' +
                     '<td>' + escapeHtml(r.status || '') + '</td>' +
                     '<td>' + escapeHtml(r.payment_ref || '-') + '</td>' +
-                    '<td>' + (paid ? '<span class="muted">Ödendi</span>' : '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\')">Ödendi işaretle</button>') + '</td>' +
+                    '<td>' + (paid ? '<span class="muted">Ödendi</span>' : '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="openPayoutPayUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\',\'' + escapeHtml(r.username || r.pi_uid) + '\',\'' + escapeHtml(String(r.payable_pi || 0)) + '\',\'' + escapeHtml(String(r.payout_wallet || '')) + '\')">Öde</button>') + '</td>' +
                 '</tr>';
             }).join('') + '</tbody></table></div>';
     } catch (e) {
@@ -5375,6 +5375,48 @@ async function closePayoutPeriodUI() {
     }
 }
 
+let _payoutWalletCopy = '';
+function copyPayoutWallet() {
+    const v = String(_payoutWalletCopy || '');
+    if (!v) { alert('Cüzdan adresi yok'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(v).then(function(){ alert('Kopyalandı'); }).catch(function(){ alert('Kopyalanamadı'); });
+    } else {
+        alert(v);
+    }
+}
+
+function openPayoutPayUI(month, piUid, username, amountPi, wallet) {
+    const pw = String(wallet || '').trim().toUpperCase();
+    _payoutWalletCopy = pw;
+    const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : (pw || '-');
+    const amt = Number(amountPi || 0);
+    const body = document.getElementById('movie-modal-body');
+    const modal = document.getElementById('movie-modal');
+    if (!body || !modal) return;
+    body.innerHTML =
+        '<h2>Ödeme</h2>' +
+        '<p class="muted" style="margin-top:-4px;">Testnet / manuel ödeme kaydı</p>' +
+        '<div class="profile-grid profile-grid-pair" style="margin-top:10px;">' +
+            '<div class="stat"><p class="label">Kullanıcı</p><p class="value" style="font-size:16px;">' + escapeHtml(username || piUid) + '</p></div>' +
+            '<div class="stat"><p class="label">Ödenecek</p><p class="value" style="font-size:16px;">' + escapeHtml(formatPiExact(amt)) + ' Pi</p></div>' +
+        '</div>' +
+        '<div class="payments" style="margin-top:12px;">' +
+            '<p class="label" style="margin:0 0 6px 0;">Cüzdan Adresi</p>' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                '<span style="display:inline-block;padding:8px 12px;border-radius:10px;background:#7B3FE4;color:#fff;font-size:12px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span>' +
+                '<button type="button" class="btn ghost" onclick="copyPayoutWallet()" style="padding:8px 10px;font-size:12px;">Kopyala</button>' +
+            '</div>' +
+            '<p class="muted" style="margin:10px 0 0;font-size:12px;word-break:break-all;">' + escapeHtml(pw || 'Cüzdan adresi yok') + '</p>' +
+        '</div>' +
+        '<p class="muted" style="margin-top:12px;font-size:12px;">Testnet/Mainnet otomatik A2U transferi bağlı değil. Pi Wallet üzerinden manuel gönderip ardından “Ödendi” olarak işaretleyebilirsin.</p>' +
+        '<div class="modal-actions">' +
+            '<button type="button" class="btn gold" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">Ödendi olarak işaretle</button>' +
+            '<button type="button" class="btn ghost" onclick="closeMovie()">Kapat</button>' +
+        '</div>';
+    modal.classList.add('open');
+}
+
 async function markPayoutPaidUI(month, piUid) {
     const token = getSessionToken();
     if (!token) return;
@@ -5388,6 +5430,7 @@ async function markPayoutPaidUI(month, piUid) {
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Güncellenemedi.');
+        closeMovie();
         await loadPayoutLedgerUI(month);
     } catch (e) {
         alert(e.message || 'Hata');
