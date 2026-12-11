@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-07
 
 Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 
-Özet: 32 satır · 27 benzersiz eksik · 20 tamamlandı · 2 devam ediyor · 10 bekliyor
+Özet: 32 satır · 27 benzersiz eksik · 20 tamamlandı · 2 devam ediyor · 9 bekliyor · 1 pas geçildi
 
 ## Kritik – lansman engelleri
 
@@ -31,7 +31,7 @@ Durum değerleri: **Bekliyor** · **Devam ediyor** · **Tamamlandı**
 | U3 | İzleyici | Favoriler / izleme listesi yok | Orta | Tamamlandı | Favori toggle + profil listesi eklendi. |
 | U4 | Etkileşim | Puanlama ve yorum yok | Düşük | Tamamlandı (temel) | Beğeni/yorum/yanıt + 1-5 puan + kendi yorumunu silme + yorum raporlama eklendi (admin moderasyon paneli U8'de) |
 | U5 | Bildirim | Abonelik bitişi, ödeme ve kazanç bildirimi yok | Yüksek | MVP tamamlandı | Uygulama içi çan+modal: yorum yanıtı, filmine yorum, abonelik aktif, bitişe 3 gün kala, abonelik bitti. E-posta/push yok. |
-| U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Kısmen | U5 bitiş hatırlatması + profil "Aboneliği Uzat" çalışıyor. Gerçek otomatik Pi çekimi pratik değil. |
+| U6 | Abonelik | Otomatik yenileme/hatırlatma yok; yenileme manuel | Yüksek | Pas geçildi | Otomatik Pi çekimi yapılmayacak. Bitiş hatırlatması ve manuel "Aboneliği Uzat" yeterli. |
 | U7 | Hesap | Profil düzenleme/avatar/hesap silme/veri indirme | Orta | Kısmen tamamlandı | Avatar yükleme eklendi. Pi kimliği nedeniyle kullanıcı adı değişmez ve hesap silme yok; KVKK veri indirme beklemede. |
 | U8 | Yönetim | Admin/moderasyon paneli yok | Düşük | MVP tamamlandı | Admin yetkisi `ADMIN_PI_UIDS` env ile. Profilde adminlere “Raporlar” bölümü: yorum raporlarını listele, raporu kapat, yorumu sil. Film/kullanıcı/ödeme yönetimi beklemede. |
 | U9 | İçerik | Film başlık/açıklama/tür çevirisi yok (sadece UI dili değişiyor) | Düşük | MVP tamamlandı | Otomatik çeviri (MyMemory) + DB önbellek (`movie_translations`). `/api/movies?lang=` ve `/api/movies/:id?lang=`; frontend seçili dili gönderir. Sınırlar: ücretsiz API/rate-limit, uzun açıklama 480 karaktere kadar çevrilir. |
