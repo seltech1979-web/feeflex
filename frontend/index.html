@@ -397,6 +397,7 @@ const I18N = {
         moderation_today_earnings: "Bugünün kazancı",
         moderation_month_earnings: "Bu ayın kazancı",
         moderation_total_earnings: "Tüm zamanlar kazancı",
+        moderation_popularity_pool: "Popülerlik havuzu (bu ay)",
         moderation_earnings_note: "Bu değerler sahibin cüzdanına giren abonelik, film yükleme ve öne çıkarma ödemelerinin toplamını gösterir.",
         moderation_earnings_breakdown: "Kazanç dökümü",
         moderation_payments_count_detail: "Abonelik: {sub} · Yükleme: {upload}",
@@ -707,6 +708,7 @@ const I18N = {
         moderation_today_earnings: "Today's earnings",
         moderation_month_earnings: "This month's earnings",
         moderation_total_earnings: "All-time earnings",
+        moderation_popularity_pool: "Popularity pool (this month)",
         moderation_earnings_note: "These values show total payments received in the owner wallet: subscriptions, film upload fees, and featured placement earnings.",
         moderation_earnings_breakdown: "Earnings breakdown",
         moderation_payments_count_detail: "Subscriptions: {sub} · Uploads: {upload}",
@@ -1017,6 +1019,7 @@ const I18N = {
         moderation_today_earnings: "Ganancias de hoy",
         moderation_month_earnings: "Ganancias de este mes",
         moderation_total_earnings: "Ganancias totales",
+        moderation_popularity_pool: "Fondo de popularidad (este mes)",
         moderation_earnings_note: "Estos valores muestran las ganancias del propietario por la parte de plataforma + reserva.",
         moderation_earnings_breakdown: "Desglose de ganancias",
         moderation_payments_count_detail: "Suscripciones: {sub} · Subidas: {upload}",
@@ -1327,6 +1330,7 @@ const I18N = {
         moderation_today_earnings: "أرباح اليوم",
         moderation_month_earnings: "أرباح هذا الشهر",
         moderation_total_earnings: "إجمالي الأرباح",
+        moderation_popularity_pool: "مجمع الشعبية (هذا الشهر)",
         moderation_earnings_note: "هذه القيم تعرض أرباح مالك التطبيق من حصة المنصة + الاحتياطي.",
         moderation_earnings_breakdown: "تفصيل الأرباح",
         moderation_payments_count_detail: "الاشتراكات: {sub} · التحميلات: {upload}",
@@ -1637,6 +1641,7 @@ const I18N = {
         moderation_today_earnings: "今日收益",
         moderation_month_earnings: "本月收益",
         moderation_total_earnings: "总收益",
+        moderation_popularity_pool: "人气池（本月）",
         moderation_earnings_note: "这些数值显示平台+储备份额带来的应用所有者收益。",
         moderation_earnings_breakdown: "收益明细",
         moderation_payments_count_detail: "订阅：{sub} · 上传：{upload}",
@@ -1947,6 +1952,7 @@ const I18N = {
         moderation_today_earnings: "오늘 수익",
         moderation_month_earnings: "이번 달 수익",
         moderation_total_earnings: "전체 수익",
+        moderation_popularity_pool: "인기 풀 (이번 달)",
         moderation_earnings_note: "이 값은 플랫폼+예비비 몸에서 발생한 앱 소유자 수익을 보여줍니다.",
         moderation_earnings_breakdown: "수익 내역",
         moderation_payments_count_detail: "구독: {sub} · 업로드: {upload}",
@@ -2257,6 +2263,7 @@ const I18N = {
         moderation_today_earnings: "Gains d'aujourd'hui",
         moderation_month_earnings: "Revenus de ce mois",
         moderation_total_earnings: "Revenus totaux",
+        moderation_popularity_pool: "Pool de popularité (ce mois-ci)",
         moderation_earnings_note: "Ces valeurs montrent les revenus du propriétaire issus de la part plateforme + réserve.",
         moderation_earnings_breakdown: "Détail des revenus",
         moderation_payments_count_detail: "Abonnements : {sub} · Téléversements : {upload}",
@@ -2567,6 +2574,7 @@ const I18N = {
         moderation_today_earnings: "Heutige Einnahmen",
         moderation_month_earnings: "Einnahmen dieses Monats",
         moderation_total_earnings: "Gesamteinnahmen",
+        moderation_popularity_pool: "Popularitäts-Pool (dieser Monat)",
         moderation_earnings_note: "Diese Werte zeigen die Inhabereinnahmen aus dem Plattform- + Reserve-Anteil und den Film-Upload-Geb?hren.",
         moderation_earnings_breakdown: "Einnahmenaufschlüsselung",
         moderation_payments_count_detail: "Abos: {sub} · Uploads: {upload}",
@@ -2877,6 +2885,7 @@ const I18N = {
         moderation_today_earnings: "Доход за сегодня",
         moderation_month_earnings: "Доход за этот месяц",
         moderation_total_earnings: "Доход за всё время",
+        moderation_popularity_pool: "Пул популярности (этот месяц)",
         moderation_earnings_note: "Эти значения показывают доход владельца приложения от доли платформа + резерв.",
         moderation_earnings_breakdown: "Разбивка доходов",
         moderation_payments_count_detail: "Подписки: {sub} · Загрузки: {upload}",
@@ -3145,6 +3154,7 @@ const I18N = {
         moderation_today_earnings: "Dagens intäkter",
         moderation_month_earnings: "Denna månads intäkter",
         moderation_total_earnings: "Totala intäkter",
+        moderation_popularity_pool: "Popularitetspool (denna månad)",
         moderation_earnings_note: "Dessa värden visar ägarens intäkter från plattform + reservandelen.",
         moderation_earnings_breakdown: "Intäktsuppdelning",
         moderation_payments_count_detail: "Prenumerationer: {sub} · Uppladdningar: {upload}",
@@ -5514,6 +5524,8 @@ async function loadAdminEarnings() {
     const todayEl = document.getElementById('admin-earn-today');
     const monthEl = document.getElementById('admin-earn-month');
     const totalEl = document.getElementById('admin-earn-total');
+    const popularityEl = document.getElementById('admin-earn-popularity');
+    const popularityNoteEl = document.getElementById('admin-earn-popularity-note');
     const todayCountEl = document.getElementById('admin-earn-today-count');
     const monthCountEl = document.getElementById('admin-earn-month-count');
     const totalCountEl = document.getElementById('admin-earn-total-count');
@@ -5530,6 +5542,8 @@ async function loadAdminEarnings() {
         if (todayEl) todayEl.textContent = formatPiValue(data.dailyEarnings || 0, 3) + ' Pi';
         if (monthEl) monthEl.textContent = formatPiValue(data.monthlyEarnings || 0, 3) + ' Pi';
         if (totalEl) totalEl.textContent = formatPiValue(data.totalEarnings || 0, 3) + ' Pi';
+        if (popularityEl) popularityEl.textContent = formatPiExact(Number(data.top10RewardPoolPi || 0)) + ' Pi';
+        if (popularityNoteEl) popularityNoteEl.textContent = t('my_earnings_popularity') + ' · Top 10';
 
         const b = data.breakdown || {};
         const subD = Number(b.subscriptionCountDaily || 0);
@@ -5554,6 +5568,7 @@ async function loadAdminEarnings() {
         if (todayEl) todayEl.textContent = '-';
         if (monthEl) monthEl.textContent = '-';
         if (totalEl) totalEl.textContent = '-';
+        if (popularityEl) popularityEl.textContent = '-';
         if (todayCountEl) todayCountEl.textContent = err.message || t('moderation_earnings_error');
         if (monthCountEl) monthCountEl.textContent = err.message || t('moderation_earnings_error');
         if (breakdownEl) breakdownEl.innerHTML = '<p class="muted">' + escapeHtml(err.message || t('moderation_earnings_error')) + '</p>';
@@ -8118,6 +8133,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     <div class="stat"><p class="label" data-i18n="moderation_today_earnings">Bugünün kazancı</p><p class="value" id="admin-earn-today">-</p><p class="muted small" id="admin-earn-today-count" style="margin:6px 0 0;"></p></div>
                     <div class="stat"><p class="label" data-i18n="moderation_month_earnings">Bu ayın kazancı</p><p class="value" id="admin-earn-month">-</p><p class="muted small" id="admin-earn-month-count" style="margin:6px 0 0;"></p></div>
                     <div class="stat"><p class="label" data-i18n="moderation_total_earnings">Tüm zamanlar kazancı</p><p class="value" id="admin-earn-total">-</p><p class="muted small" id="admin-earn-total-count" style="margin:6px 0 0;"></p></div>
+                    <div class="stat"><p class="label" data-i18n="moderation_popularity_pool">Popülerlik havuzu (bu ay)</p><p class="value" id="admin-earn-popularity">-</p><p class="muted small" id="admin-earn-popularity-note" style="margin:6px 0 0;"></p></div>
                 </div>
                 <p class="muted" style="margin-top:14px;" data-i18n="moderation_earnings_note">Bu değerler platform + rezerv payından gelen uygulama sahibi kazancını gösterir.</p>
 

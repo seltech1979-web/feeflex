@@ -2483,7 +2483,39 @@ app.get("/api/admin/earnings", async (req, res) => {
         const user = await getAuthUser(req);
         if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
         const summary = await getAdminEarningsSummary();
-        return res.json({ success: true, ...summary });
+
+        // Popülerlik (Top10) havuzu: bu ay için ayrılan tutar
+        let top10RewardPoolPi = 0;
+        try {
+            const pricing = await getPricingConfig();
+            const now = new Date();
+            const monthKey = now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0');
+            const monthPool = Number(await getProratedMonthPool(monthKey)) || 0;
+            const split = revenueSplitFromPricing(pricing);
+            const platformPool = monthPool * split.platform;
+            const reservePool = monthPool * split.reserve;
+            let uploadFees = 0;
+            let featureFees = 0;
+            try {
+                const { pool } = require('./db');
+                if (pool) {
+                    const feat = await pool.query(`select coalesce(sum(amount_pi),0) as total from movie_features where created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`);
+                    featureFees = Number(feat.rows[0].total || 0);
+                    const upRaw = await pool.query(`select value from settings where key='upload_payment_uses' limit 1`);
+                    const map = upRaw.rows[0] ? JSON.parse(upRaw.rows[0].value) : {};
+                    const ids = Object.keys(map || {});
+                    if (ids.length) {
+                        const up = await pool.query(`select coalesce(sum(amount),0) as total from payments where status='completed' and payment_id = any($1::text[]) and created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`, [ids]);
+                        uploadFees = Number(up.rows[0].total || 0);
+                    }
+                }
+            } catch (_) {}
+            const ownerPool = platformPool + reservePool + uploadFees + featureFees;
+            const pct = Number(pricing.top10RewardPercent || 0) / 100;
+            top10RewardPoolPi = ownerPool * pct;
+        } catch (_) {}
+
+        return res.json({ success: true, ...summary, top10RewardPoolPi });
     } catch (error) {
         console.error("Admin earnings error:", error);
         return res.status(500).json({ success: false, error: "Kazanç özeti alınamadı." });
