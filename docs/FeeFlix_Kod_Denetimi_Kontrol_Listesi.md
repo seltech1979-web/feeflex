@@ -114,7 +114,7 @@
 
 - [x] Backend admin kontrolü yalnızca `ADMIN_PI_UIDS` ile yapılıyor (kullanıcı adı fallback'i kaldırıldı).
 - [x] Frontend'deki `dogotrader` kullanıcı adı admin fallback'i kaldırıldı.
-- [ ] **Deploy notu:** Production'da admin UID'leri `ADMIN_PI_UIDS` içinde yoksa admin erişimi kaybolur; deploy öncesi env doğrulanmalı.
+- [x] Deploy doğrulaması: Render `ADMIN_PI_UIDS` ayarlı ve DB’deki admin UID ile eşleşiyor (kullanıcı doğruladı).
 
 ---
 
