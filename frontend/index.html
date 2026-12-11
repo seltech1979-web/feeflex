@@ -3804,8 +3804,6 @@ function renderPopularity(movies) {
                 .sort(function (a, b) {
                     const diff = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
                     if (diff !== 0) return diff;
-                    const diff2 = Number(b.view_count || 0) - Number(a.view_count || 0);
-                    if (diff2 !== 0) return diff2;
                     return new Date(b.created_at || 0) - new Date(a.created_at || 0);
                 });
         } else {
@@ -3882,8 +3880,6 @@ function sortedHomeMovies() {
         return list.sort(function (a, b) {
             const diff = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
             if (diff !== 0) return diff;
-            const diff2 = Number(b.view_count || 0) - Number(a.view_count || 0);
-            if (diff2 !== 0) return diff2;
             return new Date(b.created_at || 0) - new Date(a.created_at || 0);
         });
     }
