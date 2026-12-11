@@ -3876,19 +3876,15 @@ function sortedHomeMovies() {
         });
     }
 
-    // Son Eklenenler: aktif öne çıkarma olanlar önce (ödeme desc, sonra puan desc), sonra en yeni
+    // Son Eklenenler: (öne çıkarma tutarı + 1) * (popülerlik puanı + 1) desc; eşitse en yeni üstte
     return list.sort(function (a, b) {
-        const af = a.featured_active ? 1 : 0;
-        const bf = b.featured_active ? 1 : 0;
-        if (bf !== af) return bf - af;
-        if (af && bf) {
-            const ad = Number(a.featured_amount || 0);
-            const bd = Number(b.featured_amount || 0);
-            if (bd !== ad) return bd - ad;
-            const as = Number(a.feature_score || 0);
-            const bs = Number(b.feature_score || 0);
-            if (bs !== as) return bs - as;
-        }
+        const aAmt = Number(a.featured_amount || 0);
+        const bAmt = Number(b.featured_amount || 0);
+        const aScore = Number(a.feature_score || 0);
+        const bScore = Number(b.feature_score || 0);
+        const aRank = (aAmt + 1) * (aScore + 1);
+        const bRank = (bAmt + 1) * (bScore + 1);
+        if (bRank !== aRank) return bRank - aRank;
         return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
 }
