@@ -6175,7 +6175,7 @@ async function savePayoutWalletUI() {
     const status = document.getElementById('profile-payout-wallet-status');
     if (!token) { if (status) status.textContent = 'Oturum gerekli.'; return; }
     const rawVal = String((el && el.value) || '').trim();
-    if (el && el.dataset.walletVerified === '1' && rawVal === '********************************************************') {
+    if (el && el.dataset.walletVerified === '1' && rawVal === '****************************\n****************************') {
         if (status) status.textContent = 'Cüzdan adresi zaten doğrulanmış.';
         return;
     }
@@ -6410,7 +6410,7 @@ async function loadProfile() {
                 '<h3 style="margin:0 0 8px 0;">Ödeme Cüzdanı (Pi)</h3>' +
                 '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">Kazanç ödemelerinin gönderileceği Pi cüzdan adresini gir (G ile başlar, 56 karakter, A-Z ve 2-7).</p>' +
                 '<div style="display:flex;gap:8px;align-items:stretch;max-width:860px;flex-wrap:nowrap;">' +
-                    '<textarea id="profile-payout-wallet" rows="2" maxlength="56" data-wallet-verified="' + (pwInputMasked ? '1' : '0') + '" placeholder="G ile başlayan 56 karakter Pi cüzdan adresi" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" onfocus="if(this.dataset.walletVerified===\'1\' && this.value===\'********************************************************\'){this.value=\'\';}" oninput="this.dataset.walletVerified=\'0\';this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml(pwInputMasked ? '********************************************************' : ((data.user && data.user.payoutWallet) || '')) + '</textarea>' +
+                    '<textarea id="profile-payout-wallet" rows="2" maxlength="56" data-wallet-verified="' + (pwInputMasked ? '1' : '0') + '" placeholder="G ile başlayan 56 karakter Pi cüzdan adresi" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" onfocus="if(this.dataset.walletVerified===\'1\' && this.value===\'****************************\n****************************\'){this.value=\'\';}" oninput="this.dataset.walletVerified=\'0\';this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml(pwInputMasked ? '****************************\n****************************' : ((data.user && data.user.payoutWallet) || '')) + '</textarea>' +
                     '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="min-width:96px;padding:10px 14px;font-size:13px;align-self:stretch;flex:0 0 auto;">Kaydet</button>' +
                 '</div>' +
                 '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +
