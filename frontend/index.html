@@ -5383,9 +5383,9 @@ async function closePayoutPeriodUI() {
 let _payoutWalletCopy = '';
 function copyPayoutWallet() {
     const v = String(_payoutWalletCopy || '');
-    if (!v) { alert('C?zdan adresi yok'); return; }
+    if (!v) { alert('Cüzdan adresi yok'); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(v).then(function(){ alert('Kopyaland?'); }).catch(function(){ alert('Kopyalanamad?'); });
+        navigator.clipboard.writeText(v).then(function(){ alert('Kopyalandı'); }).catch(function(){ alert('Kopyalanamadı'); });
     } else {
         alert(v);
     }
@@ -5400,24 +5400,24 @@ function openPayoutPayUI(month, piUid, username, amountPi, wallet) {
     const modal = document.getElementById('movie-modal');
     if (!body || !modal) return;
     body.innerHTML =
-        '<h2>?deme</h2>' +
-        '<p class="muted" style="margin-top:-4px;">A2U Test Pi ?demesi (uygulama -> kullan?c?)</p>' +
+        '<h2>Ödeme</h2>' +
+        '<p class="muted" style="margin-top:-4px;">A2U Test Pi ödemesi (uygulama -> kullanıcı)</p>' +
         '<div class="profile-grid profile-grid-pair" style="margin-top:10px;">' +
-            '<div class="stat"><p class="label">Kullan?c?</p><p class="value" style="font-size:16px;">' + escapeHtml(username || piUid) + '</p></div>' +
-            '<div class="stat"><p class="label">?denecek</p><p class="value" style="font-size:16px;">' + escapeHtml(formatPiExact(amt)) + ' Pi</p></div>' +
+            '<div class="stat"><p class="label">Kullanıcı</p><p class="value" style="font-size:16px;">' + escapeHtml(username || piUid) + '</p></div>' +
+            '<div class="stat"><p class="label">Ödenecek</p><p class="value" style="font-size:16px;">' + escapeHtml(formatPiExact(amt)) + ' Pi</p></div>' +
         '</div>' +
         '<div class="payments" style="margin-top:12px;">' +
-            '<p class="label" style="margin:0 0 6px 0;">C?zdan Adresi</p>' +
+            '<p class="label" style="margin:0 0 6px 0;">Cüzdan Adresi</p>' +
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
                 '<span style="display:inline-block;padding:8px 12px;border-radius:10px;background:#7B3FE4;color:#fff;font-size:12px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span>' +
                 '<button type="button" class="btn ghost" onclick="copyPayoutWallet()" style="padding:8px 10px;font-size:12px;">Kopyala</button>' +
             '</div>' +
-            '<p class="muted" style="margin:10px 0 0;font-size:12px;word-break:break-all;">' + escapeHtml(pw || 'C?zdan adresi yok') + '</p>' +
+            '<p class="muted" style="margin:10px 0 0;font-size:12px;word-break:break-all;">' + escapeHtml(pw || 'Cüzdan adresi yok') + '</p>' +
         '</div>' +
-        '<div id="payout-pay-status" class="muted" style="margin-top:12px;font-size:12px;white-space:pre-wrap;">?deme ba?lat?lmad?.</div>' +
+        '<div id="payout-pay-status" class="muted" style="margin-top:12px;font-size:12px;white-space:pre-wrap;">Ödeme başlatılmadı.</div>' +
         '<div class="modal-actions">' +
-            '<button type="button" class="btn gold" id="payout-pay-send-btn" onclick="sendPayoutA2UUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">Test Pi G?nder</button>' +
-            '<button type="button" class="btn ghost" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">?dendi olarak i?aretle</button>' +
+            '<button type="button" class="btn gold" id="payout-pay-send-btn" onclick="sendPayoutA2UUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">Test Pi Gönder</button>' +
+            '<button type="button" class="btn ghost" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">Ödendi olarak işaretle</button>' +
             '<button type="button" class="btn ghost" onclick="closeMovie()">Kapat</button>' +
         '</div>';
     modal.classList.add('open');
@@ -5428,8 +5428,8 @@ async function sendPayoutA2UUI(month, piUid) {
     if (!token) { alert('Oturum gerekli.'); return; }
     const btn = document.getElementById('payout-pay-send-btn');
     const status = document.getElementById('payout-pay-status');
-    if (btn) { btn.disabled = true; btn.textContent = 'G?nderiliyor...'; }
-    if (status) status.textContent = 'A2U ?deme iste?i g?nderiliyor...';
+    if (btn) { btn.disabled = true; btn.textContent = 'Gönderiliyor...'; }
+    if (status) status.textContent = 'A2U ödeme isteği gönderiliyor...';
     try {
         const res = await fetch(API_BASE + '/api/admin/payouts/pay', {
             method: 'POST',
@@ -5438,9 +5438,9 @@ async function sendPayoutA2UUI(month, piUid) {
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
-            const msg = (data && data.error) || '?deme ba?ar?s?z.';
+            const msg = (data && data.error) || 'Ödeme başarısız.';
             if (status) status.textContent = 'Hata: ' + msg + (data && data.paymentId ? '\nPayment ID: ' + data.paymentId : '') + (data && data.txid ? '\nTXID: ' + data.txid : '');
-            if (btn) { btn.disabled = false; btn.textContent = 'Test Pi G?nder'; }
+            if (btn) { btn.disabled = false; btn.textContent = 'Test Pi Gönder'; }
             return;
         }
         const lines = [
@@ -5450,11 +5450,11 @@ async function sendPayoutA2UUI(month, piUid) {
             data.paymentStatus ? ('Pi status: ' + data.paymentStatus) : null
         ].filter(Boolean);
         if (status) status.textContent = lines.join('\n');
-        if (btn) btn.textContent = (data.status === 'paid' ? 'G?nderildi' : '??lem olu?turuldu');
+        if (btn) btn.textContent = (data.status === 'paid' ? 'Gönderildi' : 'İşlem oluşturuldu');
         await loadPayoutLedgerUI(month);
     } catch (e) {
-        if (status) status.textContent = 'Hata: ' + (e.message || '?deme ba?ar?s?z.');
-        if (btn) { btn.disabled = false; btn.textContent = 'Test Pi G?nder'; }
+        if (status) status.textContent = 'Hata: ' + (e.message || 'Ödeme başarısız.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Test Pi Gönder'; }
     }
 }
 

@@ -2628,39 +2628,39 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
         if (!/^\d{4}-\d{2}$/.test(month) || !piUid) return res.status(400).json({ success: false, error: "month ve piUid gerekli." });
 
         const row = await getPayoutLedgerRow(month, piUid);
-        if (!row) return res.status(404).json({ success: false, error: "Kay?t bulunamad?." });
+        if (!row) return res.status(404).json({ success: false, error: "Kayıt bulunamadı." });
         if (String(row.status) === 'paid') {
             return res.json({ success: true, alreadyPaid: true, row });
         }
 
         const amount = Number(row.payable_pi || 0);
-        if (!(amount > 0)) return res.status(400).json({ success: false, error: "?denecek tutar ge?ersiz." });
+        if (!(amount > 0)) return res.status(400).json({ success: false, error: "Ödenecek tutar geçersiz." });
 
         const wallet = String(row.payout_wallet || '').trim().toUpperCase();
         if (!/^G[A-Z2-7]{55}$/.test(wallet)) {
-            return res.status(400).json({ success: false, error: "Kullan?c?n?n ge?erli Pi c?zdan adresi yok." });
+            return res.status(400).json({ success: false, error: "Kullanıcının geçerli Pi cüzdan adresi yok." });
         }
 
         const apiKey = await getPiApiKey();
         const walletPrivateSeed = String(process.env.PI_WALLET_PRIVATE_SEED || process.env.PI_PRIVATE_SEED || '').trim();
-        if (!apiKey) return res.status(503).json({ success: false, error: "?deme yap?land?rmas? eksik (PI_API_KEY)." });
+        if (!apiKey) return res.status(503).json({ success: false, error: "Ödeme yapılandırması eksik (PI_API_KEY)." });
         if (!walletPrivateSeed) {
             return res.status(503).json({
                 success: false,
                 code: 'a2u_not_configured',
-                error: "A2U ?deme i?in PI_WALLET_PRIVATE_SEED (uygulama c?zdan private seed) backend env'de tan?ml? olmal?. Testnet Pi Developer Portal > Wallet ayarlar?ndan al?n?r."
+                error: "A2U ödeme için PI_WALLET_PRIVATE_SEED (uygulama cüzdan private seed) backend env'de tanımlı olmalı. Testnet Pi Developer Portal > Wallet ayarlarından alınır."
             });
         }
 
-        await setPayoutStatus(month, piUid, { status: 'processing', paidBy: user.uid, note: 'A2U ?deme ba?lat?ld?' });
+        await setPayoutStatus(month, piUid, { status: 'processing', paidBy: user.uid, note: 'A2U ödeme başlatıldı' });
 
         let PiNetwork = null;
         try {
             PiNetwork = require('pi-backend');
             PiNetwork = PiNetwork && PiNetwork.default ? PiNetwork.default : PiNetwork;
         } catch (e) {
-            await setPayoutStatus(month, piUid, { status: 'failed', paidBy: user.uid, note: 'pi-backend paketi bulunamad?' });
-            return res.status(500).json({ success: false, error: "pi-backend paketi y?kl? de?il. Deploy/build gerekli." });
+            await setPayoutStatus(month, piUid, { status: 'failed', paidBy: user.uid, note: 'pi-backend paketi bulunamadı' });
+            return res.status(500).json({ success: false, error: "pi-backend paketi yüklü değil. Deploy/build gerekli." });
         }
 
         const pi = new PiNetwork(apiKey, walletPrivateSeed);
@@ -2721,7 +2721,7 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
             }
 
             if (!paymentId) {
-                throw new Error('Pi ?deme kimli?i al?namad?.');
+                throw new Error('Pi ödeme kimliği alınamadı.');
             }
 
             const ref = txid ? `txid:${txid}` : `payment:${paymentId}`;
@@ -2734,7 +2734,7 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
             });
 
             try {
-                await createNotification(piUid, 'payout_paid', '?deme g?nderildi', `${month} d?nemi i?in ${amount.toFixed(6)} Pi ?deme i?lemi ba?lat?ld?/g?nderildi. Ref: ${ref}`, { month, amount, paymentId, txid, wallet });
+                await createNotification(piUid, 'payout_paid', 'Ödeme gönderildi', `${month} dönemi için ${amount.toFixed(6)} Pi ödeme işlemi başlatıldı/gönderildi. Ref: ${ref}`, { month, amount, paymentId, txid, wallet });
             } catch (e) { console.error('payout notify error:', e.message); }
 
             return res.json({
@@ -2748,7 +2748,7 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
                 row: updated
             });
         } catch (e) {
-            const msg = (e && (e.message || e.toString())) || 'A2U ?deme ba?ar?s?z.';
+            const msg = (e && (e.message || e.toString())) || 'A2U ödeme başarısız.';
             console.error('A2U payout error:', msg, e && e.response?.data ? e.response.data : '');
             await setPayoutStatus(month, piUid, {
                 status: 'failed',
@@ -2757,11 +2757,11 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
                 note: `A2U hata: ${String(msg).slice(0,180)}`
             });
             const failedRow = await getPayoutLedgerRow(month, piUid);
-            return res.status(502).json({ success: false, error: "A2U ?deme ba?ar?s?z: " + String(msg).slice(0,200), paymentId, txid, row: failedRow });
+            return res.status(502).json({ success: false, error: "A2U ödeme başarısız: " + String(msg).slice(0,200), paymentId, txid, row: failedRow });
         }
     } catch (error) {
         console.error("Admin payout pay error:", error);
-        return res.status(500).json({ success: false, error: "A2U ?deme ba?lat?lamad?." });
+        return res.status(500).json({ success: false, error: "A2U ödeme başlatılamadı." });
     }
 });
 
@@ -2774,7 +2774,7 @@ app.post("/api/admin/payouts/refresh", async (req, res) => {
         const piUid = String(body.piUid || '').trim();
         if (!/^\d{4}-\d{2}$/.test(month) || !piUid) return res.status(400).json({ success: false, error: "month ve piUid gerekli." });
         const row = await getPayoutLedgerRow(month, piUid);
-        if (!row) return res.status(404).json({ success: false, error: "Kay?t bulunamad?." });
+        if (!row) return res.status(404).json({ success: false, error: "Kayıt bulunamadı." });
         const ref = String(row.payment_ref || '');
         const paymentId = ref.startsWith('payment:') ? ref.slice(8) : null;
         if (!paymentId) return res.json({ success: true, row, message: 'payment_id yok' });
@@ -2791,12 +2791,12 @@ app.post("/api/admin/payouts/refresh", async (req, res) => {
             status: verified ? 'paid' : (row.status || 'processing'),
             paidBy: user.uid,
             paymentRef: txid ? `txid:${txid}` : ref,
-            note: verified ? `A2U do?ruland?${txid ? ' txid:'+txid : ''}` : (row.note || null)
+            note: verified ? `A2U doğrulandı${txid ? ' txid:'+txid : ''}` : (row.note || null)
         });
         return res.json({ success: true, row: updated, payment: p });
     } catch (error) {
         console.error('Admin payout refresh error:', error);
-        return res.status(500).json({ success: false, error: 'Durum al?namad?.' });
+        return res.status(500).json({ success: false, error: 'Durum alınamadı.' });
     }
 });
 
