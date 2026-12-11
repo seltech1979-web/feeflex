@@ -5161,11 +5161,11 @@ let _movieSwipeY = 0;
 let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
-    const domIds = Array.from(document.querySelectorAll('.movie-card[data-id]'))
+    // Ana sayfada o anda görünen kart sırası (filtre/sıralama dahil)
+    return Array.from(document.querySelectorAll('.movie-card[data-id]'))
+        .filter(function (el) { return !!(el && el.offsetParent !== null); })
         .map(function (el) { return String(el.getAttribute('data-id') || ''); })
         .filter(Boolean);
-    if (domIds.length) return domIds;
-    return Array.isArray(homeMovies) ? homeMovies.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
 }
 
 function updateMovieNavButtons() {
