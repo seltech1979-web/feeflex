@@ -1260,7 +1260,7 @@ app.get("/api/revenue", async (req, res) => {
         );
 
         // Popülerlik (Top 10) ödülü: platform+rezerv+yükleme+öne çıkarma havuzunun %top10RewardPercent'i
-        // Eşit dağıtım: ilk 10 film (skora göre) arasında eşit bölünür; aynı üreticinin birden fazla filmi varsa her film payı ayrıca yazılır.
+        // Dağıtım: ilk 10 film (skora göre) arasında puanlama sistemine göre skor ağırlıklı bölünür; aynı üreticinin birden fazla filmi varsa her film payı ayrıca yazılır.
         let myPopularityPi = 0;
         let top10RewardPoolPi = 0;
         try {
@@ -1287,14 +1287,16 @@ app.get("/api/revenue", async (req, res) => {
 
             const ranked = movies.map((m) => {
                 const score = (Number(m.view_count || 0) * 0.40) + (Number(m.comment_count || 0) * 0.30) + (Number(m.like_count || 0) * 0.20) + (Number(m.favorite_count || 0) * 0.10) + (Number(m.avg_rating || 0) * 0.50);
-                return { id: m.id, creator_pi_uid: m.creator_pi_uid, score };
+                return { id: m.id, creator_pi_uid: m.creator_pi_uid, score: Number(score.toFixed(6)) };
             }).sort((a, b) => b.score - a.score || String(a.id).localeCompare(String(b.id)));
 
-            const top = ranked.slice(0, 10);
-            const perFilm = top.length > 0 ? (top10RewardPoolPi / top.length) : 0;
-            if (user && perFilm > 0) {
+            const top = ranked.slice(0, 10).filter((x) => x.score > 0);
+            const scoreSum = top.reduce((s, x) => s + x.score, 0);
+            if (user && top10RewardPoolPi > 0 && scoreSum > 0) {
                 for (const item of top) {
-                    if (item.creator_pi_uid === user.uid) myPopularityPi += perFilm;
+                    if (item.creator_pi_uid === user.uid) {
+                        myPopularityPi += top10RewardPoolPi * (item.score / scoreSum);
+                    }
                 }
             }
         } catch (e) {
