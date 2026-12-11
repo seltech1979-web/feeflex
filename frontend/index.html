@@ -6170,13 +6170,22 @@ async function savePayoutWalletUI() {
         return;
     }
     try {
+        if (status) status.textContent = 'Cüzdan kontrol ediliyor...';
         const res = await fetch(API_BASE + '/api/profile/payout-wallet', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
             body: JSON.stringify({ payoutWallet })
         });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Kaydedilemedi.');
+        if (!res.ok || !data.success) {
+            if (data && data.code === 'wallet_not_active') {
+                alert(data.error || 'Bu Pi cüzdan adresi aktif değil veya henüz oluşturulmamış.');
+                if (el) el.value = '';
+                if (status) status.textContent = '';
+                return;
+            }
+            throw new Error((data && data.error) || 'Kaydedilemedi.');
+        }
         if (status) status.textContent = payoutWallet ? 'Kaydedildi.' : 'Cüzdan adresi temizlendi.';
     } catch (e) {
         if (status) status.textContent = e.message || 'Hata';

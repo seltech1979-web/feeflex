@@ -1630,6 +1630,30 @@ app.post("/api/profile/payout-wallet", async (req, res) => {
         if (wallet && !/^G[A-Z2-7]{55}$/.test(wallet)) {
             return res.status(400).json({ success: false, error: "Geçersiz Pi cüzdan adresi. G ile başlamalı, 56 karakter olmalı (A-Z ve 2-7)." });
         }
+
+        if (wallet) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 8000);
+                const r = await fetch('https://api.mainnet.minepi.com/accounts/' + encodeURIComponent(wallet), {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                if (r.status === 404) {
+                    return res.status(400).json({ success: false, code: 'wallet_not_active', error: 'Bu Pi cüzdan adresi aktif değil veya henüz oluşturulmamış.' });
+                }
+                if (!r.ok) {
+                    return res.status(502).json({ success: false, code: 'wallet_check_failed', error: 'Cüzdan doğrulaması yapılamadı. Lütfen tekrar dene.' });
+                }
+                // 200 OK => aktif
+            } catch (e) {
+                console.error('Payout wallet activation check error:', e && e.message ? e.message : e);
+                return res.status(502).json({ success: false, code: 'wallet_check_failed', error: 'Cüzdan doğrulaması yapılamadı. Lütfen tekrar dene.' });
+            }
+        }
+
         await setUserPayoutWallet(user.uid, wallet);
         return res.json({ success: true, payoutWallet: wallet });
     } catch (error) {
