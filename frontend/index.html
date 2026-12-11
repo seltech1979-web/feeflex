@@ -5162,10 +5162,13 @@ let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
     // Ana sayfada o anda görünen kart sırası (filtre/sıralama dahil)
-    return Array.from(document.querySelectorAll('.movie-card[data-id]'))
-        .filter(function (el) { return !!(el && el.offsetParent !== null); })
+    const cards = Array.from(document.querySelectorAll('.movie-card[data-id]'));
+    const ids = cards
         .map(function (el) { return String(el.getAttribute('data-id') || ''); })
         .filter(Boolean);
+    if (ids.length) return ids;
+    // fallback: ana liste
+    return Array.isArray(homeMovies) ? homeMovies.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
 }
 
 function updateMovieNavButtons() {
