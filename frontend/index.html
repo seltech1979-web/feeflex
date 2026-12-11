@@ -3878,18 +3878,22 @@ function sortedHomeMovies() {
     const list = Array.isArray(homeMovies) ? homeMovies.slice() : [];
 
     if (homeSort === "monthly") {
+        // Keşfet aylık popülerlik ile aynı sıralama
         return list.sort(function (a, b) {
-            const diff = Number(b.this_month_view_count) - Number(a.this_month_view_count);
+            const diff = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
             if (diff !== 0) return diff;
-            return Number(b.view_count) - Number(a.view_count);
+            const diff2 = Number(b.view_count || 0) - Number(a.view_count || 0);
+            if (diff2 !== 0) return diff2;
+            return new Date(b.created_at || 0) - new Date(a.created_at || 0);
         });
     }
 
     if (homeSort === "all") {
+        // Keşfet genel popülerlik ile aynı sıralama
         return list.sort(function (a, b) {
-            const diff = Number(b.view_count) - Number(a.view_count);
+            const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
             if (diff !== 0) return diff;
-            return Number(b.this_month_view_count) - Number(a.this_month_view_count);
+            return new Date(b.created_at || 0) - new Date(a.created_at || 0);
         });
     }
 
