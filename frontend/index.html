@@ -278,6 +278,7 @@ const I18N = {
         my_earnings: "Senin Kazancın",
         my_earnings_viewer: "İzleme kazancı",
         my_earnings_creator: "Yükleyici kazancı",
+        my_earnings_popularity: "Popülerlik kazancı",
         my_earnings_total: "Toplam kazanç",
         revenue_empty: "Henüz izlenme verisi yok. Aboneler film izledikçe burada birikir.",
         revenue_login_hint: "Kazancını ve izleme geçmişini görmek için Pi Network ile giriş yap.",
@@ -586,6 +587,7 @@ const I18N = {
         my_earnings: "Your Earnings",
         my_earnings_viewer: "Viewing earnings",
         my_earnings_creator: "Creator earnings",
+        my_earnings_popularity: "Popularity earnings",
         my_earnings_total: "Total earnings",
         revenue_empty: "No view data yet. It builds up as subscribers watch films.",
         revenue_login_hint: "Sign in with Pi Network to see your earnings and viewing history.",
@@ -873,6 +875,7 @@ const I18N = {
         my_earnings: "Tus ingresos",
         my_earnings_viewer: "Ganancias por visualización",
         my_earnings_creator: "Ganancias de creador",
+        my_earnings_popularity: "Ganancias por popularidad",
         my_earnings_total: "Ganancia total",
         revenue_empty: "Aún no hay datos de reproducciones. Se acumulan cuando los suscriptores ven películas.",
         revenue_login_hint: "Inicia sesión con Pi Network para ver tus ingresos y tu historial de visualizaciones.",
@@ -1181,6 +1184,7 @@ const I18N = {
         my_earnings: "أرباحك",
         my_earnings_viewer: "أرباح المشاهدة",
         my_earnings_creator: "أرباح المنشئ",
+        my_earnings_popularity: "أرباح الشعبية",
         my_earnings_total: "إجمالي الأرباح",
         revenue_empty: "لا توجد بيانات مشاهدات بعد. تتراكم عندما يشاهد المشتركون الأفلام.",
         revenue_login_hint: "سجّل الدخول عبر Pi Network لعرض أرباحك وسجل مشاهداتك.",
@@ -1489,6 +1493,7 @@ const I18N = {
         my_earnings: "你的收益",
         my_earnings_viewer: "观看收益",
         my_earnings_creator: "创作者收益",
+        my_earnings_popularity: "人气收益",
         my_earnings_total: "总收益",
         revenue_empty: "暂无观看数据。随着订阅者观看，这里会累积。",
         revenue_login_hint: "使用 Pi Network 登录以查看你的收益和观看记录。",
@@ -1839,6 +1844,7 @@ const I18N = {
         my_earnings: "내 수익",
         my_earnings_viewer: "시청 수익",
         my_earnings_creator: "크리에이터 수익",
+        my_earnings_popularity: "인기 수익",
         my_earnings_total: "총 수익",
         revenue_empty: "아직 시청 데이터가 없습니다. 구독자가 영화를 볼수록 쌓입니다.",
         revenue_login_hint: "Pi Network로 로그인하여 수익과 시청 기록을 확인하세요.",
@@ -2147,6 +2153,7 @@ const I18N = {
         my_earnings: "Vos revenus",
         my_earnings_viewer: "Revenus de visionnage",
         my_earnings_creator: "Revenus de créateur",
+        my_earnings_popularity: "Revenus de popularité",
         my_earnings_total: "Revenus totaux",
         revenue_empty: "Pas encore de données de vues. Elles s'accumulent quand les abonnés regardent des films.",
         revenue_login_hint: "Connectez-vous avec Pi Network pour voir vos revenus et votre historique de visionnage.",
@@ -2455,6 +2462,7 @@ const I18N = {
         my_earnings: "Deine Einnahmen",
         my_earnings_viewer: "Einnahmen aus dem Ansehen",
         my_earnings_creator: "Ersteller-Einnahmen",
+        my_earnings_popularity: "Beliebtheits-Einnahmen",
         my_earnings_total: "Gesamteinnahmen",
         revenue_empty: "Noch keine Aufrufdaten. Sie sammeln sich, wenn Abonnenten Filme ansehen.",
         revenue_login_hint: "Melde dich mit Pi Network an, um deine Einnahmen und deinen Sehverlauf zu sehen.",
@@ -2763,6 +2771,7 @@ const I18N = {
         my_earnings: "Ваш доход",
         my_earnings_viewer: "Доход от просмотров",
         my_earnings_creator: "Доход автора",
+        my_earnings_popularity: "Доход от популярности",
         my_earnings_total: "Общий доход",
         revenue_empty: "Пока нет данных о просмотрах. Они появятся, когда подписчики начнут смотреть фильмы.",
         revenue_login_hint: "Войдите через Pi Network, чтобы увидеть свой доход и историю просмотров.",
@@ -3029,6 +3038,7 @@ const I18N = {
         my_earnings: "Dina intäkter",
         my_earnings_viewer: "Visningsintäkter",
         my_earnings_creator: "Skaparintäkter",
+        my_earnings_popularity: "Popularitetsintäkter",
         my_earnings_total: "Total intäkt",
         revenue_empty: "Inga visningsdata än. De samlas när prenumeranter tittar på filmer.",
         revenue_login_hint: "Logga in med Pi Network för att se dina intäkter och din tittarhistorik.",
@@ -6813,9 +6823,10 @@ async function loadRevenue() {
         const reservePct = Math.round(data.split.reserve * 100);
 
         // Kişisel kazanç satırı yalnızca giriş yapan kullanıcıya gösterilir
-        const myTotal = Number(data.myEarnings && data.myEarnings.totalPi ? data.myEarnings.totalPi : 0);
         const myCreator = Number(data.myEarnings && data.myEarnings.creatorTotalPi ? data.myEarnings.creatorTotalPi : 0);
-        const myViewer = Number((myTotal - myCreator).toFixed(6));
+        const myPopularity = Number(data.myEarnings && data.myEarnings.popularityPi ? data.myEarnings.popularityPi : 0);
+        const myViewer = Number(data.myEarnings && data.myEarnings.viewerTotalPi ? data.myEarnings.viewerTotalPi : (Number(data.myEarnings && data.myEarnings.totalPi ? data.myEarnings.totalPi : 0) - myCreator));
+        const myTotal = Number(data.myEarnings && data.myEarnings.totalPi ? data.myEarnings.totalPi : (myViewer + myCreator + myPopularity));
         const earningsHtml = loggedIn
             ? '<div class="revenue-total">' +
                   '<p style="margin:0 0 8px 0;">' + escapeHtml(t("my_earnings")) + ': <strong>' + escapeHtml(formatPiExact(myTotal)) + ' Pi</strong></p>' +
@@ -6824,6 +6835,7 @@ async function loadRevenue() {
                       '<tbody>' +
                         '<tr><td>' + escapeHtml(t("my_earnings_viewer")) + '</td><td>' + escapeHtml(formatPiExact(myViewer)) + ' Pi</td></tr>' +
                         '<tr><td>' + escapeHtml(t("my_earnings_creator")) + '</td><td>' + escapeHtml(formatPiExact(myCreator)) + ' Pi</td></tr>' +
+                        '<tr><td>' + escapeHtml(t("my_earnings_popularity")) + '</td><td>' + escapeHtml(formatPiExact(myPopularity)) + ' Pi</td></tr>' +
                         '<tr style="font-weight:700;"><td>' + escapeHtml(t("my_earnings_total")) + '</td><td>' + escapeHtml(formatPiExact(myTotal)) + ' Pi</td></tr>' +
                       '</tbody>' +
                     '</table>' +

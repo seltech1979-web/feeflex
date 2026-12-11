@@ -1226,17 +1226,15 @@ app.get("/api/revenue", async (req, res) => {
                 const perViewerPi = views > 0 ? viewerPoolPi / views : 0;
 
                 // Aynı kişi aynı filmden yalnızca bir kez kazanç sağlar.
-                // Kendi filmi izleyici kazancı üretmez.
+                // Politika (K4/C): kendi film izleme kazancı da verilir (ayda film başına 1 izlenme).
                 const isOwnFilm = Boolean(user && movie.creator_pi_uid && movie.creator_pi_uid === user.uid);
-                const myViews = isOwnFilm ? 0 : Math.min(1, myViewsByMovie.get(movie.id) || 0);
+                const myViews = Math.min(1, myViewsByMovie.get(movie.id) || 0);
                 const myShare = views > 0 ? myViews / views : 0;
                 const myEstimatedPi = viewerPoolPi * myShare;
 
                 myTotalPi += myEstimatedPi;
 
                 // Üretici olarak kendi filminin gelirinden (üretici payı) kazanç sağlar.
-                // Kendi filmi izleyemediği için izleyici payı (myEstimatedPi) sıfırdır;
-                // üretici kazancı (creatorPi) kişisel kazanca dahil edilir.
                 if (isOwnFilm && creatorPi > 0) {
                     myCreatorTotalPi += creatorPi;
                 }
@@ -1260,6 +1258,48 @@ app.get("/api/revenue", async (req, res) => {
             (sum, row) => sum + row.perViewerPi,
             0
         );
+
+        // Popülerlik (Top 10) ödülü: platform+rezerv+yükleme+öne çıkarma havuzunun %top10RewardPercent'i
+        // Eşit dağıtım: ilk 10 film (skora göre) arasında eşit bölünür; aynı üreticinin birden fazla filmi varsa her film payı ayrıca yazılır.
+        let myPopularityPi = 0;
+        let top10RewardPoolPi = 0;
+        try {
+            let uploadFees = 0;
+            let featureFees = 0;
+            try {
+                const { pool } = require('./db');
+                if (pool) {
+                    const feat = await pool.query(`select coalesce(sum(amount_pi),0) as total from movie_features where created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`);
+                    featureFees = Number(feat.rows[0].total || 0);
+                    const upRaw = await pool.query(`select value from settings where key='upload_payment_uses' limit 1`);
+                    const map = upRaw.rows[0] ? JSON.parse(upRaw.rows[0].value) : {};
+                    const ids = Object.keys(map || {});
+                    if (ids.length) {
+                        const up = await pool.query(`select coalesce(sum(amount),0) as total from payments where status='completed' and payment_id = any($1::text[]) and created_at >= date_trunc('month', now() at time zone 'UTC') and created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'`, [ids]);
+                        uploadFees = Number(up.rows[0].total || 0);
+                    }
+                }
+            } catch (_) {}
+
+            const ownerPool = platformPool + reservePool + uploadFees + featureFees;
+            const pct = Number(revenuePricing.top10RewardPercent || 0) / 100;
+            top10RewardPoolPi = ownerPool * pct;
+
+            const ranked = movies.map((m) => {
+                const score = (Number(m.view_count || 0) * 0.40) + (Number(m.comment_count || 0) * 0.30) + (Number(m.like_count || 0) * 0.20) + (Number(m.favorite_count || 0) * 0.10) + (Number(m.avg_rating || 0) * 0.50);
+                return { id: m.id, creator_pi_uid: m.creator_pi_uid, score };
+            }).sort((a, b) => b.score - a.score || String(a.id).localeCompare(String(b.id)));
+
+            const top = ranked.slice(0, 10);
+            const perFilm = top.length > 0 ? (top10RewardPoolPi / top.length) : 0;
+            if (user && perFilm > 0) {
+                for (const item of top) {
+                    if (item.creator_pi_uid === user.uid) myPopularityPi += perFilm;
+                }
+            }
+        } catch (e) {
+            console.error('Popularity reward calc error:', e && e.message ? e.message : e);
+        }
 
         // ---- Geçmiş ay kazançları ----
         const titleById = new Map(movies.map((movie) => [movie.id, movie.title]));
@@ -1354,10 +1394,13 @@ app.get("/api/revenue", async (req, res) => {
                 reserve: reservePool
             },
             totalViews,
+            top10RewardPoolPi,
             myEarnings: {
                 loggedIn: Boolean(user),
-                totalPi: myTotalPi + myCreatorTotalPi,
-                creatorTotalPi: myCreatorTotalPi
+                viewerTotalPi: myTotalPi,
+                creatorTotalPi: myCreatorTotalPi,
+                popularityPi: myPopularityPi,
+                totalPi: myTotalPi + myCreatorTotalPi + myPopularityPi
             },
             perViewerTotalPi,
             history,
