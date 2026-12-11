@@ -1894,7 +1894,9 @@ async function listPayoutLedger(month) {
              from payout_ledger l
              left join users u on u.pi_uid = l.pi_uid
              where l.month = $1
-             order by (case when l.status = 'paid' then 1 else 0 end) asc, l.payable_pi desc, l.total_pi desc, coalesce(u.username, l.username) asc`,
+             order by (case when l.status = 'paid' then 1 else 0 end) asc,
+                      (case when coalesce(u.payout_wallet, '') = '' then 1 else 0 end) asc,
+                      l.payable_pi desc, l.total_pi desc, coalesce(u.username, l.username) asc`,
             [month]
         );
         return rows;
