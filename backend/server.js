@@ -1647,7 +1647,12 @@ app.post("/api/profile/payout-wallet", async (req, res) => {
                 if (!r.ok) {
                     return res.status(502).json({ success: false, code: 'wallet_check_failed', error: 'Cüzdan doğrulaması yapılamadı. Lütfen tekrar dene.' });
                 }
-                // 200 OK => aktif
+                // 200 OK => aktif; ek kontrol: dönen account_id/id girilen adresle aynı olmalı
+                const account = await r.json().catch(() => null);
+                const returnedId = String((account && (account.account_id || account.id)) || '').trim().toUpperCase();
+                if (!returnedId || returnedId !== wallet) {
+                    return res.status(502).json({ success: false, code: 'wallet_check_failed', error: 'Cüzdan doğrulaması beklenen yanıtı vermedi. Lütfen tekrar dene.' });
+                }
             } catch (e) {
                 console.error('Payout wallet activation check error:', e && e.message ? e.message : e);
                 return res.status(502).json({ success: false, code: 'wallet_check_failed', error: 'Cüzdan doğrulaması yapılamadı. Lütfen tekrar dene.' });
