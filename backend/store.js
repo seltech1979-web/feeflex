@@ -1894,7 +1894,7 @@ async function listPayoutLedger(month) {
              from payout_ledger l
              left join users u on u.pi_uid = l.pi_uid
              where l.month = $1
-             order by l.payable_pi desc, l.total_pi desc, coalesce(u.username, l.username) asc`,
+             order by (case when l.status = 'paid' then 1 else 0 end) asc, l.payable_pi desc, l.total_pi desc, coalesce(u.username, l.username) asc`,
             [month]
         );
         return rows;
@@ -1902,7 +1902,7 @@ async function listPayoutLedger(month) {
         await ensureUserPayoutWalletColumn();
         const { rows } = await pool.query(
             `select id, month, pi_uid, username, watch_pi, creator_pi, popularity_pi, total_pi, carryover_pi, payable_pi, status, paid_at, paid_by, payment_ref, note, created_at, updated_at
-             from payout_ledger where month = $1 order by payable_pi desc, total_pi desc, username asc`,
+             from payout_ledger where month = $1 order by (case when status = 'paid' then 1 else 0 end) asc, payable_pi desc, total_pi desc, username asc`,
             [month]
         );
         return rows.map(r => ({ ...r, payout_wallet: null }));
