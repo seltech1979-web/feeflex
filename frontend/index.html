@@ -5286,6 +5286,31 @@ function initPayoutMonth() {
     el.value = m;
 }
 
+async function checkPayoutWalletUI() {
+    const token = getSessionToken();
+    const box = document.getElementById('payout-periods');
+    if (!token) { alert('Oturum gerekli.'); return; }
+    if (box) box.innerHTML = '<p class="muted">Cüzdan kontrol ediliyor...</p>';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/payouts/wallet-check', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kontrol başarısız.');
+        const lines = [
+            'App Wallet Public Key: ' + (data.publicKey || '-'),
+            '',
+            'Testnet: ' + (data.testnet && data.testnet.active ? 'AKTİF ✅' : ('AKTİF DEĞİL ❌ (HTTP ' + ((data.testnet && data.testnet.status) || 0) + ')')),
+            'Mainnet: ' + (data.mainnet && data.mainnet.active ? 'AKTİF ✅' : ('AKTİF DEĞİL ❌ (HTTP ' + ((data.mainnet && data.mainnet.status) || 0) + ')'))
+        ];
+        alert(lines.join('\n'));
+        if (box) box.innerHTML = '<pre style="white-space:pre-wrap;font-size:12px;color:#f3ecdf;">' + escapeHtml(lines.join('\n')) + '</pre>';
+    } catch (e) {
+        alert(e.message || 'Hata');
+        if (box) box.innerHTML = '<p class="muted">' + escapeHtml(e.message || 'Hata') + '</p>';
+    }
+}
+
 async function loadPayoutPeriodsUI() {
     const token = getSessionToken();
     const box = document.getElementById('admin-payout-periods');
@@ -8469,6 +8494,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             <input id="payout-month" type="month" style="padding:8px 10px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;">
                         </label>
                         <button type="button" class="btn gold" onclick="closePayoutPeriodUI()" style="padding:8px 14px;font-size:13px;">Dönemi Kapat / Snapshot</button>
+                        <button type="button" class="btn ghost" onclick="checkPayoutWalletUI()" style="padding:8px 14px;font-size:13px;">Cüzdan Kontrol</button>
                         <button type="button" class="btn ghost" onclick="loadPayoutPeriodsUI()" style="padding:8px 14px;font-size:13px;">Yenile</button>
                         <span id="payout-status" class="muted" style="font-size:12px;"></span>
                     </div>

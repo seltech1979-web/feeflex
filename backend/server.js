@@ -2617,6 +2617,42 @@ app.post("/api/admin/payouts/close", async (req, res) => {
     }
 });
 
+app.get("/api/admin/payouts/wallet-check", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const seed = String(process.env.PI_WALLET_PRIVATE_SEED || process.env.PI_PRIVATE_SEED || '').trim();
+        if (!seed) return res.status(400).json({ success: false, error: "PI_WALLET_PRIVATE_SEED tanımlı değil." });
+        let StellarSdk;
+        try { StellarSdk = require('stellar-sdk'); } catch (e) {
+            try { StellarSdk = require('pi-backend/node_modules/stellar-sdk'); } catch (_) {}
+        }
+        if (!StellarSdk || !StellarSdk.Keypair) return res.status(500).json({ success: false, error: "stellar-sdk bulunamadı." });
+        let publicKey;
+        try { publicKey = StellarSdk.Keypair.fromSecret(seed).publicKey(); }
+        catch (e) { return res.status(400).json({ success: false, error: "Seed geçersiz (format hatalı)." }); }
+
+        const checkNet = async (name, url) => {
+            try {
+                const r = await fetch(url + '/accounts/' + encodeURIComponent(publicKey), { headers: { 'Accept': 'application/json' } });
+                const text = await r.text();
+                let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+                return { network: name, url, status: r.status, active: r.status === 200, accountId: data && (data.account_id || data.id) || null };
+            } catch (e) {
+                return { network: name, url, status: 0, active: false, error: e.message || String(e) };
+            }
+        };
+        const [testnet, mainnet] = await Promise.all([
+            checkNet('Pi Testnet', 'https://api.testnet.minepi.com'),
+            checkNet('Pi Mainnet', 'https://api.mainnet.minepi.com')
+        ]);
+        return res.json({ success: true, publicKey, testnet, mainnet });
+    } catch (error) {
+        console.error('payout wallet-check error:', error);
+        return res.status(500).json({ success: false, error: 'Wallet kontrolü başarısız.' });
+    }
+});
+
 app.post("/api/admin/payouts/pay", async (req, res) => {
     try {
         const user = await getAuthUser(req);
