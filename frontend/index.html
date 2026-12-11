@@ -6397,15 +6397,13 @@ async function loadProfile() {
 
         body.innerHTML =
             '<div class="profile-avatar-row">' +
-                '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;">' +
-                    '<div class="profile-avatar-wrap">' + avatarHtml + '</div>' +
-                    '<label class="btn small profile-avatar-btn" style="width:110px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
-                        '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
-                    '</label>' +
-                '</div>' +
+                '<div class="profile-avatar-wrap" style="width:132px;height:132px;min-width:132px;">' + avatarHtml + '</div>' +
                 '<div class="profile-avatar-meta">' +
                     '<p class="profile-avatar-name" style="font-size:28px;line-height:1.1;margin:0;">' + escapeHtml(data.user.username) + '</p>' +
                     (pwMasked ? '<p style="margin:8px 0 0;display:inline-block;padding:6px 12px;border-radius:10px;background:#7B3FE4;color:#fff;font-size:12px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</p>' : '') +
+                    '<div style="margin-top:10px;"><label class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
+                        '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
+                    '</label></div>' +
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
