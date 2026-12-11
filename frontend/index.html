@@ -5158,18 +5158,14 @@ let _movieSwipeY = 0;
 let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
-    // Ana sayfada o anda görünen kart sırası (filtre/sıralama dahil)
-    const cards = Array.from(document.querySelectorAll('#movie-list .movie[data-id]'));
-    const ids = cards
-        .map(function (el) { return String(el.getAttribute('data-id') || ''); })
-        .filter(Boolean);
-    if (ids.length) return ids;
-    // fallback: o anki sıralama/filtre sonucu
+    // Ana sayfada o anda görünen sıralama/filtre ile aynı liste
     try {
         const list = getFilteredHomeMovies();
-        return Array.isArray(list) ? list.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
+        const ids = Array.isArray(list) ? list.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
+        if (ids.length) return ids;
     } catch (_) {}
-    return Array.isArray(homeMovies) ? homeMovies.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
+    const cards = Array.from(document.querySelectorAll('#movie-list .movie[data-id]'));
+    return cards.map(function (el) { return String(el.getAttribute('data-id') || ''); }).filter(Boolean);
 }
 
 function updateMovieNavButtons() {
