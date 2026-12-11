@@ -69,6 +69,29 @@ async function getMovie(id) {
     return memory.movies.find((movie) => movie.id === id) || null;
 }
 
+async function findActiveMovieByVideoUrl(videoUrl, excludeMovieId) {
+    const normalized = String(videoUrl || '').trim();
+    if (!normalized) return null;
+
+    if (hasDb) {
+        const params = [normalized];
+        let sql = `select id, title, status from movies where lower(trim(video_url)) = lower(trim($1)) and status <> 'deleted'`;
+        if (excludeMovieId) {
+            params.push(String(excludeMovieId));
+            sql += ` and id <> $2`;
+        }
+        sql += ' limit 1';
+        const { rows } = await pool.query(sql, params);
+        return rows[0] || null;
+    }
+
+    return (memory.movies || []).find((movie) => {
+        if (!movie || movie.status === 'deleted') return false;
+        if (excludeMovieId && String(movie.id) === String(excludeMovieId)) return false;
+        return String(movie.video_url || '').trim().toLowerCase() === normalized.toLowerCase();
+    }) || null;
+}
+
 // Bir üreticinin yayınlanmış filmleri (istatistik sütunlarıyla)
 async function createMovie(movie) {
     const status = movie.status || 'published';
@@ -1686,6 +1709,7 @@ async function adminDeleteMovie(movieId) {
 module.exports = {
     listMovies,
     getMovie,
+    findActiveMovieByVideoUrl,
     listMoviesByCreator,
     hideMovieForCreator,
     createMovie,

@@ -10,6 +10,7 @@ const crypto = require("crypto");
 const {
     listMovies,
     getMovie,
+    findActiveMovieByVideoUrl,
     listMoviesByCreator,
     hideMovieForCreator,
     createMovie,
@@ -672,6 +673,15 @@ app.put("/api/movies/:id", async (req, res) => {
             if (!yt.ok) return res.status(400).json({ success: false, error: yt.reason });
         }
 
+        const duplicateVideo = await findActiveMovieByVideoUrl(video_url, req.params.id);
+        if (duplicateVideo) {
+            return res.status(409).json({
+                success: false,
+                code: "duplicate_video_url",
+                error: "Bu film linki daha önce eklenmiş. Aynı link tekrar eklenemez."
+            });
+        }
+
         // Video linki değiştiyse film yeniden moderasyona düşer (onaylı içerik sonradan değiştirilemesin).
         const videoChanged = String(existing.video_url || '') !== video_url;
         const nextStatus = videoChanged ? 'pending' : null;
@@ -793,6 +803,15 @@ app.post("/api/movies", async (req, res) => {
         if (isYoutubeUrl(video_url)) {
             const yt = await validateYoutubeEmbeddable(video_url);
             if (!yt.ok) return res.status(400).json({ success: false, error: yt.reason });
+        }
+
+        const duplicateVideo = await findActiveMovieByVideoUrl(video_url);
+        if (duplicateVideo) {
+            return res.status(409).json({
+                success: false,
+                code: "duplicate_video_url",
+                error: "Bu film linki daha önce eklenmiş. Aynı link tekrar eklenemez."
+            });
         }
 
         const base = title.toLowerCase()
@@ -2323,6 +2342,11 @@ app.post("/api/uploads/validate", async (req, res) => {
 
         if (isInstagramReelsUrl(videoUrl)) {
             return res.json({ success: true, ok: false, reason: "Instagram Reels linkleri desteklenmiyor. Lütfen başka bir video linki kullan." });
+        }
+
+        const duplicateVideo = await findActiveMovieByVideoUrl(videoUrl);
+        if (duplicateVideo) {
+            return res.json({ success: true, ok: false, reason: "Bu film linki daha önce eklenmiş. Aynı link tekrar eklenemez." });
         }
 
         if (isYoutubeUrl(videoUrl)) {

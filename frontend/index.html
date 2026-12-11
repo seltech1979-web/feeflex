@@ -4479,6 +4479,11 @@ async function startUploadPayment() {
         const check = await apiPost('/api/uploads/validate', { videoUrl: videoUrl });
         if (!check.ok) {
             alert(check.reason || t('upload_url_invalid'));
+            if (String(check.reason || '').includes('daha önce eklenmiş')) {
+                const up = document.getElementById('up-video-url');
+                if (up) up.value = '';
+                showUploadVideoDuration(null);
+            }
             if (payBtn) payBtn.disabled = false;
             return;
         }
@@ -4653,6 +4658,10 @@ async function submitFilmUpload(event, paymentId) {
         const msg = (err && err.message) ? err.message : t('upload_failed');
         status.textContent = msg;
         alert(msg);
+        if (String(msg).includes('daha önce eklenmiş')) {
+            const up = document.getElementById('up-video-url');
+            if (up) { up.value = ''; showUploadVideoDuration(null); }
+        }
     } finally {
         if (!uploadSubmitLocked) btn.disabled = false;
     }
