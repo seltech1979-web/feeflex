@@ -337,6 +337,7 @@ const I18N = {
         upload_sub_required: "Film eklemek için abonelik gerekli.",
         pay_with_pi: "Pi ile öde",
         moderation_tab_pricing: "Tarife",
+        moderation_tab_payouts: "Ödemeler",
         pricing_title: "Uygulama içi ödeme tarifesi",
         pricing_subscription_price: "Abonelik fiyatı (Pi)",
         pricing_subscription_days: "Abonelik süresi (gün)",
@@ -631,6 +632,7 @@ const I18N = {
         upload_sub_required: "A subscription is required to add a film.",
         pay_with_pi: "Pay with Pi",
         moderation_tab_pricing: "Pricing",
+        moderation_tab_payouts: "Payouts",
         pricing_title: "In-app payment pricing",
         pricing_subscription_price: "Subscription price (Pi)",
         pricing_subscription_days: "Subscription duration (days)",
@@ -925,6 +927,7 @@ const I18N = {
         upload_sub_required: "Se requiere una suscripción para añadir una película.",
         pay_with_pi: "Pagar con Pi",
         moderation_tab_pricing: "Tarifas",
+        moderation_tab_payouts: "Pagos",
         pricing_title: "Tarifas de pagos en la app",
         pricing_subscription_price: "Precio de suscripción (Pi)",
         pricing_subscription_days: "Duración de la suscripción (días)",
@@ -1219,6 +1222,7 @@ const I18N = {
         upload_sub_required: "مطلوب اشتراك لإضافة فيلم.",
         pay_with_pi: "الدفع بـ Pi",
         moderation_tab_pricing: "التسعير",
+        moderation_tab_payouts: "المدفوعات",
         pricing_title: "تسعير المدفوعات داخل التطبيق",
         pricing_subscription_price: "سعر الاشتراك (Pi)",
         pricing_subscription_days: "مدة الاشتراك (أيام)",
@@ -1513,6 +1517,7 @@ const I18N = {
         upload_sub_required: "添加影片需要订阅。",
         pay_with_pi: "使用 Pi 支付",
         moderation_tab_pricing: "价格",
+        moderation_tab_payouts: "付款",
         pricing_title: "应用内支付价格",
         pricing_subscription_price: "订阅价格 (Pi)",
         pricing_subscription_days: "订阅时长（天）",
@@ -1786,6 +1791,7 @@ const I18N = {
         upload_sub_required: "영화를 추가하려면 구독이 필요합니다.",
         pay_with_pi: "Pi로 결제",
         moderation_tab_pricing: "요금",
+        moderation_tab_payouts: "지급",
         pricing_title: "앱 내 결제 요금",
         pricing_subscription_price: "구독 가격 (Pi)",
         pricing_subscription_days: "구독 기간(일)",
@@ -2080,6 +2086,7 @@ const I18N = {
         upload_sub_required: "Un abonnement est requis pour ajouter un film.",
         pay_with_pi: "Payer avec Pi",
         moderation_tab_pricing: "Tarifs",
+        moderation_tab_payouts: "Paiements",
         pricing_title: "Tarifs des paiements in-app",
         pricing_subscription_price: "Prix de l'abonnement (Pi)",
         pricing_subscription_days: "Durée de l'abonnement (jours)",
@@ -2659,6 +2666,7 @@ const I18N = {
         upload_sub_required: "Для добавления фильма требуется подписка.",
         pay_with_pi: "Оплатить в Pi",
         moderation_tab_pricing: "Тарифы",
+        moderation_tab_payouts: "Выплаты",
         pricing_title: "Тарифы платежей в приложении",
         pricing_subscription_price: "Цена подписки (Pi)",
         pricing_subscription_days: "Срок подписки (дней)",
@@ -5216,7 +5224,7 @@ function paymentPurposeLabel(purpose) {
 }
 
 function setModerationTab(tab) {
-    const tabs = ['reports', 'earnings', 'gainers', 'pending', 'pricing', 'badcontent'];
+    const tabs = ['reports', 'earnings', 'gainers', 'pending', 'pricing', 'badcontent', 'payouts'];
     tabs.forEach(function (name) {
         const panel = document.getElementById('mod-tab-' + name);
         const btn = document.querySelector('.mod-tab[data-modtab="' + name + '"]');
@@ -5228,6 +5236,7 @@ function setModerationTab(tab) {
     if (tab === 'gainers') loadAdminGainers();
     if (tab === 'pending') loadAdminPending();
     if (tab === 'pricing') loadAdminPricing();
+    if (tab === 'payouts') { initPayoutMonth(); loadPayoutPeriodsUI(); }
 }
 
 async function loadModeration() {
@@ -5267,6 +5276,120 @@ function pricingField(id, label, value, step) {
         escapeHtml(label) +
         '<input type="number" id="' + id + '" value="' + escapeHtml(String(value)) + '" min="0" step="' + step + '" style="padding:8px 10px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;font-size:14px;" />' +
         '</label>';
+}
+
+function initPayoutMonth() {
+    const el = document.getElementById('payout-month');
+    if (!el || el.value) return;
+    const d = new Date();
+    const m = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+    el.value = m;
+}
+
+async function loadPayoutPeriodsUI() {
+    const token = getSessionToken();
+    const box = document.getElementById('admin-payout-periods');
+    const status = document.getElementById('payout-status');
+    if (!token || !box) return;
+    box.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/payouts/periods?limit=24', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Dönemler alınamadı.');
+        const rows = data.periods || [];
+        if (!rows.length) { box.innerHTML = '<p class="muted">Henüz kapatılmış dönem yok.</p>'; return; }
+        box.innerHTML = '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Dönem</th><th>Durum</th><th>Havuz (Pi)</th><th>Popülerlik (Pi)</th><th>İzlenme</th><th>Kapanış</th><th></th></tr></thead><tbody>' +
+            rows.map(r => '<tr>' +
+                '<td>' + escapeHtml(r.month) + '</td>' +
+                '<td>' + escapeHtml(r.status || '') + '</td>' +
+                '<td>' + escapeHtml(formatPiExact(Number(r.monthly_pool_pi||0))) + '</td>' +
+                '<td>' + escapeHtml(formatPiExact(Number(r.popularity_pool_pi||0))) + '</td>' +
+                '<td>' + escapeHtml(String(r.total_views||0)) + '</td>' +
+                '<td>' + escapeHtml(String(r.closed_at||'').slice(0,10)) + '</td>' +
+                '<td><button type="button" class="btn ghost" style="padding:4px 8px;font-size:12px;" onclick="loadPayoutLedgerUI(\'' + escapeHtml(r.month) + '\')">Detay</button></td>' +
+            '</tr>').join('') + '</tbody></table></div>';
+        if (status) status.textContent = '';
+    } catch (e) {
+        box.innerHTML = '<p class="muted">' + escapeHtml(e.message || 'Hata') + '</p>';
+    }
+}
+
+async function loadPayoutLedgerUI(month) {
+    const token = getSessionToken();
+    const box = document.getElementById('admin-payout-ledger');
+    const monthEl = document.getElementById('payout-month');
+    if (monthEl) monthEl.value = month;
+    if (!token || !box) return;
+    box.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/payouts/ledger?month=' + encodeURIComponent(month), { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Liste alınamadı.');
+        const rows = data.ledger || [];
+        if (!rows.length) { box.innerHTML = '<p class="muted">Bu dönem için kayıt yok.</p>'; return; }
+        box.innerHTML = '<h4 style="margin:0 0 8px 0;">Dönem: ' + escapeHtml(month) + '</h4>' +
+            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Durum</th><th>Ref</th><th></th></tr></thead><tbody>' +
+            rows.map(r => {
+                const paid = r.status === 'paid';
+                return '<tr>' +
+                    '<td>' + escapeHtml(r.username || r.pi_uid) + '</td>' +
+                    '<td>' + escapeHtml(formatPiExact(Number(r.watch_pi||0))) + '</td>' +
+                    '<td>' + escapeHtml(formatPiExact(Number(r.creator_pi||0))) + '</td>' +
+                    '<td>' + escapeHtml(formatPiExact(Number(r.popularity_pi||0))) + '</td>' +
+                    '<td>' + escapeHtml(formatPiExact(Number(r.total_pi||0))) + '</td>' +
+                    '<td>' + escapeHtml(formatPiExact(Number(r.carryover_pi||0))) + '</td>' +
+                    '<td><strong>' + escapeHtml(formatPiExact(Number(r.payable_pi||0))) + '</strong></td>' +
+                    '<td>' + escapeHtml(r.status || '') + '</td>' +
+                    '<td>' + escapeHtml(r.payment_ref || '-') + '</td>' +
+                    '<td>' + (paid ? '<span class="muted">Ödendi</span>' : '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\')">Ödendi işaretle</button>') + '</td>' +
+                '</tr>';
+            }).join('') + '</tbody></table></div>';
+    } catch (e) {
+        box.innerHTML = '<p class="muted">' + escapeHtml(e.message || 'Hata') + '</p>';
+    }
+}
+
+async function closePayoutPeriodUI() {
+    const token = getSessionToken();
+    const month = String((document.getElementById('payout-month') || {}).value || '').slice(0,7);
+    const status = document.getElementById('payout-status');
+    if (!token) return;
+    if (!/^\d{4}-\d{2}$/.test(month)) { if (status) status.textContent = 'Dönem seç (YYYY-MM).'; return; }
+    if (!confirm(month + ' dönemi kapatılsın ve snapshot alınsın mı?')) return;
+    if (status) status.textContent = 'Kapatılıyor...';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/payouts/close', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ month })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kapatılamadı.');
+        if (status) status.textContent = data.alreadyClosed ? 'Dönem zaten kapalı.' : 'Dönem kapatıldı.';
+        await loadPayoutPeriodsUI();
+        await loadPayoutLedgerUI(month);
+    } catch (e) {
+        if (status) status.textContent = e.message || 'Hata';
+    }
+}
+
+async function markPayoutPaidUI(month, piUid) {
+    const token = getSessionToken();
+    if (!token) return;
+    const ref = prompt('Ödeme referansı / tx / not (isteğe bağlı):', '') || '';
+    const note = prompt('Kısa not (isteğe bağlı):', '') || '';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/payouts/mark-paid', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ month, piUid, paymentRef: ref, note })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Güncellenemedi.');
+        await loadPayoutLedgerUI(month);
+    } catch (e) {
+        alert(e.message || 'Hata');
+    }
 }
 
 async function loadAdminPricing() {
@@ -8119,6 +8242,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')"><span data-i18n="moderation_tab_pending">Onay</span> <span id="mod-pending-count" class="mod-count-badge" style="display:none;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">K?t? ??erik</button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
+                <button type="button" class="mod-tab" data-modtab="payouts" onclick="setModerationTab('payouts')" data-i18n="moderation_tab_payouts">Ödemeler</button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
@@ -8169,6 +8293,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="payments">
                     <h3 data-i18n="pricing_title">Uygulama içi ödeme tarifesi</h3>
                     <div id="admin-pricing-body"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
+                </div>
+            </div>
+
+            <div id="mod-tab-payouts" class="mod-tab-panel" hidden>
+                <div class="payments">
+                    <h3 data-i18n="moderation_tab_payouts">Ödemeler</h3>
+                    <p class="muted" style="margin:6px 0 12px;">Aylık dönem kapat, snapshot al, kullanıcı bazlı ödemeyi "Ödendi" işaretle.</p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px;">
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;">Dönem (YYYY-MM)
+                            <input id="payout-month" type="month" style="padding:8px 10px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;">
+                        </label>
+                        <button type="button" class="btn gold" onclick="closePayoutPeriodUI()" style="padding:8px 14px;font-size:13px;">Dönemi Kapat / Snapshot</button>
+                        <button type="button" class="btn ghost" onclick="loadPayoutPeriodsUI()" style="padding:8px 14px;font-size:13px;">Yenile</button>
+                        <span id="payout-status" class="muted" style="font-size:12px;"></span>
+                    </div>
+                    <div id="admin-payout-periods"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
+                    <div id="admin-payout-ledger" style="margin-top:14px;"></div>
                 </div>
             </div>
 

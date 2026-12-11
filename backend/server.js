@@ -67,6 +67,11 @@ const {
     deleteCommentByIdAdmin,
     resolveCommentReport,
     getAdminEarningsSummary,
+    closePayoutMonth,
+    listPayoutPeriods,
+    listPayoutLedger,
+    listUserPayouts,
+    markPayoutPaid,
     getAdminTopEarners,
     upsertUser,
     getUserLanguage,
@@ -2519,6 +2524,80 @@ app.get("/api/admin/earnings", async (req, res) => {
     } catch (error) {
         console.error("Admin earnings error:", error);
         return res.status(500).json({ success: false, error: "Kazanç özeti alınamadı." });
+    }
+});
+
+app.get("/api/admin/payouts/periods", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const periods = await listPayoutPeriods(Number(req.query.limit) || 24);
+        return res.json({ success: true, periods });
+    } catch (error) {
+        console.error("Admin payout periods error:", error);
+        return res.status(500).json({ success: false, error: "Ödeme dönemleri alınamadı." });
+    }
+});
+
+app.get("/api/admin/payouts/ledger", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const month = String(req.query.month || '').slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ success: false, error: "Geçersiz dönem (YYYY-MM)." });
+        const ledger = await listPayoutLedger(month);
+        return res.json({ success: true, month, ledger });
+    } catch (error) {
+        console.error("Admin payout ledger error:", error);
+        return res.status(500).json({ success: false, error: "Ödeme listesi alınamadı." });
+    }
+});
+
+app.post("/api/admin/payouts/close", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const month = String((req.body || {}).month || '').slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ success: false, error: "Geçersiz dönem (YYYY-MM)." });
+        const result = await closePayoutMonth(month, user.uid);
+        return res.json({ success: true, ...result });
+    } catch (error) {
+        console.error("Admin payout close error:", error);
+        return res.status(500).json({ success: false, error: error.message || "Dönem kapatılamadı." });
+    }
+});
+
+app.post("/api/admin/payouts/mark-paid", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const body = req.body || {};
+        const month = String(body.month || '').slice(0, 7);
+        const piUid = String(body.piUid || '').trim();
+        const paymentRef = String(body.paymentRef || '').trim();
+        const note = String(body.note || '').trim();
+        if (!/^\d{4}-\d{2}$/.test(month) || !piUid) return res.status(400).json({ success: false, error: "month ve piUid gerekli." });
+        const row = await markPayoutPaid(month, piUid, user.uid, paymentRef, note);
+        if (!row) return res.status(404).json({ success: false, error: "Kayıt bulunamadı." });
+        try {
+            await createNotification(piUid, 'payout_paid', 'Ödeme yapıldı', `${month} dönemi için ${Number(row.payable_pi || 0).toFixed(6)} Pi ödemeniz ödendi olarak işaretlendi.`, { month, amount: row.payable_pi, paymentRef });
+        } catch (e) { console.error('payout_paid notify error:', e.message); }
+        return res.json({ success: true, row });
+    } catch (error) {
+        console.error("Admin payout mark-paid error:", error);
+        return res.status(500).json({ success: false, error: "Ödeme güncellenemedi." });
+    }
+});
+
+app.get("/api/me/payouts", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+        const payouts = await listUserPayouts(user.uid, Number(req.query.limit) || 24);
+        return res.json({ success: true, payouts });
+    } catch (error) {
+        console.error("My payouts error:", error);
+        return res.status(500).json({ success: false, error: "Ödeme geçmişi alınamadı." });
     }
 });
 
