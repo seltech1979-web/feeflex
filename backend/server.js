@@ -750,7 +750,7 @@ app.post("/api/movies", async (req, res) => {
             return res.status(403).json({
                 success: false,
                 code: "payout_wallet_required",
-                error: "Video eklemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
+                error: "Video eklemek ve ödeme alabilmek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
             });
         }
 
@@ -1199,7 +1199,7 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
             return res.status(403).json({
                 success: false,
                 code: "payout_wallet_required",
-                error: "Video izlemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
+                error: "Video izlemek ve ödeme alabilmek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin."
             });
         }
 

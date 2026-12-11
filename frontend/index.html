@@ -4921,8 +4921,8 @@ async function ensureCurrentPayoutWalletLoaded() {
 
 function showPayoutWalletRequired(action) {
     const msg = action === 'upload'
-        ? 'Video eklemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.'
-        : 'Video izlemek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.';
+        ? 'Video eklemek ve ödeme alabilmek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.'
+        : 'Video izlemek ve ödeme alabilmek için önce profilinize geçerli bir Pi cüzdan adresi ekleyin.';
     alert(msg);
     showView('profile');
 }
@@ -4937,7 +4937,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
 
     if (!currentTrailerOnly && !isAdminPreview) {
         if (!getSessionToken()) {
-            alert('Video izlemek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
+            alert('Video izlemek ve ödeme alabilmek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
             return;
         }
         await ensureCurrentPayoutWalletLoaded();
