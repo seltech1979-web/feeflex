@@ -50,6 +50,8 @@ const {
     listUserFavorites,
     getUserAvatar,
     updateUserAvatar,
+    getUserPayoutWallet,
+    setUserPayoutWallet,
     getMovieTranslation,
     saveMovieTranslation,
     clearMovieTranslations,
@@ -1470,6 +1472,7 @@ app.get("/api/profile", async (req, res) => {
         const watchHistory = await listUserWatchHistory(user.uid, 50);
         const favorites = await listUserFavorites(user.uid, 50);
         const avatarUrl = await getUserAvatar(user.uid);
+        const payoutWallet = await getUserPayoutWallet(user.uid);
         let featured = [];
         try { featured = await listUserFeaturedMovies(user.uid); } catch (e) { console.error('featured list error:', e.message); }
 
@@ -1573,7 +1576,7 @@ app.get("/api/profile", async (req, res) => {
 
         return res.json({
             success: true,
-            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, isAdmin: isAdminUser(user) },
+            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, payoutWallet: payoutWallet || '', isAdmin: isAdminUser(user) },
             subscription: { ...subscription, remainingDays },
             payments,
             films,
@@ -1616,6 +1619,19 @@ app.post("/api/profile/avatar", async (req, res) => {
     } catch (error) {
         console.error("Avatar güncelleme hatası:", error);
         return res.status(500).json({ success: false, error: "Avatar güncellenemedi." });
+    }
+});
+
+app.post("/api/profile/payout-wallet", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+        const wallet = String((req.body || {}).payoutWallet || '').trim().slice(0, 120);
+        await setUserPayoutWallet(user.uid, wallet);
+        return res.json({ success: true, payoutWallet: wallet });
+    } catch (error) {
+        console.error("Payout wallet save error:", error);
+        return res.status(500).json({ success: false, error: "Cüzdan adresi kaydedilemedi." });
     }
 });
 

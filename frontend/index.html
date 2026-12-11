@@ -6158,6 +6158,26 @@ function renderProfilePaymentsTable() {
         '</div>';
 }
 
+async function savePayoutWalletUI() {
+    const token = getSessionToken();
+    const el = document.getElementById('profile-payout-wallet');
+    const status = document.getElementById('profile-payout-wallet-status');
+    if (!token) { if (status) status.textContent = 'Oturum gerekli.'; return; }
+    const payoutWallet = String((el && el.value) || '').trim().slice(0,120);
+    try {
+        const res = await fetch(API_BASE + '/api/profile/payout-wallet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ payoutWallet })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kaydedilemedi.');
+        if (status) status.textContent = 'Kaydedildi.';
+    } catch (e) {
+        if (status) status.textContent = e.message || 'Hata';
+    }
+}
+
 async function loadProfile() {
     const body = document.getElementById("profile-body");
 
@@ -6351,6 +6371,15 @@ async function loadProfile() {
                     '</label>' +
                     '<p class="muted" style="margin:6px 0 0;font-size:12px;">PNG/JPG/WEBP, maks 200KB</p>' +
                 '</div>' +
+            '</div>' +
+            '<div class="payments" style="margin:12px 0 10px;">' +
+                '<h3 style="margin:0 0 8px 0;">Ödeme Cüzdanı (Pi)</h3>' +
+                '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">Kazanç ödemelerinin gönderileceği Pi cüzdan adresini / kullanıcı adını gir.</p>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                    '<input id="profile-payout-wallet" type="text" maxlength="120" value="' + escapeHtml((data.user && data.user.payoutWallet) || '') + '" placeholder="Pi cüzdan adresi / kullanıcı adı" style="flex:1;min-width:220px;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;">' +
+                    '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="padding:8px 14px;font-size:13px;">Kaydet</button>' +
+                '</div>' +
+                '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +
             '</div>' +
             '<div style="margin:14px 0 10px;width:100%;">' + actionButton + '</div>' +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
