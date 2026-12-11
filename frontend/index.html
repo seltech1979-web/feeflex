@@ -4385,6 +4385,24 @@ async function handleUploadSubmit(event) {
     } catch (_) {
         // Süre okunamazsa (CORS vb.) yüklemeyi durdurma; sadece süre 0 ise engellenir.
     }
+    if (status) status.textContent = t('upload_checking_youtube');
+    try {
+        const check = await apiPost('/api/uploads/validate', { videoUrl: videoUrl });
+        if (!check.ok) {
+            alert(check.reason || t('upload_url_invalid'));
+            if (String(check.reason || '').includes('daha önce eklenmiş')) {
+                const up = document.getElementById('up-video-url');
+                if (up) up.value = '';
+                showUploadVideoDuration(null);
+            }
+            if (status) status.textContent = '';
+            return;
+        }
+    } catch (err) {
+        alert((err && err.message) ? err.message : t('upload_url_invalid'));
+        if (status) status.textContent = '';
+        return;
+    }
     if (status) status.textContent = '';
     openUploadPreview();
 }
