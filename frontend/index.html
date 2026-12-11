@@ -4231,6 +4231,23 @@ async function getVideoDurationSeconds(url) {
     return await probeVideoDuration(url);
 }
 
+function clearVideoUrlInput() {
+    const input = document.getElementById('up-video-url');
+    if (!input) return;
+    input.value = '';
+    _videoMetaLastUrl = '';
+    clearTimeout(_videoMetaTimer);
+    showUploadVideoDuration(null);
+    unlockUploadSubmitIfLocked();
+}
+
+function clearPosterUrlInput() {
+    const input = document.getElementById('up-poster-url');
+    if (!input) return;
+    input.value = '';
+    unlockUploadSubmitIfLocked();
+}
+
 function onVideoUrlInput() {
     const input = document.getElementById('up-video-url');
     if (!input) return;
@@ -7974,9 +7991,17 @@ document.addEventListener("DOMContentLoaded", function () {
                         <button type="button" class="btn file-btn" onclick="pickPosterFile(this)" data-i18n="choose_file">Dosya seç</button>
                         <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya seçilmedi</span>
                     </div>
-                    <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (poster URL)">
+                    <div style="position:relative;">
+                        <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (poster URL)" style="padding-right:34px;">
+                        <button type="button" id="up-poster-url-clear" onclick="clearPosterUrlInput()" aria-label="Temizle" title="Temizle" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+                    </div>
                 </label>
-                <label><span data-i18n="upload_video_hint">Video / YouTube linki</span><input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..." oninput="onVideoUrlInput()" onchange="onVideoUrlInput()"></label>
+                <label><span data-i18n="upload_video_hint">Video / YouTube linki</span>
+                    <div style="position:relative;">
+                        <input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..." oninput="onVideoUrlInput()" onchange="onVideoUrlInput()" style="padding-right:34px;">
+                        <button type="button" id="up-video-url-clear" onclick="clearVideoUrlInput()" aria-label="Temizle" title="Temizle" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+                    </div>
+                </label>
                 <p id="up-video-duration" class="muted" style="margin:-4px 0 0; font-size:12px;"></p>
                 <button id="up-submit" class="btn" type="submit" data-i18n="upload_submit">Filmi yükle</button>
                 <p id="up-status" class="muted" style="margin-top:10px;"></p>
