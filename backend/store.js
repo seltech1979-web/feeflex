@@ -1632,7 +1632,7 @@ async function listUserFeaturedMovies(piUid) {
                 max(f.created_at) as created_at,
                 max(m.title) as title,
                 max(m.poster_url) as poster_url,
-                greatest(0, ceil(extract(epoch from (max(f.ends_at) - now())) / 86400))::int as days_left,
+                greatest(0, ceil(extract(epoch from ((date_trunc('day', (max(f.ends_at) at time zone 'UTC')) + interval '1 day') - date_trunc('day', (now() at time zone 'UTC')))) / 86400))::int as days_left,
                 bool_or(f.ends_at > now()) as is_active
          from movie_features f
          left join movies m on m.id = f.movie_id
@@ -1659,8 +1659,14 @@ async function getActiveFeaturedBoostMap() {
     );
     const map = new Map();
     for (const r of rows) {
-        const endsAt = r.ends_at ? new Date(r.ends_at).getTime() : 0;
-        const daysLeft = Math.max(0, Math.ceil((endsAt - Date.now()) / 86400000));
+        const endsAtDate = r.ends_at ? new Date(r.ends_at) : null;
+        let daysLeft = 0;
+        if (endsAtDate) {
+            const endUtc = Date.UTC(endsAtDate.getUTCFullYear(), endsAtDate.getUTCMonth(), endsAtDate.getUTCDate() + 1);
+            const now = new Date();
+            const nowUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+            daysLeft = Math.max(0, Math.ceil((endUtc - nowUtc) / 86400000));
+        }
         map.set(r.movie_id, { maxAmount: Number(r.total_amount || 0), daysLeft });
     }
     return map;
