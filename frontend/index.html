@@ -6404,8 +6404,8 @@ async function loadProfile() {
                     '</label>' +
                 '</div>' +
                 '<div class="profile-avatar-meta">' +
-                    '<p class="profile-avatar-name">' + escapeHtml(data.user.username) + '</p>' +
-                    (pwMasked ? '<p class="muted" style="margin:6px 0 0;font-size:12px;font-family:monospace;">' + escapeHtml(pwMasked) + '</p>' : '') +
+                    '<p class="profile-avatar-name" style="font-size:28px;line-height:1.1;margin:0;">' + escapeHtml(data.user.username) + '</p>' +
+                    (pwMasked ? '<p style="margin:8px 0 0;display:inline-block;padding:6px 12px;border-radius:10px;background:#7B3FE4;color:#fff;font-size:12px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</p>' : '') +
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
