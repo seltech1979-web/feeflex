@@ -5086,7 +5086,21 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 tracked = true;
                 if (isAdminPreview || movie.status !== 'published') return;
                 apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
-                    .then(function () { refreshMoviesSoon(800); })
+                    .then(function (res) {
+                        if (res && res.counted) {
+                            const m = homeMovies.find(function (x) { return x.id === movie.id; });
+                            if (m) {
+                                m.view_count = Number(m.view_count || 0) + 1;
+                                m.this_month_view_count = Number(m.this_month_view_count || 0) + 1;
+                            }
+                            if (typeof currentMovieData === 'object' && currentMovieData && currentMovieData.id === movie.id) {
+                                currentMovieData.view_count = Number(currentMovieData.view_count || 0) + 1;
+                                currentMovieData.this_month_view_count = Number(currentMovieData.this_month_view_count || 0) + 1;
+                            }
+                            renderHomeMovies();
+                        }
+                        refreshMoviesSoon(800);
+                    })
                     .catch(function (error) {
                         console.error("?zlenme kaydedilemedi:", error.message);
                     });
