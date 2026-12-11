@@ -1626,9 +1626,9 @@ app.post("/api/profile/payout-wallet", async (req, res) => {
     try {
         const user = await getAuthUser(req);
         if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
-        const wallet = String((req.body || {}).payoutWallet || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 56);
-        if (wallet && !/^[A-Z0-9]{56}$/.test(wallet)) {
-            return res.status(400).json({ success: false, error: "Cüzdan adresi 56 karakter olmalı (sadece büyük harf ve rakam)." });
+        const wallet = String((req.body || {}).payoutWallet || '').trim().toUpperCase().replace(/[^A-Z2-7]/g, '').slice(0, 56);
+        if (wallet && !/^G[A-Z2-7]{55}$/.test(wallet)) {
+            return res.status(400).json({ success: false, error: "Geçersiz Pi cüzdan adresi. G ile başlamalı, 56 karakter olmalı (A-Z ve 2-7)." });
         }
         await setUserPayoutWallet(user.uid, wallet);
         return res.json({ success: true, payoutWallet: wallet });
