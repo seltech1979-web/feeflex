@@ -2513,6 +2513,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         const uploadFee = Number(body.uploadFee);
         const featureFee = Number(body.featureFee);
         const top10RewardPercent = Number(body.top10RewardPercent);
+        const minPayoutPi = Number(body.minPayoutPi);
         const viewerShare = Number(body.viewerShare);
         const creatorShare = Number(body.creatorShare);
         const platformShare = Number(body.platformShare);
@@ -2532,6 +2533,10 @@ app.post("/api/admin/pricing", async (req, res) => {
             return res.status(400).json({ success: false, error: "Öne çıkarma ücreti 0-10000 Pi arasında olmalı." });
         }
 
+        if (!Number.isFinite(minPayoutPi) || minPayoutPi < 0 || minPayoutPi > 10000) {
+            return res.status(400).json({ success: false, error: "Minimum ödeme tutarı 0-10000 Pi arasında olmalı." });
+        }
+
         const shares = [viewerShare, creatorShare, platformShare, reserveShare];
         if (shares.some((n) => !Number.isFinite(n) || n < 0 || n > 100)) {
             return res.status(400).json({ success: false, error: "Havuz payları 0-100 arasında olmalı." });
@@ -2542,7 +2547,7 @@ app.post("/api/admin/pricing", async (req, res) => {
         }
 
         const pricing = await setPricingConfig({
-            subscriptionPrice, subscriptionDays, uploadFee, featureFee, top10RewardPercent,
+            subscriptionPrice, subscriptionDays, uploadFee, featureFee, top10RewardPercent, minPayoutPi,
             viewerShare, creatorShare, platformShare, reserveShare
         });
         return res.json({ success: true, pricing });

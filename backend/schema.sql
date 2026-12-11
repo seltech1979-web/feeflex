@@ -244,3 +244,44 @@ create table if not exists movie_features (
 
 create index if not exists idx_movie_features_movie on movie_features(movie_id);
 create index if not exists idx_movie_features_user on movie_features(pi_uid);
+
+-- K4: Aylık ödeme dönemleri (snapshot / kapanış)
+create table if not exists payout_periods (
+    month text primary key, -- YYYY-MM
+    status text not null default 'closed', -- closed|paid
+    monthly_pool_pi numeric not null default 0,
+    viewer_pool_pi numeric not null default 0,
+    creator_pool_pi numeric not null default 0,
+    platform_pool_pi numeric not null default 0,
+    reserve_pool_pi numeric not null default 0,
+    popularity_pool_pi numeric not null default 0,
+    total_views integer not null default 0,
+    closed_at timestamptz not null default now(),
+    closed_by text
+);
+
+-- K4: Kullanıcı bazlı ödeme ledger satırları
+create table if not exists payout_ledger (
+    id bigserial primary key,
+    month text not null references payout_periods(month) on delete cascade,
+    pi_uid text not null,
+    username text,
+    watch_pi numeric not null default 0,
+    creator_pi numeric not null default 0,
+    popularity_pi numeric not null default 0,
+    total_pi numeric not null default 0,
+    carryover_pi numeric not null default 0,
+    payable_pi numeric not null default 0,
+    status text not null default 'pending', -- pending|paid|rolled_over|on_hold
+    paid_at timestamptz,
+    paid_by text,
+    payment_ref text,
+    note text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique (month, pi_uid)
+);
+
+create index if not exists idx_payout_ledger_month on payout_ledger(month);
+create index if not exists idx_payout_ledger_uid on payout_ledger(pi_uid);
+create index if not exists idx_payout_ledger_status on payout_ledger(status);

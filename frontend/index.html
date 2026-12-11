@@ -254,6 +254,7 @@ const I18N = {
         col_total: "Toplam",
         my_films: "Filmlerim",
         top10_reward_percent_label: "Aylık Top 10 ödülü (sahip kazancından %)",
+        pricing_min_payout: "Minimum ödeme (Pi)",
         my_featured_list: "Öne Çıkarma Listem",
         my_featured_empty: "Henüz öne çıkarma yok.",
         featured_months: "Süre (ay)",
@@ -563,6 +564,7 @@ const I18N = {
         col_total: "Total",
         my_films: "My Films",
         top10_reward_percent_label: "Monthly Top 10 reward (% of owner earnings)",
+        pricing_min_payout: "Minimum payout (Pi)",
         my_featured_list: "My Featured List",
         my_featured_empty: "No featured items yet.",
         featured_months: "Duration (months)",
@@ -851,6 +853,7 @@ const I18N = {
         col_total: "Total",
         my_films: "Mis películas",
         top10_reward_percent_label: "Premio Top 10 mensual (% de ganancias del propietario)",
+        pricing_min_payout: "Pago mínimo (Pi)",
         my_featured_list: "Mi lista destacada",
         my_featured_empty: "Aún no hay destacados.",
         featured_months: "Duración (meses)",
@@ -1160,6 +1163,7 @@ const I18N = {
         col_total: "الإجمالي",
         my_films: "أفلامي",
         top10_reward_percent_label: "مكافأة أفضل 10 شهرية (% من أرباح المالك)",
+        pricing_min_payout: "الحد الأدنى للدفع (Pi)",
         my_featured_list: "قائمة الإبراز الخاصة بي",
         my_featured_empty: "لا توجد عناصر مميزة بعد.",
         featured_months: "المدة (أشهر)",
@@ -1469,6 +1473,7 @@ const I18N = {
         col_total: "总计",
         my_films: "我的电影",
         top10_reward_percent_label: "月度Top10奖励（所有者收益的%）",
+        pricing_min_payout: "最低付款 (Pi)",
         my_featured_list: "我的置顶列表",
         my_featured_empty: "暂无置顶记录。",
         featured_months: "时长（月）",
@@ -1820,6 +1825,7 @@ const I18N = {
         col_total: "전체",
         my_films: "내 영화",
         top10_reward_percent_label: "월간 Top 10 보상 (소유자 수익의 %)",
+        pricing_min_payout: "최소 지급 (Pi)",
         my_featured_list: "내 추천 목록",
         my_featured_empty: "아직 추천 항목이 없습니다.",
         featured_months: "기간(개월)",
@@ -2129,6 +2135,7 @@ const I18N = {
         col_total: "Total",
         my_films: "Mes films",
         top10_reward_percent_label: "Récompense Top 10 mensuelle (% des revenus du propriétaire)",
+        pricing_min_payout: "Paiement minimum (Pi)",
         my_featured_list: "Ma liste mise en avant",
         my_featured_empty: "Aucune mise en avant pour le moment.",
         featured_months: "Durée (mois)",
@@ -2438,6 +2445,7 @@ const I18N = {
         col_total: "Gesamt",
         my_films: "Meine Filme",
         top10_reward_percent_label: "Monatliche Top-10-Belohnung (% der Eigentümereinnahmen)",
+        pricing_min_payout: "Mindestauszahlung (Pi)",
         my_featured_list: "Meine Hervorhebungen",
         my_featured_empty: "Noch keine Hervorhebungen.",
         featured_months: "Dauer (Monate)",
@@ -2747,6 +2755,7 @@ const I18N = {
         col_total: "Всего",
         my_films: "Мои фильмы",
         top10_reward_percent_label: "Награда Top 10 за месяц (% от дохода владельца)",
+        pricing_min_payout: "Минимальная выплата (Pi)",
         my_featured_list: "Мой список продвижения",
         my_featured_empty: "Пока нет продвижений.",
         featured_months: "Срок (мес.)",
@@ -3014,6 +3023,7 @@ const I18N = {
         col_total: "Totalt",
         my_films: "Mina filmer",
         top10_reward_percent_label: "Månatlig Top 10-belöning (% av ägarintäkter)",
+        pricing_min_payout: "Minsta utbetalning (Pi)",
         my_featured_list: "Min utvalda lista",
         my_featured_empty: "Inga utvalda ännu.",
         featured_months: "Tid (månader)",
@@ -5269,6 +5279,7 @@ async function loadAdminPricing() {
             pricingField('adm-fee', t('pricing_upload_fee'), pr.uploadFee, '0.01') +
             pricingField('adm-feature-fee', t('feature_fee_label'), pr.featureFee || 0.1, '0.01') +
             pricingField('adm-top10-percent', t('top10_reward_percent_label'), pr.top10RewardPercent ?? 3, '0.1') +
+            pricingField('adm-min-payout', t('pricing_min_payout'), pr.minPayoutPi ?? 0.01, '0.000001') +
             '<hr style="border:0;border-top:1px solid #2a2238;margin:4px 0;">' +
             '<p class="muted" style="margin:0;font-size:12pt;">' + escapeHtml(t('pricing_split_title')) + '</p>' +
             pricingField('adm-viewer-share', t('pricing_viewer_share'), pr.viewerShare, '1') +
@@ -5294,6 +5305,7 @@ async function saveAdminPricing() {
     const uploadFee = Number((document.getElementById('adm-fee') || {}).value);
     const featureFee = Number((document.getElementById('adm-feature-fee') || {}).value);
     const top10RewardPercent = Number((document.getElementById('adm-top10-percent') || {}).value);
+    const minPayoutPi = Number((document.getElementById('adm-min-payout') || {}).value);
     const viewerShare = Number((document.getElementById('adm-viewer-share') || {}).value);
     const creatorShare = Number((document.getElementById('adm-creator-share') || {}).value);
     const platformShare = Number((document.getElementById('adm-platform-share') || {}).value);
@@ -5304,7 +5316,7 @@ async function saveAdminPricing() {
         const res = await fetch(API_BASE + '/api/admin/pricing', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ subscriptionPrice, subscriptionDays, uploadFee, featureFee, top10RewardPercent, viewerShare, creatorShare, platformShare, reserveShare })
+            body: JSON.stringify({ subscriptionPrice, subscriptionDays, uploadFee, featureFee, top10RewardPercent, minPayoutPi, viewerShare, creatorShare, platformShare, reserveShare })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('pricing_save_error'));

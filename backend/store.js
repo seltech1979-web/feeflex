@@ -1366,6 +1366,7 @@ const DEFAULT_PRICING = {
     uploadFee: 0.25,
     featureFee: 0.1,
     top10RewardPercent: 5,
+    minPayoutPi: 0.01,
     viewerShare: 40,
     creatorShare: 20,
     platformShare: 25,
@@ -1379,6 +1380,7 @@ function normalizePricing(raw) {
     const uploadFee = Number(data.uploadFee);
     const featureFee = Number(data.featureFee);
     const top10RewardPercent = Number(data.top10RewardPercent);
+    const minPayoutPi = Number(data.minPayoutPi);
     let viewerShare = Number(data.viewerShare);
     let creatorShare = Number(data.creatorShare);
     let platformShare = Number(data.platformShare);
@@ -1400,6 +1402,7 @@ function normalizePricing(raw) {
         uploadFee: Number.isFinite(uploadFee) && uploadFee >= 0 ? uploadFee : DEFAULT_PRICING.uploadFee,
         featureFee: Number.isFinite(featureFee) && featureFee >= 0 ? featureFee : DEFAULT_PRICING.featureFee,
         top10RewardPercent: Number.isFinite(top10RewardPercent) && top10RewardPercent >= 0 && top10RewardPercent <= 100 ? top10RewardPercent : DEFAULT_PRICING.top10RewardPercent,
+        minPayoutPi: Number.isFinite(minPayoutPi) && minPayoutPi >= 0 ? minPayoutPi : DEFAULT_PRICING.minPayoutPi,
         viewerShare,
         creatorShare,
         platformShare,
@@ -1712,6 +1715,272 @@ async function adminDeleteMovie(movieId) {
     return rows[0] || null;
 }
 
+
+async function ensurePayoutTables() {
+    if (!hasDb) return;
+    await pool.query(`
+        create table if not exists payout_periods (
+            month text primary key,
+            status text not null default 'closed',
+            monthly_pool_pi numeric not null default 0,
+            viewer_pool_pi numeric not null default 0,
+            creator_pool_pi numeric not null default 0,
+            platform_pool_pi numeric not null default 0,
+            reserve_pool_pi numeric not null default 0,
+            popularity_pool_pi numeric not null default 0,
+            total_views integer not null default 0,
+            closed_at timestamptz not null default now(),
+            closed_by text
+        );
+        create table if not exists payout_ledger (
+            id bigserial primary key,
+            month text not null references payout_periods(month) on delete cascade,
+            pi_uid text not null,
+            username text,
+            watch_pi numeric not null default 0,
+            creator_pi numeric not null default 0,
+            popularity_pi numeric not null default 0,
+            total_pi numeric not null default 0,
+            carryover_pi numeric not null default 0,
+            payable_pi numeric not null default 0,
+            status text not null default 'pending',
+            paid_at timestamptz,
+            paid_by text,
+            payment_ref text,
+            note text,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now(),
+            unique (month, pi_uid)
+        );
+        create index if not exists idx_payout_ledger_month on payout_ledger(month);
+        create index if not exists idx_payout_ledger_uid on payout_ledger(pi_uid);
+        create index if not exists idx_payout_ledger_status on payout_ledger(status);
+    `);
+}
+
+async function listPayoutPeriods(limit = 24) {
+    if (!hasDb) return [];
+    await ensurePayoutTables();
+    const lim = Math.max(1, Math.min(120, Number(limit) || 24));
+    const { rows } = await pool.query(
+        `select month, status, monthly_pool_pi, viewer_pool_pi, creator_pool_pi, platform_pool_pi, reserve_pool_pi, popularity_pool_pi, total_views, closed_at, closed_by
+         from payout_periods order by month desc limit $1`, [lim]
+    );
+    return rows;
+}
+
+async function listPayoutLedger(month) {
+    if (!hasDb) return [];
+    await ensurePayoutTables();
+    const { rows } = await pool.query(
+        `select id, month, pi_uid, username, watch_pi, creator_pi, popularity_pi, total_pi, carryover_pi, payable_pi, status, paid_at, paid_by, payment_ref, note, created_at, updated_at
+         from payout_ledger where month = $1 order by payable_pi desc, total_pi desc, username asc`, [month]
+    );
+    return rows;
+}
+
+async function listUserPayouts(piUid, limit = 24) {
+    if (!hasDb || !piUid) return [];
+    await ensurePayoutTables();
+    const lim = Math.max(1, Math.min(120, Number(limit) || 24));
+    const { rows } = await pool.query(
+        `select id, month, watch_pi, creator_pi, popularity_pi, total_pi, carryover_pi, payable_pi, status, paid_at, payment_ref, note
+         from payout_ledger where pi_uid = $1 order by month desc limit $2`, [piUid, lim]
+    );
+    return rows;
+}
+
+async function markPayoutPaid(month, piUid, adminUid, paymentRef, note) {
+    if (!hasDb) return null;
+    await ensurePayoutTables();
+    const { rows } = await pool.query(
+        `update payout_ledger
+         set status='paid', paid_at=now(), paid_by=$3, payment_ref=$4, note=$5, updated_at=now()
+         where month=$1 and pi_uid=$2
+         returning *`,
+        [month, piUid, adminUid || null, paymentRef || null, note || null]
+    );
+    return rows[0] || null;
+}
+
+async function closePayoutMonth(month, adminUid) {
+    if (!hasDb) throw new Error('db_required');
+    await ensurePayoutTables();
+    const m = String(month || '').slice(0,7);
+    if (!/^\d{4}-\d{2}$/.test(m)) throw new Error('invalid_month');
+
+    const existing = await pool.query(`select month from payout_periods where month=$1 limit 1`, [m]);
+    if (existing.rows[0]) {
+        const period = (await pool.query(`select * from payout_periods where month=$1`, [m])).rows[0];
+        const ledger = await listPayoutLedger(m);
+        return { alreadyClosed: true, period, ledger };
+    }
+
+    const pricing = await getPricingConfig();
+    const minPayoutPi = Number(pricing.minPayoutPi || 0);
+    const viewersShare = Number(pricing.viewerShare || 0) / 100;
+    const creatorsShare = Number(pricing.creatorShare || 0) / 100;
+    const platformShare = Number(pricing.platformShare || 0) / 100;
+    const reserveShare = Number(pricing.reserveShare || 0) / 100;
+    const top10Pct = Number(pricing.top10RewardPercent || 0) / 100;
+
+    const monthlyPool = Number(await getProratedMonthPool(m)) || 0;
+    const viewersPool = monthlyPool * viewersShare;
+    const creatorsPool = monthlyPool * creatorsShare;
+    const platformPool = monthlyPool * platformShare;
+    const reservePool = monthlyPool * reserveShare;
+
+    const start = `${m}-01`;
+    // month views (unique per user/movie/month by C policy: 1)
+    const { rows: viewRows } = await pool.query(
+        `select v.movie_id, v.pi_uid
+         from views v
+         where v.created_at >= ($1::date::timestamp at time zone 'UTC')
+           and v.created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
+         group by v.movie_id, v.pi_uid`,
+        [start]
+    );
+    const totalViews = viewRows.length;
+
+    const movieTotals = new Map();
+    for (const r of viewRows) movieTotals.set(r.movie_id, (movieTotals.get(r.movie_id) || 0) + 1);
+    const movieIds = Array.from(movieTotals.keys());
+    const creatorByMovie = new Map();
+    const scoreByMovie = new Map();
+    if (movieIds.length) {
+        const { rows: movieRows } = await pool.query(
+            `select m.id, m.creator_pi_uid,
+                (coalesce((select count(*) from views vw where vw.movie_id=m.id),0)*0.40 +
+                 coalesce((select count(*) from comments c where c.movie_id=m.id),0)*0.30 +
+                 coalesce((select count(*) from movie_likes ml where ml.movie_id=m.id),0)*0.20 +
+                 coalesce((select count(*) from movie_favorites mf where mf.movie_id=m.id),0)*0.10 +
+                 coalesce((select avg(r.rating)::numeric from movie_ratings r where r.movie_id=m.id),0)*0.50)::numeric as score
+             from movies m where m.id = any($1::text[])`,
+            [movieIds]
+        );
+        for (const row of movieRows) {
+            creatorByMovie.set(row.id, row.creator_pi_uid);
+            scoreByMovie.set(row.id, Number(row.score || 0));
+        }
+        // also need score for top10 over all non-deleted movies
+    }
+
+    // For popularity top10 we use all non-deleted movies by score (same as backend)
+    const { rows: scoreRows } = await pool.query(
+        `select m.id, m.creator_pi_uid,
+            (coalesce((select count(*) from views vw where vw.movie_id=m.id),0)*0.40 +
+             coalesce((select count(*) from comments c where c.movie_id=m.id),0)*0.30 +
+             coalesce((select count(*) from movie_likes ml where ml.movie_id=m.id),0)*0.20 +
+             coalesce((select count(*) from movie_favorites mf where mf.movie_id=m.id),0)*0.10 +
+             coalesce((select avg(r.rating)::numeric from movie_ratings r where r.movie_id=m.id),0)*0.50)::numeric as score
+         from movies m
+         where coalesce(m.status,'') <> 'deleted'
+         order by score desc, m.id asc
+         limit 10`
+    );
+    // fees for owner pool
+    let uploadFees = 0; let featureFees = 0;
+    try {
+        const feat = await pool.query(`select coalesce(sum(amount_pi),0) as total from movie_features where created_at >= ($1::date::timestamp at time zone 'UTC') and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')`, [start]);
+        featureFees = Number(feat.rows[0]?.total || 0);
+        const upRaw = await pool.query(`select value from settings where key='upload_payment_uses' limit 1`);
+        const map = upRaw.rows[0] ? JSON.parse(upRaw.rows[0].value) : {};
+        const ids = Object.keys(map || {});
+        if (ids.length) {
+            const up = await pool.query(`select coalesce(sum(amount),0) as total from payments where status='completed' and payment_id = any($1::text[]) and created_at >= ($2::date::timestamp at time zone 'UTC') and created_at < (($2::date + interval '1 month')::timestamp at time zone 'UTC')`, [ids, start]);
+            uploadFees = Number(up.rows[0]?.total || 0);
+        }
+    } catch (_) {}
+    const ownerPool = platformPool + reservePool + uploadFees + featureFees;
+    const popularityPool = ownerPool * top10Pct;
+    const top = (scoreRows || []).filter(r => Number(r.score || 0) > 0).slice(0,10);
+    const scoreSum = top.reduce((s,r)=>s+Number(r.score||0),0);
+
+    const totals = new Map(); // uid -> {watch,creator,popularity}
+    function rec(uid){ if(!uid) return null; let r=totals.get(uid); if(!r){r={pi_uid:uid,watch:0,creator:0,popularity:0}; totals.set(uid,r);} return r; }
+
+    // watch earnings (C: own film included)
+    for (const r of viewRows) {
+        const uid = r.pi_uid; if(!uid) continue;
+        const mv = movieTotals.get(r.movie_id) || 0; if(mv<=0 || totalViews<=0) continue;
+        const movieViewerPool = viewersPool * (mv / totalViews);
+        const earned = movieViewerPool * (1 / mv);
+        rec(uid).watch += earned;
+    }
+    // creator earnings
+    for (const [movieId, mv] of movieTotals.entries()) {
+        const creatorUid = creatorByMovie.get(movieId); if(!creatorUid || mv<=0 || totalViews<=0) continue;
+        rec(creatorUid).creator += creatorsPool * (mv / totalViews);
+    }
+    // popularity earnings (score weighted)
+    if (popularityPool > 0 && scoreSum > 0) {
+        for (const item of top) {
+            const uid = item.creator_pi_uid; if(!uid) continue;
+            rec(uid).popularity += popularityPool * (Number(item.score||0) / scoreSum);
+        }
+    }
+
+    // include previous rolled over amounts
+    const { rows: prev } = await pool.query(
+        `select distinct on (pi_uid) pi_uid, payable_pi
+         from payout_ledger
+         where month < $1 and status='rolled_over' and payable_pi > 0
+         order by pi_uid, month desc`, [m]
+    );
+    const carryByUid = new Map();
+    for (const p of prev) carryByUid.set(p.pi_uid, Number(p.payable_pi || 0));
+
+    const uids = Array.from(new Set([...totals.keys(), ...carryByUid.keys()]));
+    let nameByUid = new Map();
+    if (uids.length) {
+        const { rows: users } = await pool.query(`select pi_uid, username from users where pi_uid = any($1::text[])`, [uids]);
+        for (const u of users) nameByUid.set(u.pi_uid, u.username || u.pi_uid);
+    }
+
+    await pool.query('begin');
+    try {
+        await pool.query(
+            `insert into payout_periods (month,status,monthly_pool_pi,viewer_pool_pi,creator_pool_pi,platform_pool_pi,reserve_pool_pi,popularity_pool_pi,total_views,closed_at,closed_by)
+             values ($1,'closed',$2,$3,$4,$5,$6,$7,$8,now(),$9)`,
+            [m, monthlyPool, viewersPool, creatorsPool, platformPool, reservePool, popularityPool, totalViews, adminUid || null]
+        );
+        for (const uid of uids) {
+            const r = totals.get(uid) || {watch:0,creator:0,popularity:0};
+            const watch = Number(r.watch||0);
+            const creator = Number(r.creator||0);
+            const popularity = Number(r.popularity||0);
+            const totalPi = watch + creator + popularity;
+            const carry = Number(carryByUid.get(uid) || 0);
+            const payable = totalPi + carry;
+            const status = payable >= minPayoutPi ? 'pending' : 'rolled_over';
+            await pool.query(
+                `insert into payout_ledger (month,pi_uid,username,watch_pi,creator_pi,popularity_pi,total_pi,carryover_pi,payable_pi,status)
+                 values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                 on conflict (month,pi_uid) do nothing`,
+                [m, uid, nameByUid.get(uid) || uid, watch, creator, popularity, totalPi, carry, payable, status]
+            );
+        }
+        await pool.query('commit');
+    } catch (e) {
+        await pool.query('rollback');
+        throw e;
+    }
+
+    const period = (await pool.query(`select * from payout_periods where month=$1`, [m])).rows[0];
+    const ledger = await listPayoutLedger(m);
+    return { alreadyClosed: false, period, ledger, minPayoutPi };
+}
+
+async function markPayoutRolledOver(month, piUid) {
+    if (!hasDb) return null;
+    await ensurePayoutTables();
+    const { rows } = await pool.query(
+        `update payout_ledger set status='rolled_over', updated_at=now() where month=$1 and pi_uid=$2 returning *`,
+        [month, piUid]
+    );
+    return rows[0] || null;
+}
+
 module.exports = {
     listMovies,
     getMovie,
@@ -1776,6 +2045,13 @@ module.exports = {
     resolveCommentReport,
     getAdminEarningsSummary,
     getAdminTopEarners,
+    ensurePayoutTables,
+    closePayoutMonth,
+    listPayoutPeriods,
+    listPayoutLedger,
+    listUserPayouts,
+    markPayoutPaid,
+    markPayoutRolledOver,
     ensureMovieFeaturesTable,
     featurePlanMonths,
     featurePriceForMonths,
