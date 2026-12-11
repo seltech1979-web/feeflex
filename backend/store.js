@@ -75,7 +75,7 @@ async function findActiveMovieByVideoUrl(videoUrl, excludeMovieId) {
 
     if (hasDb) {
         const params = [normalized];
-        let sql = `select id, title, status from movies where lower(trim(video_url)) = lower(trim($1)) and status <> 'deleted'`;
+        let sql = `select id, title, status from movies where lower(trim(video_url)) = lower(trim($1)) and status not in ('deleted', 'rejected')`;
         if (excludeMovieId) {
             params.push(String(excludeMovieId));
             sql += ` and id <> $2`;
@@ -86,7 +86,7 @@ async function findActiveMovieByVideoUrl(videoUrl, excludeMovieId) {
     }
 
     return (memory.movies || []).find((movie) => {
-        if (!movie || movie.status === 'deleted') return false;
+        if (!movie || movie.status === 'deleted' || movie.status === 'rejected') return false;
         if (excludeMovieId && String(movie.id) === String(excludeMovieId)) return false;
         return String(movie.video_url || '').trim().toLowerCase() === normalized.toLowerCase();
     }) || null;
