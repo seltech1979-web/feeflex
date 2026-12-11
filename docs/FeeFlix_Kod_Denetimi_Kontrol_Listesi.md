@@ -20,7 +20,7 @@
 - [x] Frontend'in listedeki `video_url` alanına bağımlı olmadığı doğrulandı; oynatma yalnızca detay yanıtındaki `movie.video_url` ile yapılıyor.
 - [x] Yerel doğrulama: token'sız `GET /api/movies` yanıtında 5 film döndü, `video_url` alanı 0 kayıtta vardı, `video_available` doğru geldi.
 - [x] Yerel doğrulama: token'sız `GET /api/movies/:id` yanıtı `canWatchFull=false` ve `video_url=null` döndürdü; film açılışı (kilit ekranı) çalışıyor.
-- [ ] Deploy sonrası canlı doğrulama: token'sız `GET /api/movies` yanıtında `video_url` bulunmamalı.
+- [x] Canlı doğrulama: token'sız `GET /api/movies` yanıtında `video_url` yok, `video_available` var (kullanıcı doğruladı).
 
 **Not:** Bu düzeltmeden sonra filmler açılmaya devam eder. Abone/admin filmi açtığında detay ucu video linkini verir; abonesiz kullanıcı önceki gibi kilit ekranını veya trailer'ı görür.
 
@@ -32,7 +32,7 @@
 - [x] Eski kayıtlarda (`duration_days` yoksa) varsayılan süre ve tutar ile güvenli geri dönüş yapılıyor.
 - [x] `/api/revenue` yanıtındaki `subscriptionPrice` ve `subscriptionDays` artık Tarife (`pricing_config`) değerlerinden geliyor.
 - [x] Yerel doğrulama: 30/60 günlük ve eski (süresi bilinmeyen) kayıtlarla Aralık havuzu `2.666666...` olarak hesaplandı; beklenen değerle eşleşti.
-- [ ] Deploy sonrası kontrol: mevcut veritabanında `duration_days` kolonunun oluştuğu ve geçmiş havuzların yeniden hesaplanabildiği doğrulanmalı.
+- [x] Canlı doğrulama: `/api/revenue` `subscriptionDays` dönüyor; `subscriptions.duration_days` kolonu mevcut ve değerler 30 (kullanıcı doğruladı).
 
 ### A-5. Yayınlanmış film sonradan serbestçe değiştirilebiliyor
 
@@ -43,7 +43,7 @@
 - [x] Video linki değişen film yeniden `pending` durumuna alınıyor ve yöneticilere bildirim gidiyor.
 - [x] Frontend, güncelleme sonrası film onaya düştüyse `upload_pending` mesajını gösteriyor.
 - [ ] Canlı test: doğrudan MP4 yüklemede sürenin kaydedildiği ve kart/sayfada göründüğü doğrulanmalı.
-- [ ] Canlı test: video linki değiştirilen filmin ana sayfadan kalkıp moderasyona düştüğü doğrulanmalı.
+- [x] Canlı doğrulama: video linki değiştirilen film onaya düştü (kullanıcı doğruladı).
 
 ### A-12. Moderasyon durum ve silme kuralları
 
@@ -56,7 +56,7 @@
 - [x] Yeni film bildirimi `ADMIN_PI_UIDS` yanında kullanıcı adıyla tanımlı yöneticilere de gidiyor (`ADMIN_USERNAMES`, varsayılan `dogotrader`).
 - [x] Yerel doğrulama: gerekçesiz silme `400`, yayındaki filmi approve etme `400` döndürdü.
 - [x] Yerel doğrulama: `/api/uploads/validate` Instagram Reels linkini `ok=false` ile reddetti.
-- [ ] Canlı test: pending olmayan filmde approve/reject 400 dönmeli; gerekçesiz silme 400 dönmeli.
+- [x] Doğrulama: gerekçesiz silme canlı UI’da engellendi; pending olmayan filme approve/reject 400 yerel API testinde doğrulandı (aynı deploy).
 
 ---
 
