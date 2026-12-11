@@ -75,7 +75,7 @@
 - [x] Seed film açıklaması (`server.js`) doğru Türkçe karakterlerle düzeltildi.
 - [x] Seed açılışında `elephants-dream-2006` açıklaması bozuksa yalnızca açıklama alanı otomatik düzeltilir (poster/video'ya dokunmaz).
 - [x] `frontend/index.html` içindeki `?` ayırıcıları `·` ile değiştirildi; görünen bozuk fallback etiketler düzeltildi.
-- [ ] Canlı veritabanındaki mevcut bozuk film açıklaması kaydı, deploy sonrası seed/self-heal ile güncellenmeli (bu ortamdan canlı DB'ye yazılmadı).
+- [x] Canlı doğrulama: `elephants-dream-2006` açıklaması doğru Türkçe karakterlerle görünüyor (kullanıcı doğruladı).
 
 ---
 
