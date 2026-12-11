@@ -6349,20 +6349,26 @@ async function loadProfile() {
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("my_featured_empty")) + '</p>';
 
+        const favorites = Array.isArray(data.favorites) ? data.favorites : [];
+        const favoriteIds = new Set(favorites.map(function (f) { return String(f.movie_id || f.id || ''); }));
+        const favCellIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+
         const watchHistory = Array.isArray(data.watchHistory) ? data.watchHistory : [];
         const watchHistoryHtml = watchHistory.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("watch_history")) + '</h3>' +
                   '<div class="profile-table-scroll">' +
                   '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_last_watched")) + '</th><th>' + escapeHtml(t("col_watch_count")) + '</th></tr></thead>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_last_watched")) + '</th><th>' + escapeHtml(t("col_watch_count")) + '</th><th style="text-align:center;">' + escapeHtml(t("favorites_title") || "Favori") + '</th></tr></thead>' +
                       '<tbody>' +
                           watchHistory.map(function (item) {
+                              const isFav = favoriteIds.has(String(item.movie_id || ''));
                               return (
                                   '<tr>' +
                                       '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(item.movie_id) + '\')">' + escapeHtml(item.title || item.movie_id) + '</button></td>' +
                                       '<td>' + escapeHtml(formatDate(item.last_watched_at)) + '</td>' +
                                       '<td>' + escapeHtml(String(item.watch_count || 0)) + '</td>' +
+                                      '<td style="text-align:center;">' + (isFav ? favCellIcon : '') + '</td>' +
                                   '</tr>'
                               );
                           }).join("") +
@@ -6371,8 +6377,6 @@ async function loadProfile() {
                   '</div>' +
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_watch_history")) + '</p>';
-
-        const favorites = Array.isArray(data.favorites) ? data.favorites : [];
         const favoritesHtml = favorites.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("favorites_title")) + '</h3>' +
