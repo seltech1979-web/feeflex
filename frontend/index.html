@@ -6397,7 +6397,7 @@ async function loadProfile() {
 
         body.innerHTML =
             '<div class="profile-avatar-row">' +
-                '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;">' +
+                '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;">' +
                     '<div class="profile-avatar-wrap">' + avatarHtml + '</div>' +
                     '<label class="btn small profile-avatar-btn" style="width:110px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
                         '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
