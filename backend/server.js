@@ -700,9 +700,11 @@ app.put("/api/movies/:id", async (req, res) => {
             });
         }
 
-        // Video linki değiştiyse film yeniden moderasyona düşer (onaylı içerik sonradan değiştirilemesin).
+        // Video linki veya kapak resmi değiştiyse film yeniden moderasyona düşer.
         const videoChanged = String(existing.video_url || '') !== video_url;
-        const nextStatus = videoChanged ? 'pending' : null;
+        const posterChanged = String(existing.poster_url || '') !== String(poster_url || '');
+        const needsReview = videoChanged || posterChanged;
+        const nextStatus = needsReview ? 'pending' : null;
 
         const movie = await updateMovieForCreator(req.params.id, user.uid, {
             title, genre, description, poster_url: poster_url || null, video_url, release_year, duration_seconds
@@ -720,11 +722,12 @@ app.put("/api/movies/:id", async (req, res) => {
         // İçerik değiştiğinde eski çeviri önbelleğini temizle.
         clearMovieTranslations(req.params.id).catch((e) => console.error('translation clear error:', e.message));
 
-        if (videoChanged) {
-            await notifyAdminsMoviePending(movie, 'Güncellenen film onay bekliyor');
+        if (needsReview) {
+            const reason = posterChanged && !videoChanged ? 'Kapak resmi güncellendi, film onay bekliyor' : 'Güncellenen film onay bekliyor';
+            await notifyAdminsMoviePending(movie, reason);
         }
 
-        return res.json({ success: true, movie, pending: videoChanged });
+        return res.json({ success: true, movie, pending: needsReview });
     } catch (error) {
         console.error("Film güncelleme hatası:", error);
         return res.status(500).json({ success: false, error: "Film güncellenemedi." });
