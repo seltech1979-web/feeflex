@@ -5865,6 +5865,17 @@ async function handleAvatarUpload(input) {
     if (!file) return;
     const token = getSessionToken();
     if (!token) { alert(t("alert_login_required")); return; }
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowedTypes.includes(String(file.type || '').toLowerCase())) {
+        alert('Avatar formatı PNG/JPG/WEBP olmalı.');
+        input.value = '';
+        return;
+    }
+    if (file.size > 200 * 1024) {
+        alert('Avatar en fazla 200KB olmalı.');
+        input.value = '';
+        return;
+    }
     try {
         const dataUrl = await resizeImageToDataUrl(file, 128, 128, 0.82);
         const res = await fetch(API_BASE + '/api/profile/avatar', {
@@ -6163,7 +6174,12 @@ async function savePayoutWalletUI() {
     const el = document.getElementById('profile-payout-wallet');
     const status = document.getElementById('profile-payout-wallet-status');
     if (!token) { if (status) status.textContent = 'Oturum gerekli.'; return; }
-    const payoutWallet = String((el && el.value) || '').trim().toUpperCase().replace(/[^A-Z2-7]/g, '').slice(0,56);
+    const rawVal = String((el && el.value) || '').trim();
+    if (el && el.dataset.walletVerified === '1' && rawVal === '******') {
+        if (status) status.textContent = 'Cüzdan adresi zaten doğrulanmış.';
+        return;
+    }
+    const payoutWallet = rawVal.toUpperCase().replace(/[^A-Z2-7]/g, '').slice(0,56);
     if (el) el.value = payoutWallet;
     if (payoutWallet && !/^G[A-Z2-7]{55}$/.test(payoutWallet)) {
         if (status) status.textContent = 'Geçersiz Pi cüzdan adresi. G ile başlamalı, 56 karakter olmalı (A-Z ve 2-7).';
@@ -6187,6 +6203,7 @@ async function savePayoutWalletUI() {
             throw new Error((data && data.error) || 'Kaydedilemedi.');
         }
         if (status) status.textContent = payoutWallet ? 'Kaydedildi.' : 'Cüzdan adresi temizlendi.';
+        await loadProfile();
     } catch (e) {
         if (status) status.textContent = e.message || 'Hata';
     }
@@ -6374,23 +6391,28 @@ async function loadProfile() {
         const avatarHtml = avatarUrl
             ? '<img src="' + escapeHtml(avatarUrl) + '" alt="Avatar" class="profile-avatar-img">'
             : '<div class="profile-avatar-fallback">' + escapeHtml((data.user.username || '?').charAt(0).toUpperCase()) + '</div>';
+        const pw = String((data.user && data.user.payoutWallet) || '').trim().toUpperCase();
+        const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
+        const pwInputMasked = /^G[A-Z2-7]{55}$/.test(pw);
 
         body.innerHTML =
             '<div class="profile-avatar-row">' +
-                '<div class="profile-avatar-wrap">' + avatarHtml + '</div>' +
-                '<div class="profile-avatar-meta">' +
-                    '<p class="profile-avatar-name">' + escapeHtml(data.user.username) + '</p>' +
-                    '<label class="btn small profile-avatar-btn" style="width:100%;max-width:220px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
+                '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;">' +
+                    '<div class="profile-avatar-wrap">' + avatarHtml + '</div>' +
+                    '<label class="btn small profile-avatar-btn" style="width:110px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
                         '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
                     '</label>' +
-                    '<p class="muted" style="margin:6px 0 0;font-size:12px;">PNG/JPG/WEBP, maks 200KB</p>' +
+                '</div>' +
+                '<div class="profile-avatar-meta">' +
+                    '<p class="profile-avatar-name">' + escapeHtml(data.user.username) + '</p>' +
+                    (pwMasked ? '<p class="muted" style="margin:6px 0 0;font-size:12px;font-family:monospace;">' + escapeHtml(pwMasked) + '</p>' : '') +
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
                 '<h3 style="margin:0 0 8px 0;">Ödeme Cüzdanı (Pi)</h3>' +
                 '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">Kazanç ödemelerinin gönderileceği Pi cüzdan adresini gir (G ile başlar, 56 karakter, A-Z ve 2-7).</p>' +
                 '<div style="display:flex;flex-direction:column;gap:8px;max-width:760px;">' +
-                    '<textarea id="profile-payout-wallet" rows="2" maxlength="56" placeholder="G ile başlayan 56 karakter Pi cüzdan adresi" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml((data.user && data.user.payoutWallet) || '') + '</textarea>' +
+                    '<textarea id="profile-payout-wallet" rows="2" maxlength="56" data-wallet-verified="' + (pwInputMasked ? '1' : '0') + '" placeholder="G ile başlayan 56 karakter Pi cüzdan adresi" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" onfocus="if(this.dataset.walletVerified===\'1\' && this.value===\'******\'){this.value=\'\';}" oninput="this.dataset.walletVerified=\'0\';this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml(pwInputMasked ? '******' : ((data.user && data.user.payoutWallet) || '')) + '</textarea>' +
                     '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="width:100%;box-sizing:border-box;padding:10px 14px;font-size:13px;">Kaydet</button>' +
                 '</div>' +
                 '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +
