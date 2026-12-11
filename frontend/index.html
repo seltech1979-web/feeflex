@@ -5323,15 +5323,15 @@ async function loadPayoutPeriodsUI() {
         if (!res.ok || !data.success) throw new Error(data.error || 'Dönemler alınamadı.');
         const rows = data.periods || [];
         if (!rows.length) { box.innerHTML = '<p class="muted">Henüz kapatılmış dönem yok.</p>'; return; }
-        box.innerHTML = '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Dönem</th><th>Durum</th><th>Havuz (Pi)</th><th>Popülerlik (Pi)</th><th>İzlenme</th><th>Kapanış</th><th></th></tr></thead><tbody>' +
+        box.innerHTML = '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Dönem</th><th></th><th>Durum</th><th>Havuz (Pi)</th><th>Popülerlik (Pi)</th><th>İzlenme</th><th>Kapanış</th></tr></thead><tbody>' +
             rows.map(r => '<tr>' +
                 '<td>' + escapeHtml(r.month) + '</td>' +
+                '<td><button type="button" class="btn ghost" style="padding:4px 8px;font-size:12px;" onclick="loadPayoutLedgerUI(\'' + escapeHtml(r.month) + '\')">Detay</button></td>' +
                 '<td>' + escapeHtml(r.status || '') + '</td>' +
                 '<td>' + escapeHtml(formatPiExact(Number(r.monthly_pool_pi||0))) + '</td>' +
                 '<td>' + escapeHtml(formatPiExact(Number(r.popularity_pool_pi||0))) + '</td>' +
                 '<td>' + escapeHtml(String(r.total_views||0)) + '</td>' +
                 '<td>' + escapeHtml(String(r.closed_at||'').slice(0,10)) + '</td>' +
-                '<td><button type="button" class="btn ghost" style="padding:4px 8px;font-size:12px;" onclick="loadPayoutLedgerUI(\'' + escapeHtml(r.month) + '\')">Detay</button></td>' +
             '</tr>').join('') + '</tbody></table></div>';
         if (status) status.textContent = '';
     } catch (e) {
@@ -5353,13 +5353,19 @@ async function loadPayoutLedgerUI(month) {
         const rows = data.ledger || [];
         if (!rows.length) { box.innerHTML = '<p class="muted">Bu dönem için kayıt yok.</p>'; return; }
         box.innerHTML = '<h4 style="margin:0 0 8px 0;">Dönem: ' + escapeHtml(month) + '</h4>' +
-            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Durum</th><th>Ref</th><th></th></tr></thead><tbody>' +
+            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th></th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Durum</th><th>Ref</th></tr></thead><tbody>' +
             rows.map(r => {
                 const paid = r.status === 'paid';
                 const pw = String(r.payout_wallet || '').trim().toUpperCase();
                 const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
                 return '<tr>' +
                     '<td>' + escapeHtml(r.username || r.pi_uid) + (pwMasked ? '<div style="margin-top:4px;"><span style="display:inline-block;padding:3px 8px;border-radius:8px;background:#7B3FE4;color:#fff;font-size:11px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span></div>' : '') + '</td>' +
+                    '<td>' + (paid
+                        ? '<span class="muted">Ödendi</span>'
+                        : '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                            '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="openPayoutPayUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\',\'' + escapeHtml(r.username || r.pi_uid) + '\',\'' + escapeHtml(String(r.payable_pi || 0)) + '\',\'' + escapeHtml(String(r.payout_wallet || '')) + '\')">Öde</button>' +
+                            ((r.status && r.status !== 'pending') ? '<span class="muted" style="font-size:11px;">' + escapeHtml(r.status) + '</span>' : '') +
+                          '</div>') + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.watch_pi||0))) + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.creator_pi||0))) + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.popularity_pi||0))) + '</td>' +
@@ -5368,12 +5374,6 @@ async function loadPayoutLedgerUI(month) {
                     '<td><strong>' + escapeHtml(formatPiExact(Number(r.payable_pi||0))) + '</strong></td>' +
                     '<td>' + escapeHtml(r.status || '') + '</td>' +
                     '<td>' + escapeHtml(r.payment_ref || '-') + '</td>' +
-                    '<td>' + (paid
-                        ? '<span class="muted">?dendi</span>'
-                        : '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-                            '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="openPayoutPayUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\',\'' + escapeHtml(r.username || r.pi_uid) + '\',\'' + escapeHtml(String(r.payable_pi || 0)) + '\',\'' + escapeHtml(String(r.payout_wallet || '')) + '\')">?de</button>' +
-                            ((r.status && r.status !== 'pending') ? '<span class="muted" style="font-size:11px;">' + escapeHtml(r.status) + '</span>' : '') +
-                          '</div>') + '</td>' +
                 '</tr>';
             }).join('') + '</tbody></table></div>';
     } catch (e) {
