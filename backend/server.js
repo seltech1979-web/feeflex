@@ -2675,6 +2675,7 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
         let txid = null;
         let paymentStatus = null;
         let raw = null;
+        let step = 'create';
         try {
             // pi-backend: createPayment -> submitPayment -> completePayment
             const created = await pi.createPayment(paymentData);
@@ -2683,12 +2684,14 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
             if (!paymentId) throw new Error('Pi ödeme kimliği alınamadı.');
 
             // submitPayment returns txid (string)
+            step = 'submit';
             const submitted = await pi.submitPayment(paymentId);
             txid = typeof submitted === 'string' ? submitted : (submitted && (submitted.txid || submitted.transaction?.txid || submitted.id)) || null;
             raw.submitted = submitted;
             if (!txid) throw new Error('A2U submit başarılı ama txid alınamadı.');
 
             // completePayment returns payment object
+            step = 'complete';
             const completed = await pi.completePayment(paymentId, txid);
             raw.completed = completed;
             const completedStatus = completed && completed.status;
@@ -2720,7 +2723,7 @@ app.post("/api/admin/payouts/pay", async (req, res) => {
             });
         } catch (e) {
             const msgRaw = (e && (e.message || e.toString())) || 'A2U ödeme başarısız.';
-            let msg = String(msgRaw);
+            let msg = `[${step}] ${String(msgRaw)}`;
             // Stellar/Horizon 404 genelde yanlış ağ (mainnet/testnet) veya cüzdan hesabı o ağda yok/aktif değil demektir
             if (msg.includes('Resource Missing') || msg.includes('"status":404') || msg.includes('not_found')) {
                 msg += ' | Olası neden: Uygulama cüzdanı (seed) bu ağda bulunamadı. PI_WALLET_PRIVATE_SEED Testnet uygulama cüzdanına ait mi? Sandbox/Testnet için Pi Developer Portal\'daki Testnet wallet seed kullanılmalı.';
