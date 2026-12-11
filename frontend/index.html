@@ -4862,6 +4862,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
     modal.classList.add("open");
     initMovieSwipeNav();
+    updateMovieNavButtons();
     syncBodyScrollLock();
     focusModal(modal);
 
@@ -5160,6 +5161,16 @@ function getVisibleMovieIds() {
         .filter(Boolean);
 }
 
+function updateMovieNavButtons() {
+    const prev = document.getElementById('movie-nav-prev');
+    const next = document.getElementById('movie-nav-next');
+    const ids = getVisibleMovieIds();
+    const idx = ids.indexOf(String(currentMovieId || ''));
+    const show = !!currentMovieId && idx >= 0 && ids.length > 1;
+    if (prev) { prev.style.display = show ? 'block' : 'none'; prev.disabled = idx <= 0; prev.style.opacity = idx <= 0 ? '.35' : '1'; }
+    if (next) { next.style.display = show ? 'block' : 'none'; next.disabled = idx >= ids.length - 1; next.style.opacity = idx >= ids.length - 1 ? '.35' : '1'; }
+}
+
 function navigateMovieModal(step) {
     if (!currentMovieId) return;
     const ids = getVisibleMovieIds();
@@ -5200,6 +5211,10 @@ function initMovieSwipeNav() {
 }
 
 function closeMovie() {
+    const _prevNav = document.getElementById('movie-nav-prev');
+    const _nextNav = document.getElementById('movie-nav-next');
+    if (_prevNav) _prevNav.style.display = 'none';
+    if (_nextNav) _nextNav.style.display = 'none';
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
 
@@ -5466,6 +5481,8 @@ function copyPayoutWallet() {
 
 function openPayoutPayUI(month, piUid, username, amountPi, wallet) {
     const pw = String(wallet || '').trim().toUpperCase();
+    const _pn = document.getElementById('movie-nav-prev'); if (_pn) _pn.style.display='none';
+    const _nn = document.getElementById('movie-nav-next'); if (_nn) _nn.style.display='none';
     _payoutWalletCopy = pw;
     const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : (pw || '-');
     const amt = Number(amountPi || 0);
@@ -8587,6 +8604,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     <div class="modal" id="movie-modal" role="dialog" aria-modal="true" aria-label="Film">
+        <button type="button" id="movie-nav-prev" onclick="navigateMovieModal(-1)" aria-label="Önceki" style="display:none;position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer;">‹</button>
+        <button type="button" id="movie-nav-next" onclick="navigateMovieModal(1)" aria-label="Sonraki" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer;">›</button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <div id="movie-modal-body"></div>
