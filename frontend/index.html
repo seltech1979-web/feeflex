@@ -3776,9 +3776,9 @@ function compactNumber(value) {
     }
 }
 
-// Kartlarda popülerlik: aylık izlenme / genel toplam izlenme (ör. 125/12K)
+// Kartlarda popülerlik: aylık izlenme / genel toplam izlenme (ör. 3/23345)
 function popularityText(monthlyViews, totalViews) {
-    return compactNumber(monthlyViews) + "/" + compactNumber(totalViews);
+    return String(Number(monthlyViews || 0)) + "/" + String(Number(totalViews || 0));
 }
 
 // Keşfet: aylık ve genel popülerlik sıralamaları
