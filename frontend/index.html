@@ -351,6 +351,7 @@ const I18N = {
         upload_preview_title: "Ön izleme",
         upload_preview_note: "Ön izleme sayaçlara yansımaz.",
         upload_preview_confirm: "Öde ve yayına gönder",
+        upload_poster_required: "Poster yükleyiniz.",
         upload_preview_close: "Vazgeç",
         upload_fee_note: "Yükleme ücreti: {fee} Pi. Ödeme sonrası film onaya gönderilir.",
         upload_payment_waiting: "Ödeme bekleniyor...",
@@ -641,6 +642,7 @@ const I18N = {
         upload_preview_title: "Preview",
         upload_preview_note: "Preview does not affect view counters.",
         upload_preview_confirm: "Pay and submit for review",
+        upload_poster_required: "Please upload a poster.",
         upload_preview_close: "Cancel",
         upload_fee_note: "Upload fee: {fee} Pi. The film is sent for review after payment.",
         upload_payment_waiting: "Waiting for payment...",
@@ -931,6 +933,7 @@ const I18N = {
         upload_preview_title: "Vista previa",
         upload_preview_note: "La vista previa no afecta a los contadores de reproducciones.",
         upload_preview_confirm: "Pagar y enviar a revisión",
+        upload_poster_required: "Por favor, sube un póster.",
         upload_preview_close: "Cancelar",
         upload_fee_note: "Cuota de subida: {fee} Pi. La película se envía a revisión tras el pago.",
         upload_payment_waiting: "Esperando el pago...",
@@ -1221,6 +1224,7 @@ const I18N = {
         upload_preview_title: "معاينة",
         upload_preview_note: "المعاينة لا تؤثر على عدادات المشاهدة.",
         upload_preview_confirm: "ادفع وأرسل للمراجعة",
+        upload_poster_required: "يرجى تحميل الملصق.",
         upload_preview_close: "إلغاء",
         upload_fee_note: "رسوم الرفع: {fee} Pi. يُرسل الفيلم للمراجعة بعد الدفع.",
         upload_payment_waiting: "في انتظار الدفع...",
@@ -1511,6 +1515,7 @@ const I18N = {
         upload_preview_title: "预览",
         upload_preview_note: "预览不会影响观看计数。",
         upload_preview_confirm: "支付并提交审核",
+        upload_poster_required: "请上传海报。",
         upload_preview_close: "取消",
         upload_fee_note: "上传费用：{fee} Pi。付款后影片将提交审核。",
         upload_payment_waiting: "等待支付...",
@@ -1782,6 +1787,7 @@ const I18N = {
         upload_preview_title: "미리보기",
         upload_preview_note: "미리보기는 시청 수에 영향을 주지 않습니다.",
         upload_preview_confirm: "결제하고 검토 요청",
+        upload_poster_required: "포스터를 업로드해 주세요.",
         upload_preview_close: "취소",
         upload_fee_note: "업로드 수수료: {fee} Pi. 결제 후 영화가 검토로 전송됩니다.",
         upload_payment_waiting: "결제 대기 중...",
@@ -2072,6 +2078,7 @@ const I18N = {
         upload_preview_title: "Aperçu",
         upload_preview_note: "L'aperçu n'affecte pas les compteurs de vues.",
         upload_preview_confirm: "Payer et soumettre à validation",
+        upload_poster_required: "Veuillez télécharger une affiche.",
         upload_preview_close: "Annuler",
         upload_fee_note: "Frais d'envoi : {fee} Pi. Le film est soumis à validation après paiement.",
         upload_payment_waiting: "En attente du paiement...",
@@ -2353,6 +2360,7 @@ const I18N = {
         upload_preview_title: "Vorschau",
         upload_preview_note: "Die Vorschau beeinflusst die Aufrufzähler nicht.",
         upload_preview_confirm: "Bezahlen und zur Prüfung senden",
+        upload_poster_required: "Bitte laden Sie ein Poster hoch.",
         upload_preview_close: "Abbrechen",
         upload_fee_note: "Upload-Gebühr: {fee} Pi. Der Film wird nach der Zahlung zur Prüfung gesendet.",
         upload_payment_waiting: "Warten auf Zahlung...",
@@ -2643,6 +2651,7 @@ const I18N = {
         upload_preview_title: "Предпросмотр",
         upload_preview_note: "Предпросмотр не влияет на счётчики просмотров.",
         upload_preview_confirm: "Оплатить и отправить на проверку",
+        upload_poster_required: "Пожалуйста, загрузите постер.",
         upload_preview_close: "Отмена",
         upload_fee_note: "Стоимость загрузки: {fee} Pi. После оплаты фильм отправляется на проверку.",
         upload_payment_waiting: "Ожидание оплаты...",
@@ -3204,6 +3213,7 @@ const I18N = {
         upload_preview_title: "Förhandsgranskning",
         upload_preview_note: "Förhandsgranskningen påverkar inte visningsräknarna.",
         upload_preview_confirm: "Betala och skicka för granskning",
+        upload_poster_required: "Ladda upp en poster.",
         upload_preview_close: "Avbryt",
         upload_fee_note: "Uppladdningsavgift: {fee} Pi. Filmen skickas för granskning efter betalning.",
         upload_payment_waiting: "Väntar på betalning...",
@@ -4452,21 +4462,28 @@ function openUploadPreview() {
     const embed = uploadPreviewEmbedUrl(videoUrl);
     const portrait = isYoutubeShortsLink(videoUrl);
     const player = embed
-        ? '<div class="player-wrap" style="position:relative;"><iframe class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(embed) + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="' + (portrait ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;' : 'aspect-ratio:16/9;') + 'width:100%;border:0;border-radius:10px;background:#000;"></iframe></div>'
+        ? '<div class="player-wrap" style="position:relative;"><iframe class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(embed) + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><button type="button" class="overlay-play-btn" id="overlay-play-btn" onclick="startIframeVideo(this)" aria-label="&#9654;"><span class="overlay-play-circle"><span class="overlay-play-icon">&#9654;</span></span></button></div>'
         : '<video class="player" controls preload="metadata" playsinline' + (posterSrc ? ' poster="' + escapeHtml(posterSrc) + '"' : '') + '><source src="' + escapeHtml(videoUrl) + '" type="video/mp4"></video>';
 
     const meta = [genre || t('movie_word'), yearVal].filter(Boolean).join(' · ');
     const fee = getUploadFee();
+    const hasPoster = Boolean(String(posterSrc || '').trim());
+    const hasVideo = Boolean(String(videoUrl || '').trim());
+    const canPay = hasPoster && hasVideo;
+    const posterBlock = hasPoster
+        ? '<div style="margin:10px 0;"><p class="muted small" style="margin:0 0 6px;">Poster</p><img src="' + escapeHtml(posterSrc) + '" alt="Poster" style="width:100%;max-width:320px;max-height:420px;object-fit:cover;border-radius:10px;border:1px solid #333;display:block;" onerror="this.style.display=\'none\';var w=document.getElementById(\'upload-poster-warning\');if(w){w.style.display=\'block\';}var b=document.getElementById(\'upload-pay-btn\');if(b){b.disabled=true;}"><div id="upload-poster-warning" style="display:none;margin-top:8px;padding:12px;border:1px solid #b33;border-radius:10px;color:#ffb3b3;background:rgba(180,40,40,0.12);">' + escapeHtml(t('upload_poster_required')) + '</div></div>'
+        : '<div style="margin:10px 0;"><p class="muted small" style="margin:0 0 6px;">Poster</p><div id="upload-poster-warning" style="padding:12px;border:1px solid #b33;border-radius:10px;color:#ffb3b3;background:rgba(180,40,40,0.12);">' + escapeHtml(t('upload_poster_required')) + '</div></div>';
 
     body.innerHTML =
         '<h2>' + escapeHtml(t('upload_preview_title')) + ': ' + escapeHtml(title) + '</h2>' +
         '<p class="muted">' + escapeHtml(meta) + '</p>' +
         (description ? '<p>' + escapeHtml(description) + '</p>' : '') +
         '<p class="muted small">' + escapeHtml(t('upload_preview_note')) + '</p>' +
+        posterBlock +
         player +
         '<p class="muted small">' + escapeHtml(t('upload_fee_note', { fee: formatPiAmount(fee) })) + '</p>' +
         '<div class="modal-actions">' +
-            '<button type="button" class="btn gold" id="upload-pay-btn" onclick="startUploadPayment()">' + escapeHtml(t('upload_preview_confirm')) + ' (' + escapeHtml(formatPiAmount(fee)) + ' Pi)</button>' +
+            '<button type="button" class="btn gold" id="upload-pay-btn" onclick="startUploadPayment()"' + (canPay ? '' : ' disabled') + '>' + escapeHtml(t('upload_preview_confirm')) + ' (' + escapeHtml(formatPiAmount(fee)) + ' Pi)</button>' +
             '<button type="button" class="btn ghost" onclick="closeMovie()">' + escapeHtml(t('upload_preview_close')) + '</button>' +
         '</div>';
 
@@ -4485,10 +4502,19 @@ async function startUploadPayment() {
     if (!token) { alert(t('alert_login_required')); return; }
 
     const videoUrl = (document.getElementById('up-video-url').value || '').trim();
+    const posterUrl = (document.getElementById('up-poster-url').value || '').trim();
+    const posterFile = document.getElementById('up-poster-file') && document.getElementById('up-poster-file').files
+        ? document.getElementById('up-poster-file').files[0] : null;
+    const hasPoster = Boolean(posterUrl || posterFile);
     const payBtn = document.getElementById('upload-pay-btn');
     const status = document.getElementById('up-status');
 
     if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) { alert(t('upload_url_invalid')); return; }
+    if (!hasPoster) {
+        alert(t('upload_poster_required'));
+        if (payBtn) payBtn.disabled = true;
+        return;
+    }
 
     if (payBtn) payBtn.disabled = true;
     try {
