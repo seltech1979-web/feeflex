@@ -5331,8 +5331,10 @@ async function loadPayoutLedgerUI(month) {
             '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Durum</th><th>Ref</th><th></th></tr></thead><tbody>' +
             rows.map(r => {
                 const paid = r.status === 'paid';
+                const pw = String(r.payout_wallet || '').trim().toUpperCase();
+                const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
                 return '<tr>' +
-                    '<td>' + escapeHtml(r.username || r.pi_uid) + '</td>' +
+                    '<td>' + escapeHtml(r.username || r.pi_uid) + (pwMasked ? '<div style="margin-top:4px;"><span style="display:inline-block;padding:3px 8px;border-radius:8px;background:#7B3FE4;color:#fff;font-size:11px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span></div>' : '') + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.watch_pi||0))) + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.creator_pi||0))) + '</td>' +
                     '<td>' + escapeHtml(formatPiExact(Number(r.popularity_pi||0))) + '</td>' +

@@ -1804,11 +1804,26 @@ async function listPayoutPeriods(limit = 24) {
 async function listPayoutLedger(month) {
     if (!hasDb) return [];
     await ensurePayoutTables();
-    const { rows } = await pool.query(
-        `select id, month, pi_uid, username, watch_pi, creator_pi, popularity_pi, total_pi, carryover_pi, payable_pi, status, paid_at, paid_by, payment_ref, note, created_at, updated_at
-         from payout_ledger where month = $1 order by payable_pi desc, total_pi desc, username asc`, [month]
-    );
-    return rows;
+    try {
+        const { rows } = await pool.query(
+            `select l.id, l.month, l.pi_uid, coalesce(u.username, l.username) as username, u.payout_wallet,
+                    l.watch_pi, l.creator_pi, l.popularity_pi, l.total_pi, l.carryover_pi, l.payable_pi, l.status, l.paid_at, l.paid_by, l.payment_ref, l.note, l.created_at, l.updated_at
+             from payout_ledger l
+             left join users u on u.pi_uid = l.pi_uid
+             where l.month = $1
+             order by l.payable_pi desc, l.total_pi desc, coalesce(u.username, l.username) asc`,
+            [month]
+        );
+        return rows;
+    } catch (e) {
+        await ensureUserPayoutWalletColumn();
+        const { rows } = await pool.query(
+            `select id, month, pi_uid, username, watch_pi, creator_pi, popularity_pi, total_pi, carryover_pi, payable_pi, status, paid_at, paid_by, payment_ref, note, created_at, updated_at
+             from payout_ledger where month = $1 order by payable_pi desc, total_pi desc, username asc`,
+            [month]
+        );
+        return rows.map(r => ({ ...r, payout_wallet: null }));
+    }
 }
 
 async function listUserPayouts(piUid, limit = 24) {
