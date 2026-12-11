@@ -6163,7 +6163,12 @@ async function savePayoutWalletUI() {
     const el = document.getElementById('profile-payout-wallet');
     const status = document.getElementById('profile-payout-wallet-status');
     if (!token) { if (status) status.textContent = 'Oturum gerekli.'; return; }
-    const payoutWallet = String((el && el.value) || '').trim().slice(0,120);
+    const payoutWallet = String((el && el.value) || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,56);
+    if (el) el.value = payoutWallet;
+    if (payoutWallet && !/^[A-Z0-9]{56}$/.test(payoutWallet)) {
+        if (status) status.textContent = 'Cüzdan adresi 56 karakter olmalı (sadece büyük harf ve rakam).';
+        return;
+    }
     try {
         const res = await fetch(API_BASE + '/api/profile/payout-wallet', {
             method: 'POST',
@@ -6172,7 +6177,7 @@ async function savePayoutWalletUI() {
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Kaydedilemedi.');
-        if (status) status.textContent = 'Kaydedildi.';
+        if (status) status.textContent = payoutWallet ? 'Kaydedildi.' : 'Cüzdan adresi temizlendi.';
     } catch (e) {
         if (status) status.textContent = e.message || 'Hata';
     }
@@ -6374,9 +6379,9 @@ async function loadProfile() {
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
                 '<h3 style="margin:0 0 8px 0;">Ödeme Cüzdanı (Pi)</h3>' +
-                '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">Kazanç ödemelerinin gönderileceği Pi cüzdan adresini / kullanıcı adını gir.</p>' +
+                '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">Kazanç ödemelerinin gönderileceği Pi cüzdan adresini gir (56 karakter, büyük harf/rakam).</p>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                    '<input id="profile-payout-wallet" type="text" maxlength="120" value="' + escapeHtml((data.user && data.user.payoutWallet) || '') + '" placeholder="Pi cüzdan adresi / kullanıcı adı" style="flex:1;min-width:220px;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;">' +
+                    '<input id="profile-payout-wallet" type="text" maxlength="56" value="' + escapeHtml((data.user && data.user.payoutWallet) || '') + '" placeholder="Pi cüzdan adresi (56 karakter)" style="flex:1;min-width:220px;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,\'\').slice(0,56)">' +
                     '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="padding:8px 14px;font-size:13px;">Kaydet</button>' +
                 '</div>' +
                 '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +

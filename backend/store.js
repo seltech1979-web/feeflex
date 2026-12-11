@@ -1203,7 +1203,7 @@ async function getUserPayoutWallet(piUid) {
 
 async function setUserPayoutWallet(piUid, wallet) {
     if (!hasDb || !piUid) return { ok: false };
-    const value = String(wallet || '').trim().slice(0, 120) || null;
+    const value = String(wallet || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 56) || null;
     try {
         await pool.query('update users set payout_wallet = $2 where pi_uid = $1', [piUid, value]);
         return { ok: true, payoutWallet: value };
