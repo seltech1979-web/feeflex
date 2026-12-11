@@ -6377,14 +6377,19 @@ async function loadProfile() {
                   '</div>' +
               '</div>'
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_watch_history")) + '</p>';
-        const favoritesHtml = favorites.length
+        const favoritesSorted = favorites.slice().sort(function (a, b) {
+            const da = new Date(a && a.favorited_at ? a.favorited_at : 0).getTime();
+            const db = new Date(b && b.favorited_at ? b.favorited_at : 0).getTime();
+            return db - da;
+        });
+        const favoritesHtml = favoritesSorted.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("favorites_title")) + '</h3>' +
                   '<div class="profile-table-scroll">' +
                   '<table>' +
                       '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_date")) + '</th></tr></thead>' +
                       '<tbody>' +
-                          favorites.map(function (item) {
+                          favoritesSorted.map(function (item) {
                               return (
                                   '<tr>' +
                                       '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(item.movie_id) + '\')">' + escapeHtml(item.title || item.movie_id) + '</button></td>' +
