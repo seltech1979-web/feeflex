@@ -6359,7 +6359,7 @@ async function loadProfile() {
                   '<h3>' + escapeHtml(t("watch_history")) + '</h3>' +
                   '<div class="profile-table-scroll">' +
                   '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_last_watched")) + '</th><th>' + escapeHtml(t("col_watch_count")) + '</th><th style="text-align:center;"></th></tr></thead>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>Tarih</th><th>Adet</th><th style="text-align:center;"></th></tr></thead>' +
                       '<tbody>' +
                           watchHistory.map(function (item) {
                               const isFav = favoriteIds.has(String(item.movie_id || ''));
@@ -6449,7 +6449,6 @@ async function loadProfile() {
             spendingHtml +
             featuredHtml +
             filmsHtml +
-            favoritesHtml +
             watchHistoryHtml +
             paymentsHtml;
         renderProfilePaymentsTable();
