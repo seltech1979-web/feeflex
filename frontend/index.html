@@ -3776,9 +3776,33 @@ function compactNumber(value) {
     }
 }
 
-// Kartlarda popülerlik: aylık izlenme / genel toplam izlenme (ör. 3/23345)
+// Kartlarda popülerlik: aylık izlenme / genel toplam izlenme (kompakt)
+function compactCount(n) {
+    const num = Number(n || 0);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    const lang = (typeof currentLang === 'string' && currentLang) ? currentLang : 'en';
+    const isTR = lang === 'tr';
+    const units = isTR
+        ? [{ v: 1000000000, s: ' Mr' }, { v: 1000000, s: ' Mn' }, { v: 1000, s: ' B' }]
+        : [{ v: 1000000000, s: 'B' }, { v: 1000000, s: 'M' }, { v: 1000, s: 'K' }];
+    if (abs < 1000) return String(Math.round(num));
+    for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (abs >= u.v) {
+            const val = abs / u.v;
+            const decimals = val < 10 ? 1 : 0;
+            let out = val.toFixed(decimals);
+            if (decimals === 1 && out.endsWith('.0')) out = out.slice(0, -2);
+            if (isTR) out = out.replace('.', ',');
+            return sign + out + u.s;
+        }
+    }
+    return String(Math.round(num));
+}
+
 function popularityText(monthlyViews, totalViews) {
-    return String(Number(monthlyViews || 0)) + "/" + String(Number(totalViews || 0));
+    return compactCount(monthlyViews) + "/" + compactCount(totalViews);
 }
 
 // Keşfet: aylık ve genel popülerlik sıralamaları
