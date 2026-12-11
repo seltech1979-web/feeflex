@@ -4855,16 +4855,19 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     // Önceki oynatıcı varsa sesi arkada kalmasın
     stopMovieVideos();
 
-    if (!modal.classList.contains("open")) {
+    const alreadyOpen = modal.classList.contains("open");
+    if (!alreadyOpen) {
         rememberModalFocus();
+        body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
+        modal.classList.add("open");
+        syncBodyScrollLock();
+        focusModal(modal);
+    } else {
+        body.style.opacity = '0.45';
+        body.style.transition = 'opacity .15s ease';
     }
-
-    body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
-    modal.classList.add("open");
     initMovieSwipeNav();
     updateMovieNavButtons();
-    syncBodyScrollLock();
-    focusModal(modal);
 
     try {
         const token = getSessionToken();
@@ -5127,8 +5130,10 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             }
         }
 
+        body.style.opacity = '1';
     } catch (error) {
         body.innerHTML = '<p class="muted">' + escapeHtml(t("movie_load_error")) + ' ' + escapeHtml(error.message) + '</p>';
+        body.style.opacity = '1';
     }
 }
 
