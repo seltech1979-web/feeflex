@@ -1183,17 +1183,35 @@ async function updateUserAvatar(piUid, avatarUrl) {
     return { ok: true };
 }
 
+async function ensureUserPayoutWalletColumn() {
+    if (!hasDb) return;
+    try {
+        await pool.query("alter table users add column if not exists payout_wallet text");
+    } catch (_) {}
+}
+
 async function getUserPayoutWallet(piUid) {
     if (!hasDb || !piUid) return null;
-    const { rows } = await pool.query('select payout_wallet from users where pi_uid = $1 limit 1', [piUid]);
-    return rows[0]?.payout_wallet || null;
+    try {
+        const { rows } = await pool.query('select payout_wallet from users where pi_uid = $1 limit 1', [piUid]);
+        return rows[0]?.payout_wallet || null;
+    } catch (e) {
+        await ensureUserPayoutWalletColumn();
+        return null;
+    }
 }
 
 async function setUserPayoutWallet(piUid, wallet) {
     if (!hasDb || !piUid) return { ok: false };
     const value = String(wallet || '').trim().slice(0, 120) || null;
-    await pool.query('update users set payout_wallet = $2 where pi_uid = $1', [piUid, value]);
-    return { ok: true, payoutWallet: value };
+    try {
+        await pool.query('update users set payout_wallet = $2 where pi_uid = $1', [piUid, value]);
+        return { ok: true, payoutWallet: value };
+    } catch (e) {
+        await ensureUserPayoutWalletColumn();
+        await pool.query('update users set payout_wallet = $2 where pi_uid = $1', [piUid, value]);
+        return { ok: true, payoutWallet: value };
+    }
 }
 
 async function getMovieTranslation(movieId, lang) {
