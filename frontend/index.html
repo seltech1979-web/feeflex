@@ -5353,13 +5353,14 @@ async function loadPayoutLedgerUI(month) {
         const rows = data.ledger || [];
         if (!rows.length) { box.innerHTML = '<p class="muted">Bu dönem için kayıt yok.</p>'; return; }
         box.innerHTML = '<h4 style="margin:0 0 8px 0;">Dönem: ' + escapeHtml(month) + '</h4>' +
-            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th></th><th>Durum</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Ref</th></tr></thead><tbody>' +
+            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>Cüzdan</th><th></th><th>Durum</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Ref</th></tr></thead><tbody>' +
             rows.map(r => {
                 const paid = r.status === 'paid';
                 const pw = String(r.payout_wallet || '').trim().toUpperCase();
                 const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
                 return '<tr>' +
-                    '<td>' + escapeHtml(r.username || r.pi_uid) + (pwMasked ? '<div style="margin-top:4px;"><span style="display:inline-block;padding:3px 8px;border-radius:8px;background:#7B3FE4;color:#fff;font-size:11px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span></div>' : '') + '</td>' +
+                    '<td>' + escapeHtml(r.username || r.pi_uid) + '</td>' +
+                    '<td>' + (pwMasked ? '<span style="display:inline-block;padding:3px 8px;border-radius:8px;background:#7B3FE4;color:#fff;font-size:11px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span>' : '<span class="muted">-</span>') + '</td>' +
                     '<td>' + (paid
                         ? '<span class="muted">Ödendi</span>'
                         : '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="openPayoutPayUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\',\'' + escapeHtml(r.username || r.pi_uid) + '\',\'' + escapeHtml(String(r.payable_pi || 0)) + '\',\'' + escapeHtml(String(r.payout_wallet || '')) + '\')">Öde</button>') + '</td>' +
