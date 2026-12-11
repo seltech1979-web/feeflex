@@ -3068,6 +3068,68 @@ app.post("/api/admin/movies/:id/delete", async (req, res) => {
     }
 });
 
+app.get("/api/admin/home-ranking", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const { pool } = require('./db');
+        if (!pool) return res.status(500).json({ success: false, error: "DB yok." });
+        const { rows } = await pool.query(`
+            with movie_stats as (
+              select
+                m.id,
+                m.title,
+                m.created_at,
+                coalesce((select count(*)::int from views v where v.movie_id = m.id), 0) as toplam_izlenme,
+                coalesce((select count(*)::int from comments c where c.movie_id = m.id), 0) as yorum,
+                coalesce((select count(*)::int from movie_likes ml where ml.movie_id = m.id), 0) as begeni,
+                coalesce((select count(*)::int from movie_favorites mf where mf.movie_id = m.id), 0) as favori,
+                coalesce((select avg(rating)::numeric(10,2) from movie_ratings mr where mr.movie_id = m.id), 0) as ort_puan
+              from movies m
+              where coalesce(m.status,'') = 'published'
+            ),
+            scored as (
+              select
+                ms.*,
+                round((ms.toplam_izlenme * 0.40 + ms.yorum * 0.30 + ms.begeni * 0.20 + ms.favori * 0.10 + ms.ort_puan * 0.50)::numeric, 6) as populerlik_puani
+              from movie_stats ms
+            ),
+            featured as (
+              select
+                movie_id,
+                sum(amount_pi)::numeric as aktif_one_cikarma_tutari
+              from movie_features
+              where ends_at > now()
+              group by movie_id
+            ),
+            final as (
+              select
+                s.id,
+                s.title as film,
+                s.created_at,
+                coalesce(f.aktif_one_cikarma_tutari, 0) as aktif_one_cikarma_tutari,
+                s.populerlik_puani,
+                round(((coalesce(f.aktif_one_cikarma_tutari, 0) + 1) * (s.populerlik_puani + 1))::numeric, 6) as siralama_skoru
+              from scored s
+              left join featured f on f.movie_id = s.id
+            )
+            select
+              row_number() over (order by siralama_skoru desc, created_at desc) as sira,
+              film,
+              aktif_one_cikarma_tutari,
+              populerlik_puani,
+              siralama_skoru,
+              to_char(created_at at time zone 'UTC', 'YY-MM-DD-HH24-MI-SS') as created_at_fmt
+            from final
+            order by siralama_skoru desc, created_at desc
+        `);
+        return res.json({ success: true, items: rows });
+    } catch (error) {
+        console.error("Admin home-ranking error:", error);
+        return res.status(500).json({ success: false, error: "Liste alınamadı." });
+    }
+});
+
 app.get("/api/admin/gainers", async (req, res) => {
     try {
         const user = await getAuthUser(req);

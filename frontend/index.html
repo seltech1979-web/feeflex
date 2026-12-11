@@ -5296,7 +5296,7 @@ function paymentPurposeLabel(purpose) {
 }
 
 function setModerationTab(tab) {
-    const tabs = ['reports', 'earnings', 'gainers', 'pending', 'pricing', 'badcontent', 'payouts'];
+    const tabs = ['reports', 'earnings', 'gainers', 'homerank', 'pending', 'pricing', 'badcontent', 'payouts'];
     tabs.forEach(function (name) {
         const panel = document.getElementById('mod-tab-' + name);
         const btn = document.querySelector('.mod-tab[data-modtab="' + name + '"]');
@@ -5306,6 +5306,7 @@ function setModerationTab(tab) {
     if (tab === 'reports') loadAdminReports();
     if (tab === 'earnings') loadAdminEarnings();
     if (tab === 'gainers') loadAdminGainers();
+    if (tab === 'homerank') loadAdminHomeRankingUI();
     if (tab === 'pending') loadAdminPending();
     if (tab === 'pricing') loadAdminPricing();
     if (tab === 'payouts') { initPayoutMonth(); loadPayoutPeriodsUI(); }
@@ -5749,6 +5750,36 @@ function renderGainersTable(rows) {
                 '</tr>';
         }).join('') +
         '</tbody></table></div>';
+}
+
+async function loadAdminHomeRankingUI() {
+    const token = getSessionToken();
+    const box = document.getElementById('admin-home-ranking');
+    if (!token || !box) return;
+    box.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/home-ranking', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Liste alınamadı.');
+        const rows = data.items || [];
+        if (!rows.length) { box.innerHTML = '<p class="muted">Liste boş.</p>'; return; }
+        box.innerHTML = '<div class="profile-table-scroll"><table class="gainers-table"><thead><tr>' +
+            '<th>#</th><th>Film</th><th>Aktif Öne Çıkarma</th><th>Popülerlik Puanı</th><th>Sıralama Skoru</th><th>Oluşturma</th>' +
+            '</tr></thead><tbody>' +
+            rows.map(function(r){
+                return '<tr>' +
+                    '<td>' + escapeHtml(String(r.sira || '')) + '</td>' +
+                    '<td>' + escapeHtml(String(r.film || '')) + '</td>' +
+                    '<td>' + escapeHtml(formatPiExact(Number(r.aktif_one_cikarma_tutari || 0))) + '</td>' +
+                    '<td>' + escapeHtml(Number(r.populerlik_puani || 0).toFixed(6)) + '</td>' +
+                    '<td>' + escapeHtml(Number(r.siralama_skoru || 0).toFixed(6)) + '</td>' +
+                    '<td>' + escapeHtml(String(r.created_at_fmt || '')) + '</td>' +
+                '</tr>';
+            }).join('') +
+            '</tbody></table></div>';
+    } catch (e) {
+        box.innerHTML = '<p class="muted">' + escapeHtml(e.message || 'Hata') + '</p>';
+    }
 }
 
 async function loadAdminGainers() {
@@ -8500,6 +8531,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" class="mod-tab active" data-modtab="reports" onclick="setModerationTab('reports')"><span data-i18n="moderation_tab_reports">Raporlar</span> <span id="mod-reports-count" class="mod-count-badge" style="display:none;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="earnings" onclick="setModerationTab('earnings')" data-i18n="moderation_tab_earnings">Kazanç</button>
                 <button type="button" class="mod-tab" data-modtab="gainers" onclick="setModerationTab('gainers')" data-i18n="moderation_tab_gainers">Kazananlar</button>
+                <button type="button" class="mod-tab" data-modtab="homerank" onclick="setModerationTab('homerank')">Ana Sayfa Liste</button>
                 <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')"><span data-i18n="moderation_tab_pending">Onay</span> <span id="mod-pending-count" class="mod-count-badge" style="display:none;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">K?t? ??erik</button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
@@ -8583,6 +8615,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="payments gainers-block" style="margin-top:16px;">
                     <h3 data-i18n="gainers_alltime_title">Tüm zamanlar en çok kazananlar</h3>
                     <div id="admin-gainers-all"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
+                </div>
+            </div>
+
+            <div id="mod-tab-homerank" class="mod-tab-panel" hidden>
+                <div class="payments">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                        <h3 style="margin:0;">Ana Sayfa Liste (Çarpım Sıralaması)</h3>
+                        <button type="button" class="btn ghost" onclick="loadAdminHomeRankingUI()" style="padding:6px 10px;font-size:12px;">Yenile</button>
+                    </div>
+                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Sıralama: (aktif öne çıkarma tutarı + 1) × (popülerlik puanı + 1), eşitse en yeni üstte.</p>
+                    <div id="admin-home-ranking"><p class="muted">Yükleniyor...</p></div>
                 </div>
             </div>
         </section>
