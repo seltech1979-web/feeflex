@@ -74,6 +74,8 @@ const {
     listPayoutLedger,
     listUserPayouts,
     markPayoutPaid,
+    setPayoutStatus,
+    getPayoutLedgerRow,
     getAdminTopEarners,
     upsertUser,
     getUserLanguage,
@@ -2612,6 +2614,189 @@ app.post("/api/admin/payouts/close", async (req, res) => {
     } catch (error) {
         console.error("Admin payout close error:", error);
         return res.status(500).json({ success: false, error: error.message || "Dönem kapatılamadı." });
+    }
+});
+
+app.post("/api/admin/payouts/pay", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+
+        const body = req.body || {};
+        const month = String(body.month || '').slice(0, 7);
+        const piUid = String(body.piUid || '').trim();
+        if (!/^\d{4}-\d{2}$/.test(month) || !piUid) return res.status(400).json({ success: false, error: "month ve piUid gerekli." });
+
+        const row = await getPayoutLedgerRow(month, piUid);
+        if (!row) return res.status(404).json({ success: false, error: "Kay?t bulunamad?." });
+        if (String(row.status) === 'paid') {
+            return res.json({ success: true, alreadyPaid: true, row });
+        }
+
+        const amount = Number(row.payable_pi || 0);
+        if (!(amount > 0)) return res.status(400).json({ success: false, error: "?denecek tutar ge?ersiz." });
+
+        const wallet = String(row.payout_wallet || '').trim().toUpperCase();
+        if (!/^G[A-Z2-7]{55}$/.test(wallet)) {
+            return res.status(400).json({ success: false, error: "Kullan?c?n?n ge?erli Pi c?zdan adresi yok." });
+        }
+
+        const apiKey = await getPiApiKey();
+        const walletPrivateSeed = String(process.env.PI_WALLET_PRIVATE_SEED || process.env.PI_PRIVATE_SEED || '').trim();
+        if (!apiKey) return res.status(503).json({ success: false, error: "?deme yap?land?rmas? eksik (PI_API_KEY)." });
+        if (!walletPrivateSeed) {
+            return res.status(503).json({
+                success: false,
+                code: 'a2u_not_configured',
+                error: "A2U ?deme i?in PI_WALLET_PRIVATE_SEED (uygulama c?zdan private seed) backend env'de tan?ml? olmal?. Testnet Pi Developer Portal > Wallet ayarlar?ndan al?n?r."
+            });
+        }
+
+        await setPayoutStatus(month, piUid, { status: 'processing', paidBy: user.uid, note: 'A2U ?deme ba?lat?ld?' });
+
+        let PiNetwork = null;
+        try {
+            PiNetwork = require('pi-backend');
+            PiNetwork = PiNetwork && PiNetwork.default ? PiNetwork.default : PiNetwork;
+        } catch (e) {
+            await setPayoutStatus(month, piUid, { status: 'failed', paidBy: user.uid, note: 'pi-backend paketi bulunamad?' });
+            return res.status(500).json({ success: false, error: "pi-backend paketi y?kl? de?il. Deploy/build gerekli." });
+        }
+
+        const pi = new PiNetwork(apiKey, walletPrivateSeed);
+        const paymentData = {
+            amount: amount,
+            memo: `FeeFlix payout ${month}`,
+            metadata: { type: 'payout', month, piUid, username: row.username || null, wallet },
+            uid: piUid
+        };
+
+        let paymentId = null;
+        let txid = null;
+        let paymentStatus = null;
+        let raw = null;
+        try {
+            // pi-backend: createPayment returns payment identifier
+            const created = await pi.createPayment(paymentData);
+            paymentId = typeof created === 'string' ? created : (created && (created.identifier || created.paymentId || created.id)) || null;
+            raw = created;
+
+            // Some SDK versions expose submitPayment/completePayment/getPayment
+            if (paymentId) {
+                try {
+                    if (typeof pi.submitPayment === 'function') {
+                        const submitted = await pi.submitPayment(paymentId);
+                        txid = txid || (submitted && (submitted.txid || submitted.transaction?.txid || submitted.identifier)) || null;
+                        raw = { created, submitted };
+                    }
+                } catch (_) { /* continue */ }
+
+                try {
+                    if (typeof pi.completePayment === 'function') {
+                        // completePayment may need txid for U2A; for A2U some versions handle internally.
+                        if (txid) {
+                            const completed = await pi.completePayment(paymentId, txid);
+                            raw = { ...(raw || {}), completed };
+                        } else {
+                            const completed = await pi.completePayment(paymentId);
+                            raw = { ...(raw || {}), completed };
+                        }
+                    }
+                } catch (_) { /* continue */ }
+
+                try {
+                    if (typeof pi.getPayment === 'function') {
+                        const p = await pi.getPayment(paymentId);
+                        raw = { ...(raw || {}), payment: p };
+                        txid = txid || (p && (p.transaction?.txid || p.txid || p.tx_hash)) || null;
+                        const s = p && (p.status?.transaction_verified ? 'verified' : (p.status?.developer_completed ? 'completed' : p.status?.developer_approved ? 'approved' : null));
+                        paymentStatus = s || (p && p.status && typeof p.status === 'string' ? p.status : null);
+                    }
+                } catch (_) { /* continue */ }
+            }
+
+            // Fallback: if SDK returned a full object with tx info
+            if (!txid && raw && typeof raw === 'object') {
+                txid = raw.txid || raw.transaction?.txid || raw.payment?.transaction?.txid || raw.completed?.txid || null;
+            }
+
+            if (!paymentId) {
+                throw new Error('Pi ?deme kimli?i al?namad?.');
+            }
+
+            const ref = txid ? `txid:${txid}` : `payment:${paymentId}`;
+            const note = `A2U ${month} -> ${wallet.slice(0,4)}...${wallet.slice(-4)}${paymentStatus ? ' ['+paymentStatus+']' : ''}`;
+            const updated = await setPayoutStatus(month, piUid, {
+                status: (txid || paymentStatus === 'completed' || paymentStatus === 'verified') ? 'paid' : 'processing',
+                paidBy: user.uid,
+                paymentRef: ref,
+                note
+            });
+
+            try {
+                await createNotification(piUid, 'payout_paid', '?deme g?nderildi', `${month} d?nemi i?in ${amount.toFixed(6)} Pi ?deme i?lemi ba?lat?ld?/g?nderildi. Ref: ${ref}`, { month, amount, paymentId, txid, wallet });
+            } catch (e) { console.error('payout notify error:', e.message); }
+
+            return res.json({
+                success: true,
+                month,
+                piUid,
+                paymentId,
+                txid,
+                status: updated?.status || 'processing',
+                paymentStatus,
+                row: updated
+            });
+        } catch (e) {
+            const msg = (e && (e.message || e.toString())) || 'A2U ?deme ba?ar?s?z.';
+            console.error('A2U payout error:', msg, e && e.response?.data ? e.response.data : '');
+            await setPayoutStatus(month, piUid, {
+                status: 'failed',
+                paidBy: user.uid,
+                paymentRef: paymentId ? `payment:${paymentId}` : null,
+                note: `A2U hata: ${String(msg).slice(0,180)}`
+            });
+            const failedRow = await getPayoutLedgerRow(month, piUid);
+            return res.status(502).json({ success: false, error: "A2U ?deme ba?ar?s?z: " + String(msg).slice(0,200), paymentId, txid, row: failedRow });
+        }
+    } catch (error) {
+        console.error("Admin payout pay error:", error);
+        return res.status(500).json({ success: false, error: "A2U ?deme ba?lat?lamad?." });
+    }
+});
+
+app.post("/api/admin/payouts/refresh", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const body = req.body || {};
+        const month = String(body.month || '').slice(0, 7);
+        const piUid = String(body.piUid || '').trim();
+        if (!/^\d{4}-\d{2}$/.test(month) || !piUid) return res.status(400).json({ success: false, error: "month ve piUid gerekli." });
+        const row = await getPayoutLedgerRow(month, piUid);
+        if (!row) return res.status(404).json({ success: false, error: "Kay?t bulunamad?." });
+        const ref = String(row.payment_ref || '');
+        const paymentId = ref.startsWith('payment:') ? ref.slice(8) : null;
+        if (!paymentId) return res.json({ success: true, row, message: 'payment_id yok' });
+        const apiKey = await getPiApiKey();
+        const walletPrivateSeed = String(process.env.PI_WALLET_PRIVATE_SEED || process.env.PI_PRIVATE_SEED || '').trim();
+        if (!apiKey || !walletPrivateSeed) return res.status(503).json({ success: false, error: 'PI_API_KEY / PI_WALLET_PRIVATE_SEED gerekli.' });
+        let PiNetwork = require('pi-backend'); PiNetwork = PiNetwork && PiNetwork.default ? PiNetwork.default : PiNetwork;
+        const pi = new PiNetwork(apiKey, walletPrivateSeed);
+        if (typeof pi.getPayment !== 'function') return res.status(500).json({ success: false, error: 'SDK getPayment desteklemiyor.' });
+        const p = await pi.getPayment(paymentId);
+        const txid = p && (p.transaction?.txid || p.txid || null);
+        const verified = !!(p && p.status && (p.status.transaction_verified || p.status.developer_completed));
+        const updated = await setPayoutStatus(month, piUid, {
+            status: verified ? 'paid' : (row.status || 'processing'),
+            paidBy: user.uid,
+            paymentRef: txid ? `txid:${txid}` : ref,
+            note: verified ? `A2U do?ruland?${txid ? ' txid:'+txid : ''}` : (row.note || null)
+        });
+        return res.json({ success: true, row: updated, payment: p });
+    } catch (error) {
+        console.error('Admin payout refresh error:', error);
+        return res.status(500).json({ success: false, error: 'Durum al?namad?.' });
     }
 });
 

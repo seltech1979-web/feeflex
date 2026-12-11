@@ -1850,6 +1850,41 @@ async function markPayoutPaid(month, piUid, adminUid, paymentRef, note) {
     return rows[0] || null;
 }
 
+async function setPayoutStatus(month, piUid, patch) {
+    if (!hasDb) return null;
+    await ensurePayoutTables();
+    const p = patch || {};
+    const status = String(p.status || 'pending');
+    const paidAt = status === 'paid' ? (p.paidAt ? new Date(p.paidAt) : new Date()) : null;
+    const { rows } = await pool.query(
+        `update payout_ledger
+         set status=$3,
+             paid_at=coalesce($4, paid_at),
+             paid_by=coalesce($5, paid_by),
+             payment_ref=coalesce($6, payment_ref),
+             note=coalesce($7, note),
+             updated_at=now()
+         where month=$1 and pi_uid=$2
+         returning *`,
+        [month, piUid, status, paidAt, p.paidBy || null, p.paymentRef || null, p.note || null]
+    );
+    return rows[0] || null;
+}
+
+async function getPayoutLedgerRow(month, piUid) {
+    if (!hasDb) return null;
+    await ensurePayoutTables();
+    const { rows } = await pool.query(
+        `select l.id, l.month, l.pi_uid, coalesce(u.username, l.username) as username, u.payout_wallet,
+                l.watch_pi, l.creator_pi, l.popularity_pi, l.total_pi, l.carryover_pi, l.payable_pi, l.status, l.paid_at, l.paid_by, l.payment_ref, l.note
+         from payout_ledger l
+         left join users u on u.pi_uid = l.pi_uid
+         where l.month=$1 and l.pi_uid=$2 limit 1`,
+        [month, piUid]
+    );
+    return rows[0] || null;
+}
+
 async function closePayoutMonth(month, adminUid) {
     if (!hasDb) throw new Error('db_required');
     await ensurePayoutTables();
@@ -2100,6 +2135,8 @@ module.exports = {
     listPayoutLedger,
     listUserPayouts,
     markPayoutPaid,
+    setPayoutStatus,
+    getPayoutLedgerRow,
     markPayoutRolledOver,
     ensureMovieFeaturesTable,
     featurePlanMonths,

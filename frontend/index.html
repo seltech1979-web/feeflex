@@ -5343,7 +5343,12 @@ async function loadPayoutLedgerUI(month) {
                     '<td><strong>' + escapeHtml(formatPiExact(Number(r.payable_pi||0))) + '</strong></td>' +
                     '<td>' + escapeHtml(r.status || '') + '</td>' +
                     '<td>' + escapeHtml(r.payment_ref || '-') + '</td>' +
-                    '<td>' + (paid ? '<span class="muted">Ödendi</span>' : '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="openPayoutPayUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\',\'' + escapeHtml(r.username || r.pi_uid) + '\',\'' + escapeHtml(String(r.payable_pi || 0)) + '\',\'' + escapeHtml(String(r.payout_wallet || '')) + '\')">Öde</button>') + '</td>' +
+                    '<td>' + (paid
+                        ? '<span class="muted">?dendi</span>'
+                        : '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                            '<button type="button" class="btn gold" style="padding:4px 8px;font-size:12px;" onclick="openPayoutPayUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(r.pi_uid) + '\',\'' + escapeHtml(r.username || r.pi_uid) + '\',\'' + escapeHtml(String(r.payable_pi || 0)) + '\',\'' + escapeHtml(String(r.payout_wallet || '')) + '\')">?de</button>' +
+                            ((r.status && r.status !== 'pending') ? '<span class="muted" style="font-size:11px;">' + escapeHtml(r.status) + '</span>' : '') +
+                          '</div>') + '</td>' +
                 '</tr>';
             }).join('') + '</tbody></table></div>';
     } catch (e) {
@@ -5378,9 +5383,9 @@ async function closePayoutPeriodUI() {
 let _payoutWalletCopy = '';
 function copyPayoutWallet() {
     const v = String(_payoutWalletCopy || '');
-    if (!v) { alert('Cüzdan adresi yok'); return; }
+    if (!v) { alert('C?zdan adresi yok'); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(v).then(function(){ alert('Kopyalandı'); }).catch(function(){ alert('Kopyalanamadı'); });
+        navigator.clipboard.writeText(v).then(function(){ alert('Kopyaland?'); }).catch(function(){ alert('Kopyalanamad?'); });
     } else {
         alert(v);
     }
@@ -5395,26 +5400,62 @@ function openPayoutPayUI(month, piUid, username, amountPi, wallet) {
     const modal = document.getElementById('movie-modal');
     if (!body || !modal) return;
     body.innerHTML =
-        '<h2>Ödeme</h2>' +
-        '<p class="muted" style="margin-top:-4px;">Testnet / manuel ödeme kaydı</p>' +
+        '<h2>?deme</h2>' +
+        '<p class="muted" style="margin-top:-4px;">A2U Test Pi ?demesi (uygulama -> kullan?c?)</p>' +
         '<div class="profile-grid profile-grid-pair" style="margin-top:10px;">' +
-            '<div class="stat"><p class="label">Kullanıcı</p><p class="value" style="font-size:16px;">' + escapeHtml(username || piUid) + '</p></div>' +
-            '<div class="stat"><p class="label">Ödenecek</p><p class="value" style="font-size:16px;">' + escapeHtml(formatPiExact(amt)) + ' Pi</p></div>' +
+            '<div class="stat"><p class="label">Kullan?c?</p><p class="value" style="font-size:16px;">' + escapeHtml(username || piUid) + '</p></div>' +
+            '<div class="stat"><p class="label">?denecek</p><p class="value" style="font-size:16px;">' + escapeHtml(formatPiExact(amt)) + ' Pi</p></div>' +
         '</div>' +
         '<div class="payments" style="margin-top:12px;">' +
-            '<p class="label" style="margin:0 0 6px 0;">Cüzdan Adresi</p>' +
+            '<p class="label" style="margin:0 0 6px 0;">C?zdan Adresi</p>' +
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
                 '<span style="display:inline-block;padding:8px 12px;border-radius:10px;background:#7B3FE4;color:#fff;font-size:12px;font-family:monospace;letter-spacing:0.3px;">' + escapeHtml(pwMasked) + '</span>' +
                 '<button type="button" class="btn ghost" onclick="copyPayoutWallet()" style="padding:8px 10px;font-size:12px;">Kopyala</button>' +
             '</div>' +
-            '<p class="muted" style="margin:10px 0 0;font-size:12px;word-break:break-all;">' + escapeHtml(pw || 'Cüzdan adresi yok') + '</p>' +
+            '<p class="muted" style="margin:10px 0 0;font-size:12px;word-break:break-all;">' + escapeHtml(pw || 'C?zdan adresi yok') + '</p>' +
         '</div>' +
-        '<p class="muted" style="margin-top:12px;font-size:12px;">Testnet/Mainnet otomatik A2U transferi bağlı değil. Pi Wallet üzerinden manuel gönderip ardından “Ödendi” olarak işaretleyebilirsin.</p>' +
+        '<div id="payout-pay-status" class="muted" style="margin-top:12px;font-size:12px;white-space:pre-wrap;">?deme ba?lat?lmad?.</div>' +
         '<div class="modal-actions">' +
-            '<button type="button" class="btn gold" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">Ödendi olarak işaretle</button>' +
+            '<button type="button" class="btn gold" id="payout-pay-send-btn" onclick="sendPayoutA2UUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">Test Pi G?nder</button>' +
+            '<button type="button" class="btn ghost" onclick="markPayoutPaidUI(\'' + escapeHtml(month) + '\',\'' + escapeHtml(piUid) + '\')">?dendi olarak i?aretle</button>' +
             '<button type="button" class="btn ghost" onclick="closeMovie()">Kapat</button>' +
         '</div>';
     modal.classList.add('open');
+}
+
+async function sendPayoutA2UUI(month, piUid) {
+    const token = getSessionToken();
+    if (!token) { alert('Oturum gerekli.'); return; }
+    const btn = document.getElementById('payout-pay-send-btn');
+    const status = document.getElementById('payout-pay-status');
+    if (btn) { btn.disabled = true; btn.textContent = 'G?nderiliyor...'; }
+    if (status) status.textContent = 'A2U ?deme iste?i g?nderiliyor...';
+    try {
+        const res = await fetch(API_BASE + '/api/admin/payouts/pay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ month, piUid })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            const msg = (data && data.error) || '?deme ba?ar?s?z.';
+            if (status) status.textContent = 'Hata: ' + msg + (data && data.paymentId ? '\nPayment ID: ' + data.paymentId : '') + (data && data.txid ? '\nTXID: ' + data.txid : '');
+            if (btn) { btn.disabled = false; btn.textContent = 'Test Pi G?nder'; }
+            return;
+        }
+        const lines = [
+            'Durum: ' + (data.status || 'bilinmiyor'),
+            data.paymentId ? ('Payment ID: ' + data.paymentId) : null,
+            data.txid ? ('TXID: ' + data.txid) : null,
+            data.paymentStatus ? ('Pi status: ' + data.paymentStatus) : null
+        ].filter(Boolean);
+        if (status) status.textContent = lines.join('\n');
+        if (btn) btn.textContent = (data.status === 'paid' ? 'G?nderildi' : '??lem olu?turuldu');
+        await loadPayoutLedgerUI(month);
+    } catch (e) {
+        if (status) status.textContent = 'Hata: ' + (e.message || '?deme ba?ar?s?z.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Test Pi G?nder'; }
+    }
 }
 
 async function markPayoutPaidUI(month, piUid) {
