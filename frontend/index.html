@@ -3793,15 +3793,30 @@ function renderPopularity(movies) {
         return Number(movie.feature_score || 0).toFixed(2);
     }
 
-    function rankingByScore(items, opts) {
+    function rankingList(items, opts) {
         const withReward = !!(opts && opts.reward);
-        const sorted = items
-            .filter(function (movie) { return Number(movie.feature_score) > 0; })
-            .sort(function (a, b) {
-                const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
-                if (diff !== 0) return diff;
-                return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-            });
+        const mode = (opts && opts.mode) || 'all';
+
+        let sorted;
+        if (mode === 'monthly') {
+            sorted = items
+                .filter(function (movie) { return Number(movie.this_month_view_count || 0) > 0; })
+                .sort(function (a, b) {
+                    const diff = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+                    if (diff !== 0) return diff;
+                    const diff2 = Number(b.view_count || 0) - Number(a.view_count || 0);
+                    if (diff2 !== 0) return diff2;
+                    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+                });
+        } else {
+            sorted = items
+                .filter(function (movie) { return Number(movie.feature_score || 0) > 0; })
+                .sort(function (a, b) {
+                    const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+                    if (diff !== 0) return diff;
+                    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+                });
+        }
 
         if (!sorted.length) {
             return '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
@@ -3840,11 +3855,11 @@ function renderPopularity(movies) {
     container.innerHTML =
         '<div class="rank-card">' +
             '<h3>' + escapeHtml(t("pop_monthly")) + '</h3>' +
-            rankingByScore(list, { reward: true }) +
+            rankingList(list, { reward: true, mode: 'monthly' }) +
         '</div>' +
         '<div class="rank-card">' +
             '<h3>' + escapeHtml(t("pop_all")) + '</h3>' +
-            rankingByScore(list, { reward: false }) +
+            rankingList(list, { reward: false, mode: 'all' }) +
         '</div>';
 }
 
