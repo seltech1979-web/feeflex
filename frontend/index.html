@@ -3798,7 +3798,9 @@ function renderPopularity(movies) {
         const sorted = items
             .filter(function (movie) { return Number(movie.feature_score) > 0; })
             .sort(function (a, b) {
-                return Number(b.feature_score || 0) - Number(a.feature_score || 0) || a.title.localeCompare(b.title);
+                const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+                if (diff !== 0) return diff;
+                return new Date(b.created_at || 0) - new Date(a.created_at || 0);
             });
 
         if (!sorted.length) {
