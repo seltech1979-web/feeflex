@@ -3552,6 +3552,27 @@ async function migrateLocalPostersToSupabase() {
 
     return { migrated, details };
 }
+function previousUtcMonthKey(date = new Date()) {
+    const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    return d.toISOString().slice(0, 7);
+}
+
+async function autoClosePreviousPayoutMonth(reason) {
+    const month = previousUtcMonthKey();
+    try {
+        const result = await closePayoutMonth(month, 'system:auto-close');
+        if (result && result.alreadyClosed) {
+            console.log(`[payout:auto-close] ${month} zaten kapalı (${reason})`);
+        } else {
+            console.log(`[payout:auto-close] ${month} kapatıldı (${reason})`);
+        }
+    } catch (e) {
+        // db yoksa veya geçici hata; bir sonraki denemede tekrar dener
+        console.error(`[payout:auto-close] ${month} başarısız (${reason}):`, e.message);
+    }
+}
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
     logSupabaseBucketStatus().catch(() => {});
@@ -3579,4 +3600,8 @@ app.listen(PORT, "0.0.0.0", () => {
             if (pool) await pool.query("alter table movies add column if not exists language text");
         } catch (e) { console.warn('movie language column:', e.message); }
     })();
+
+    // K4: önceki ayı otomatik kapat (idempotent). Render uyku modunda kaçırılırsa sonraki açılışta kapanır.
+    setTimeout(() => { autoClosePreviousPayoutMonth('startup').catch(() => {}); }, 15000);
+    setInterval(() => { autoClosePreviousPayoutMonth('interval').catch(() => {}); }, 6 * 60 * 60 * 1000);
 });
