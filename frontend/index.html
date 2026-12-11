@@ -5156,9 +5156,11 @@ let _movieSwipeY = 0;
 let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
-    return Array.from(document.querySelectorAll('.movie-card[data-id]'))
+    const domIds = Array.from(document.querySelectorAll('.movie-card[data-id]'))
         .map(function (el) { return String(el.getAttribute('data-id') || ''); })
         .filter(Boolean);
+    if (domIds.length) return domIds;
+    return Array.isArray(homeMovies) ? homeMovies.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
 }
 
 function updateMovieNavButtons() {
@@ -5166,9 +5168,10 @@ function updateMovieNavButtons() {
     const next = document.getElementById('movie-nav-next');
     const ids = getVisibleMovieIds();
     const idx = ids.indexOf(String(currentMovieId || ''));
-    const show = !!currentMovieId && idx >= 0 && ids.length > 1;
-    if (prev) { prev.style.display = show ? 'block' : 'none'; prev.disabled = idx <= 0; prev.style.opacity = idx <= 0 ? '.35' : '1'; }
-    if (next) { next.style.display = show ? 'block' : 'none'; next.disabled = idx >= ids.length - 1; next.style.opacity = idx >= ids.length - 1 ? '.35' : '1'; }
+    const show = !!currentMovieId;
+    const hasList = idx >= 0 && ids.length > 1;
+    if (prev) { prev.style.display = show ? 'block' : 'none'; prev.disabled = !hasList || idx <= 0; prev.style.opacity = (!hasList || idx <= 0) ? '.35' : '1'; }
+    if (next) { next.style.display = show ? 'block' : 'none'; next.disabled = !hasList || idx >= ids.length - 1; next.style.opacity = (!hasList || idx >= ids.length - 1) ? '.35' : '1'; }
 }
 
 function navigateMovieModal(step) {
@@ -8604,8 +8607,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     <div class="modal" id="movie-modal" role="dialog" aria-modal="true" aria-label="Film">
-        <button type="button" id="movie-nav-prev" onclick="navigateMovieModal(-1)" aria-label="Önceki" style="display:none;position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer;">‹</button>
-        <button type="button" id="movie-nav-next" onclick="navigateMovieModal(1)" aria-label="Sonraki" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer;">›</button>
+        <button type="button" id="movie-nav-prev" onclick="navigateMovieModal(-1)" aria-label="Önceki" style="display:none;position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:10001;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer;">‹</button>
+        <button type="button" id="movie-nav-next" onclick="navigateMovieModal(1)" aria-label="Sonraki" style="display:none;position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:10001;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer;">›</button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <div id="movie-modal-body"></div>
