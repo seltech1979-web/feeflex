@@ -4861,6 +4861,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
 
     body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
     modal.classList.add("open");
+    initMovieSwipeNav();
     syncBodyScrollLock();
     focusModal(modal);
 
@@ -5147,6 +5148,55 @@ function stopMovieVideos() {
         });
         video.load();
     });
+}
+
+let _movieSwipeX = 0;
+let _movieSwipeY = 0;
+let _movieSwipeAt = 0;
+
+function getVisibleMovieIds() {
+    return Array.from(document.querySelectorAll('.movie-card[data-id]'))
+        .map(function (el) { return String(el.getAttribute('data-id') || ''); })
+        .filter(Boolean);
+}
+
+function navigateMovieModal(step) {
+    if (!currentMovieId) return;
+    const ids = getVisibleMovieIds();
+    if (!ids.length) return;
+    const idx = ids.indexOf(String(currentMovieId));
+    if (idx < 0) return;
+    const nextIdx = idx + step;
+    if (nextIdx < 0 || nextIdx >= ids.length) return;
+    openMovie(ids[nextIdx]);
+}
+
+function initMovieSwipeNav() {
+    const modal = document.getElementById('movie-modal');
+    if (!modal || modal.dataset.swipeBound === '1') return;
+    modal.dataset.swipeBound = '1';
+    modal.addEventListener('touchstart', function (e) {
+        if (!currentMovieId) return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        _movieSwipeX = t.clientX;
+        _movieSwipeY = t.clientY;
+        _movieSwipeAt = Date.now();
+    }, { passive: true });
+    modal.addEventListener('touchend', function (e) {
+        if (!currentMovieId) return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - _movieSwipeX;
+        const dy = t.clientY - _movieSwipeY;
+        const dt = Date.now() - _movieSwipeAt;
+        if (dt > 800) return;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        const tag = (e.target && e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button' || tag === 'label') return;
+        if (dx < 0) navigateMovieModal(1);
+        else navigateMovieModal(-1);
+    }, { passive: true });
 }
 
 function closeMovie() {
