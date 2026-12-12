@@ -4211,11 +4211,24 @@ function loadSettings() {
     if (rightRadio) rightRadio.checked = handPreference === 'right';
 }
 
+function creatorApplyDefaultFormHtml() {
+    return '<p class="muted" style="font-size:14px;line-height:1.5;color:#cbbfde;" id="creator-apply-terms"></p>'
+        + '<label style="display:block;margin:12px 0 6px;font-size:14px;color:#f3ecdf;" data-i18n="creator_apply_message">' + escapeHtml(t("creator_apply_message")) + '</label>'
+        + '<textarea id="creator-apply-message" rows="3" data-i18n-placeholder="creator_apply_message" placeholder="' + escapeHtml(t("creator_apply_message")) + '" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;"></textarea>'
+        + '<button class="btn gold" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;" data-i18n="creator_apply_submit">' + escapeHtml(t("creator_apply_submit")) + '</button>'
+        + '<p id="creator-apply-msg" class="muted" style="margin-top:8px;font-size:13px;"></p>';
+}
+
 async function loadCreatorApply() {
     const token = getSessionToken();
+    const titleEl = document.getElementById('creator-apply-status-title');
+    const formEl = document.getElementById('creator-apply-form');
+    const statusEl = document.getElementById('creator-apply-status');
+
     if (!token) {
-        document.getElementById('creator-apply-form').innerHTML = '<p class="muted">' + escapeHtml(t("alert_login_required")) + '</p>';
-        document.getElementById('creator-apply-status').innerHTML = '';
+        if (titleEl) titleEl.textContent = t("creator_apply");
+        if (formEl) formEl.innerHTML = '<p class="muted">' + escapeHtml(t("alert_login_required")) + '</p>';
+        if (statusEl) statusEl.innerHTML = '';
         return;
     }
     try {
@@ -4223,13 +4236,6 @@ async function loadCreatorApply() {
         const data = await res.json();
         const isCreator = data && data.isCreator;
         const app = data && data.application;
-
-        const titleEl = document.getElementById('creator-apply-status-title');
-        const formEl = document.getElementById('creator-apply-form');
-        const statusEl = document.getElementById('creator-apply-status');
-        const termsEl = document.getElementById('creator-apply-terms');
-
-        if (termsEl) termsEl.textContent = t("creator_apply_terms");
 
         if (isCreator) {
             if (titleEl) titleEl.textContent = t("creator_apply_approved");
@@ -4247,11 +4253,21 @@ async function loadCreatorApply() {
             if (app.admin_note) {
                 statusHtml += '<p class="muted" style="font-size:12px;color:#e0b97e;">Admin notu: ' + escapeHtml(app.admin_note) + '</p>';
             }
-            // Hide submit form if already pending
             if (app.status === 'pending') {
                 if (formEl) formEl.innerHTML = '<p class="muted" style="color:#e0b97e;">⏳ ' + escapeHtml(t("creator_apply_pending")) + ' - Başvurunuz değerlendirmekte.</p>';
+            } else {
+                // Reddedildi veya başka durum: formu geri yükle (yeniden başvurabilsin)
+                if (formEl) formEl.innerHTML = creatorApplyDefaultFormHtml();
+                const termsEl = document.getElementById('creator-apply-terms');
+                if (termsEl) termsEl.textContent = t("creator_apply_terms");
             }
+        } else {
+            // Başvuru yok: varsayılan formu göster
+            if (formEl) formEl.innerHTML = creatorApplyDefaultFormHtml();
+            const termsEl = document.getElementById('creator-apply-terms');
+            if (termsEl) termsEl.textContent = t("creator_apply_terms");
         }
+
         if (statusEl) statusEl.innerHTML = statusHtml;
     } catch (e) {
         console.error('loadCreatorApply error:', e);
