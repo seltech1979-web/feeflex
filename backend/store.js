@@ -1741,11 +1741,14 @@ async function listCreatorApplications() {
     );
     const result = [];
     for (const row of rows) {
-        const sub = await getSubscription(row.pi_uid);
-        const isSubscribed = sub && sub.active && sub.ends_at && new Date(sub.ends_at) > new Date();
+        let is_subscribed = false;
+        if (row.pi_uid) {
+            const sub = await getSubscription(row.pi_uid);
+            is_subscribed = sub && sub.active === true;
+        }
         result.push({
             ...row,
-            is_subscribed: !!isSubscribed
+            is_subscribed: !!is_subscribed
         });
     }
     return result;
