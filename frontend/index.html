@@ -4219,38 +4219,44 @@ async function loadCreatorApply() {
         return;
     }
     try {
-        // Önce profil bilgilerini al (abonelik ve cüzdan kontrolü için)
-        const profileRes = await fetch(API_BASE + '/api/profile', { headers: { 'Authorization': 'Bearer ' + token } });
-        const profileData = await profileRes.json();
-        
-        if (!profileData || !profileData.success) {
-            document.getElementById('creator-apply-form').innerHTML = '<p class="muted" style="color:#ef5350;">Profil bilgileri alınamadı.</p>';
-            return;
-        }
-        
-        const user = profileData.user || {};
-        const subscription = profileData.subscription || {};
-        const isSubscribed = subscription && subscription.active === true;
-        const payoutWallet = user.payout_wallet || '';
-        
-        // Abonelik ve cüzdan kontrolü - önce bunları kontrol et
-        if (!isSubscribed) {
-            const formEl = document.getElementById('creator-apply-form');
-            const statusEl = document.getElementById('creator-apply-status');
-            if (formEl) formEl.innerHTML = '<p class="muted" style="color:#ef5350;">⚠ Film yüklemek için önce aktif aboneliğiniz olmalı. Lütfen Profil sayfasından abonelik alın.</p>';
-            if (statusEl) statusEl.innerHTML = '<p class="muted">Abonelik gerekiyor</p>';
-            return;
-        }
-        
-        if (!payoutWallet) {
-            const formEl = document.getElementById('creator-apply-form');
-            const statusEl = document.getElementById('creator-apply-status');
-            if (formEl) formEl.innerHTML = '<p class="muted" style="color:#ef5350;">⚠ Film yüklemek için önce Profil sayfasında Pi cüzdan adresinizi tanımlamalısınız.</p>';
-            if (statusEl) statusEl.innerHTML = '<p class="muted">Cüzdan gerekiyor</p>';
-            return;
-        }
-        
         const res = await fetch(API_BASE + '/api/creator/status', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        const isCreator = data && data.isCreator;
+        const app = data && data.application;
+
+        const titleEl = document.getElementById('creator-apply-status-title');
+        const formEl = document.getElementById('creator-apply-form');
+        const statusEl = document.getElementById('creator-apply-status');
+        const termsEl = document.getElementById('creator-apply-terms');
+
+        if (termsEl) termsEl.textContent = t("creator_apply_terms");
+
+        if (isCreator) {
+            if (titleEl) titleEl.textContent = t("creator_apply_approved");
+            if (formEl) formEl.innerHTML = '<p class="muted" style="color:#6ee7a0;">✓ ' + escapeHtml(t("creator_apply_approved")) + '</p>';
+            if (statusEl) statusEl.innerHTML = '<p class="muted">Zaten içerik üreticisisiniz. Film yükleyebilirsiniz.</p>';
+            return;
+        }
+
+        if (titleEl) titleEl.textContent = t("creator_apply");
+
+        let statusHtml = '';
+        if (app) {
+            const statusText = app.status === 'pending' ? t("creator_apply_pending") : (app.status === 'approved' ? t("creator_apply_approved") : t("creator_apply_rejected"));
+            statusHtml = '<p class="muted" style="margin-top:8px;"><strong>' + escapeHtml(t("creator_apply_status")) + ':</strong> ' + escapeHtml(statusText) + '</p>';
+            if (app.admin_note) {
+                statusHtml += '<p class="muted" style="font-size:12px;color:#e0b97e;">Admin notu: ' + escapeHtml(app.admin_note) + '</p>';
+            }
+            // Hide submit form if already pending
+            if (app.status === 'pending') {
+                if (formEl) formEl.innerHTML = '<p class="muted" style="color:#e0b97e;">⏳ ' + escapeHtml(t("creator_apply_pending")) + ' - Başvurunuz değerlendirmekte.</p>';
+            }
+        }
+        if (statusEl) statusEl.innerHTML = statusHtml;
+    } catch (e) {
+        console.error('loadCreatorApply error:', e);
+    }
+}
         const data = await res.json();
         const isCreator = data && data.isCreator;
         const app = data && data.application;
@@ -4292,6 +4298,38 @@ async function loadCreatorApply() {
 async function applyToCreator() {
     const token = getSessionToken();
     if (!token) return;
+    
+    // Önce profil bilgilerini al (abonelik ve cüzdan kontrolü için)
+    const profileRes = await fetch(API_BASE + '/api/profile', { headers: { 'Authorization': 'Bearer ' + token } });
+    const profileData = await profileRes.json();
+    
+    if (!profileData || !profileData.success) {
+        const msgEl = document.getElementById('creator-apply-msg');
+        if (msgEl) msgEl.textContent = 'Profil bilgileri alınamadı.';
+        return;
+    }
+    
+    const user = profileData.user || {};
+    const subscription = profileData.subscription || {};
+    const isSubscribed = subscription && subscription.active === true;
+    const payoutWallet = user.payout_wallet || '';
+    
+    // Abonelik kontrolü
+    if (!isSubscribed) {
+        const msgEl = document.getElementById('creator-apply-msg');
+        if (msgEl) msgEl.textContent = '⚠ Film yüklemek için önce aktif aboneliğiniz olmalı.';
+        msgEl.style.color = '#ef5350';
+        return;
+    }
+    
+    // Cüzdan kontrolü
+    if (!payoutWallet) {
+        const msgEl = document.getElementById('creator-apply-msg');
+        if (msgEl) msgEl.textContent = '⚠ Film yüklemek için önce Profil sayfasında Pi cüzdan adresinizi tanımlamalısınız.';
+        msgEl.style.color = '#ef5350';
+        return;
+    }
+    
     const messageEl = document.getElementById('creator-apply-message');
     const msgEl = document.getElementById('creator-apply-msg');
     const message = messageEl ? messageEl.value.trim() : '';
