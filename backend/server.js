@@ -576,9 +576,71 @@ app.get("/api/movies", async (req, res) => {
             return safe;
         });
 
-        // Not: Liste endpoint'inde çeviri yapılmıyor (N+1 DB/dış API çağrısı yükünü önlemek için).
-        // Çeviri ihtiyaç olursa film detay endpoint'i üzerinden yapılır.
-        return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
+        const sort = String(req.query.sort || 'featured').toLowerCase();
+        const search = String(req.query.search || '').trim().toLowerCase();
+        const genre = String(req.query.genre || '').trim().toLowerCase();
+
+        if (search) {
+            publicMovies = publicMovies.filter((m) => {
+                const hay = `${m.title || ''} ${m.creator_username || ''} ${m.genre || ''}`.toLowerCase();
+                return hay.includes(search);
+            });
+        }
+        if (genre && genre !== 'all') {
+            publicMovies = publicMovies.filter((m) => String(m.genre || '').trim().toLowerCase() === genre);
+        }
+
+        if (sort === 'monthly') {
+            publicMovies.sort((a, b) => (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+        } else if (sort === 'all') {
+            publicMovies.sort((a, b) => (b.view_count - a.view_count) || (b.this_month_view_count - a.this_month_view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+        } else if (sort === 'newest') {
+            publicMovies.sort((a, b) => (new Date(b.created_at) - new Date(a.created_at)));
+        } else {
+            // featured/default
+            publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+        }
+
+        const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && m.video_available).map((m) => String(m.genre || '').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'tr'));
+
+        const total = publicMovies.length;
+        const pageRaw = parseInt(req.query.page || '0', 10);
+        const limitRaw = parseInt(req.query.limit || '0', 10);
+        const hasPaging = Number.isFinite(limitRaw) && limitRaw > 0;
+        const page = Number.isFinite(pageRaw) && pageRaw >= 0 ? pageRaw : 0;
+        const limit = hasPaging ? Math.min(limitRaw, 50) : total;
+        const start = hasPaging ? page * limit : 0;
+        const items = hasPaging ? publicMovies.slice(start, start + limit) : publicMovies;
+
+        // Payload hafifletme: listede ağır/gereksiz alanları gönderme
+        const liteMovies = items.map((m) => ({
+            id: m.id,
+            title: m.title,
+            genre: m.genre,
+            poster_url: m.poster_url,
+            duration_seconds: m.duration_seconds,
+            release_year: m.release_year,
+            status: m.status,
+            created_at: m.created_at,
+            creator_username: m.creator_username,
+            view_count: m.view_count,
+            this_month_view_count: m.this_month_view_count,
+            like_count: m.like_count,
+            comment_count: m.comment_count,
+            favorite_count: m.favorite_count,
+            avg_rating: m.avg_rating,
+            rating_count: m.rating_count,
+            month_popularity: m.month_popularity,
+            total_popularity: m.total_popularity,
+            liked_by_me: m.liked_by_me,
+            favorited_by_me: m.favorited_by_me,
+            featured_active: m.featured_active,
+            featured_amount: m.featured_amount,
+            feature_score: m.feature_score,
+            video_available: m.video_available
+        }));
+
+        return res.json({ success: true, movies: liteMovies, total, page: hasPaging ? page : 0, limit: hasPaging ? limit : total, genres, top10RewardPoolPi });
     } catch (error) {
         console.error("Film listesi hatası:", error);
         return res.status(500).json({

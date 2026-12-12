@@ -4173,6 +4173,7 @@ function renderPopularity(movies) {
 
 // Ana sayfa film sıralaması: newest | monthly | all
 let homeMovies = [];
+let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
 let homeSort = "newest";
 let movieSearch = "";
@@ -4490,11 +4491,13 @@ function refreshGenreFilter() {
     const select = document.getElementById("genre-filter");
     if (!select) return;
 
-    const genres = [];
-    (homeMovies || []).forEach(function (movie) {
-        const g = String(movie.genre || "").trim();
-        if (g && genres.indexOf(g) === -1) genres.push(g);
-    });
+    const genres = (Array.isArray(homeGenres) && homeGenres.length ? homeGenres.slice() : []);
+    if (!genres.length) {
+        (homeMovies || []).forEach(function (movie) {
+            const g = String(movie.genre || "").trim();
+            if (g && genres.indexOf(g) === -1) genres.push(g);
+        });
+    }
     genres.sort(function (a, b) { return a.localeCompare(b, currentLocale()); });
 
     const current = movieGenre;
@@ -4535,20 +4538,20 @@ function onMovieFilterChange() {
     movieSearch = searchEl ? searchEl.value : "";
     movieGenre = genreEl ? genreEl.value : "";
     moviePage = 0;
-    renderHomeMovies();
+    loadMovies();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadPrevMovies() {
     if (moviePage <= 0) return;
     moviePage--;
-    renderHomeMovies();
+    loadMovies();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadMoreMovies() {
     moviePage++;
-    renderHomeMovies();
+    loadMovies();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -4559,7 +4562,8 @@ function renderHomeMovies() {
 
     refreshGenreFilter();
 
-    let filtered = getFilteredHomeMovies();
+    // Server-side paging/filtre/sort kullanılıyor; homeMovies zaten mevcut sayfa.
+    let filtered = Array.isArray(homeMovies) ? homeMovies.slice() : [];
 
     // Ayar etkinse ve Son Eklenenler seçiliyse: bu ay izlenenleri en alta al
     // Aylık/Genel Popülerlikte bu ayar yok sayılır
@@ -4575,21 +4579,22 @@ function renderHomeMovies() {
 
     const start = moviePage * MOVIE_PAGE_SIZE;
     const end = start + MOVIE_PAGE_SIZE;
-    const visible = filtered.slice(start, end);
+    const visible = filtered; // server zaten sayfayı verdi
 
     const loadMoreBtn = document.getElementById("load-more-btn");
     const loadPrevBtn = document.getElementById("load-prev-btn");
+    const total = Number(homeTotal || filtered.length || 0);
     if (homeSort === "monthly" || homeSort === "all") {
         if (loadMoreBtn) loadMoreBtn.style.display = "none";
         if (loadPrevBtn) loadPrevBtn.style.display = "none";
     } else {
         // Son Eklenenler: iki buton da görünür
         if (loadMoreBtn) {
-            loadMoreBtn.style.display = (filtered.length > 0 && end < filtered.length ? "inline-block" : "none");
+            loadMoreBtn.style.display = (total > 0 && end < total ? "inline-block" : "none");
             loadMoreBtn.textContent = t("load_more");
         }
         if (loadPrevBtn) {
-            loadPrevBtn.style.display = (filtered.length > 0 && start > 0 ? "inline-block" : "none");
+            loadPrevBtn.style.display = (total > 0 && start > 0 ? "inline-block" : "none");
         }
     }
 
@@ -4681,7 +4686,7 @@ function setHomeSort(sort) {
         button.classList.toggle("active", button.getAttribute("data-sort") === sort);
     });
 
-    renderHomeMovies();
+    loadMovies();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -5377,6 +5382,8 @@ function refreshMoviesSoon(delayMs) {
     }, typeof delayMs === 'number' ? delayMs : 400);
 }
 
+let homeTotal = 0;
+
 async function loadMovies() {
     const container = document.getElementById("movies");
 
@@ -5386,7 +5393,14 @@ async function loadMovies() {
         const token = getSessionToken();
         const headers = token ? { "Authorization": "Bearer " + token } : {};
         const lang = encodeURIComponent(currentLang || 'tr');
-        const response = await fetch(API_BASE + "/api/movies?lang=" + lang, { headers });
+        const params = new URLSearchParams();
+        params.set('lang', currentLang || 'tr');
+        params.set('sort', homeSort || 'newest');
+        params.set('page', String(moviePage || 0));
+        params.set('limit', (homeSort === 'monthly' || homeSort === 'all') ? '50' : String(MOVIE_PAGE_SIZE));
+        if (movieSearch) params.set('search', movieSearch);
+        if (movieGenre) params.set('genre', movieGenre);
+        const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
         const result = await response.json();
 
         if (!response.ok || !result.success) {
@@ -5394,7 +5408,9 @@ async function loadMovies() {
         }
 
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
+        homeTotal = Number(result.total || homeMovies.length || 0);
         homeTop10RewardPoolPi = Number(result.top10RewardPoolPi || 0);
+        if (Array.isArray(result.genres)) homeGenres = result.genres;
 
         homeMovies.forEach(function (movie) {
             if (movie && movie.id) {
@@ -5408,6 +5424,7 @@ async function loadMovies() {
 
     } catch (error) {
         homeMovies = [];
+        homeTotal = 0;
         container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_error", { error: error.message })) + '</p>';
     }
 }
