@@ -4090,8 +4090,9 @@ function renderHomeMovies() {
 
     let filtered = getFilteredHomeMovies();
 
-    // Ayar etkinse: bu ay izlenenleri en alta al
-    if (rewatchWatchedEnabled) {
+    // Ayar etkinse ve Son Eklenenler seçiliyse: bu ay izlenenleri en alta al
+    // Aylık/Genel Popülerlikte bu ayar yok sayılır
+    if (rewatchWatchedEnabled && homeSort === "newest") {
         const unwatched = [];
         const watched = [];
         filtered.forEach(function (m) {
