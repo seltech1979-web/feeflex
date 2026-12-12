@@ -4360,15 +4360,20 @@ async function cancelCreatorUI() {
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
-            if (msgEl) { msgEl.textContent = (data && data.error) ? data.error : 'İptal işlemi başarısız.'; msgEl.style.color = '#ef5350'; }
+            const err = (data && data.error) ? data.error : 'İptal işlemi başarısız.';
+            if (msgEl) { msgEl.textContent = err; msgEl.style.color = '#ef5350'; }
+            else alert(err);
             return;
         }
         if (msgEl) { msgEl.textContent = t("creator_cancel_done"); msgEl.style.color = '#6ee7a0'; }
-        await loadCreatorApply();
-        loadProfile();
+        else alert(t("creator_cancel_done"));
+        try { await loadCreatorApply(); } catch (_) {}
+        try { loadProfile(); } catch (_) {}
     } catch (e) {
         console.error('cancelCreatorUI error:', e);
-        if (msgEl) { msgEl.textContent = 'İptal işlemi başarısız.'; msgEl.style.color = '#ef5350'; }
+        const err = 'İptal işlemi başarısız.';
+        if (msgEl) { msgEl.textContent = err; msgEl.style.color = '#ef5350'; }
+        else alert(err);
     }
 }
 
@@ -7500,6 +7505,7 @@ async function loadProfile() {
             '</div>' +
             '<div style="margin:14px 0 10px;width:100%;">' + actionButton + '</div>' +
             '<button class="btn gold" onclick="showView(\'creator-apply\'); return false;" style="width:100%;font-size:16pt;margin-bottom:8px;">' + escapeHtml((data.user && data.user.isCreator) ? t("creator_active_label") : t("creator_apply")) + '</button>' +
+            ((data.user && data.user.isCreator) ? '<button class="btn" onclick="cancelCreatorUI()" style="width:100%;font-size:14pt;margin-bottom:8px;background:#7a2e2e;color:#fff;border:1px solid #a44;">' + escapeHtml(t("creator_cancel_btn")) + '</button>' : '') +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
                 '<div class="stat" style="display:flex;flex-direction:column;">' +
                     '<p class="label" style="text-align:center;">' + escapeHtml(t("subscription")) + '</p>' +
