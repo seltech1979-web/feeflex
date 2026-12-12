@@ -575,8 +575,13 @@ app.get("/api/movies", async (req, res) => {
 
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         if (lang && lang !== 'tr') {
-            const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang)));
-            return res.json({ success: true, movies: translated, top10RewardPoolPi });
+            try {
+                const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang)));
+                return res.json({ success: true, movies: translated, top10RewardPoolPi });
+            } catch (e) {
+                console.error('movie translation fallback:', e.message);
+                return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
+            }
         }
         return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
     } catch (error) {
