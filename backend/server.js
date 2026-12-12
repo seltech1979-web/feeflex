@@ -1661,6 +1661,10 @@ app.get("/api/profile", async (req, res) => {
         // Geçmiş ayların havuzları ve film izlenmeleri
         const currentMonth = new Date().toISOString().slice(0, 7);
         const poolEntries = await listMonthlyPools();
+        const pricing = await getPricingConfig();
+        const revenueSplit = await getRevenueSplit();
+        const creatorsShare = Number(pricing.creatorShare || 0) / 100;
+
         const pastMonths = [];
 
         for (const entry of poolEntries) {
@@ -1674,7 +1678,7 @@ app.get("/api/profile", async (req, res) => {
 
             pastMonths.push({
                 month: entry.month,
-                creatorsPool: Number(entry.pool_pi) * (await getRevenueSplit()).creators,
+                creatorsPool: Number(entry.pool_pi) * creatorsShare,
                 totalViews: monthViews,
                 byMovie: new Map(
                     monthRows.map((row) => [row.movie_id, Number(row.views)])
