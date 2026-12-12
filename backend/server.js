@@ -576,17 +576,8 @@ app.get("/api/movies", async (req, res) => {
             return safe;
         });
 
-        const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
-        if (lang && lang !== 'tr') {
-            try {
-                // Liste çok büyük; canlı dış API çevirisi yapma, sadece cache'li çeviri kullan.
-                const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang, { cacheOnly: true })));
-                return res.json({ success: true, movies: translated, top10RewardPoolPi });
-            } catch (e) {
-                console.error('movie translation fallback:', e.message);
-                return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
-            }
-        }
+        // Not: Liste endpoint'inde çeviri yapılmıyor (N+1 DB/dış API çağrısı yükünü önlemek için).
+        // Çeviri ihtiyaç olursa film detay endpoint'i üzerinden yapılır.
         return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
     } catch (error) {
         console.error("Film listesi hatası:", error);
