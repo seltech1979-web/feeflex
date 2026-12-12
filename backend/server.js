@@ -1746,8 +1746,6 @@ app.get("/api/profile", async (req, res) => {
               )
             : 0;
 
-        const pricing = await getPricingConfig();
-
         let spending = { monthly: 0, total: 0 };
         try {
             const { pool } = require('./db');
