@@ -1703,6 +1703,104 @@ async function bumpTokenVersion(piUid) {
 }
 
 
+// ---- İçerik Üreticisi Başvuruları ----
+
+async function createCreatorApplication(piUid, username, message) {
+    if (!hasDb || !piUid) return { ok: false, error: 'Veritabanı yok veya kullanıcı bilinmiyor.' };
+    // Zaten bekleyen başvuru var mı?
+    const { rows: existing } = await pool.query(
+        `select id, status from creator_applications where pi_uid = $1 and status = 'pending' limit 1`,
+        [piUid]
+    );
+    if (existing.length > 0) {
+        return { ok: false, error: 'Zaten bekleyen bir başvurunuz var.' };
+    }
+    // Zaten onaylı mı?
+    const user = await getUserByPiUid(piUid);
+    if (user && user.is_creator) {
+        return { ok: false, error: 'Zaten içerik üreticisisiniz.' };
+    }
+    const { rows } = await pool.query(
+        `insert into creator_applications (pi_uid, username, message, status)
+         values ($1, $2, $3, 'pending')
+         returning id, pi_uid, username, message, status, created_at`,
+        [piUid, username, message || null]
+    );
+    return { ok: true, application: rows[0] };
+}
+
+async function listCreatorApplications() {
+    if (!hasDb) return [];
+    const { rows } = await pool.query(
+        `select ca.id, ca.pi_uid, ca.username, ca.message, ca.status, ca.admin_note,
+                ca.reviewed_by, ca.reviewed_at, ca.created_at,
+                u.is_creator
+         from creator_applications ca
+         left join users u on u.pi_uid = ca.pi_uid
+         order by ca.created_at desc`
+    );
+    return rows;
+}
+
+async function getCreatorApplication(appId) {
+    if (!hasDb || !appId) return null;
+    const { rows } = await pool.query(
+        `select * from creator_applications where id = $1 limit 1`,
+        [appId]
+    );
+    return rows[0] || null;
+}
+
+async function updateCreatorApplicationStatus(appId, status, adminUid, adminNote) {
+    if (!hasDb || !appId) return { ok: false, error: 'Geçersiz istek.' };
+    if (status !== 'approved' && status !== 'rejected') {
+        return { ok: false, error: 'Geçersiz durum.' };
+    }
+    const app = await getCreatorApplication(appId);
+    if (!app) return { ok: false, error: 'Başvuru bulunamadı.' };
+    if (app.status !== 'pending') {
+        return { ok: false, error: 'Bu başvuru zaten değerlendirilmiş.' };
+    }
+    await pool.query(
+        `update creator_applications
+         set status = $1, admin_note = $2, reviewed_by = $3, reviewed_at = now()
+         where id = $4`,
+        [status, adminNote || null, adminUid, appId]
+    );
+    if (status === 'approved') {
+        await pool.query(`update users set is_creator = true where pi_uid = $1`, [app.pi_uid]);
+        await createNotification(
+            app.pi_uid,
+            'creator_approved',
+            'İçerik Üreticisi Başvurunuz Onaylandı',
+            'İçerik üreticisi başvurunuz onaylandı. Şimdi film yükleyebilirsiniz.',
+            { application_id: appId }
+        );
+    } else {
+        await createNotification(
+            app.pi_uid,
+            'creator_rejected',
+            'İçerik Üreticisi Başvurunuz Reddedildi',
+            'İçerik üreticisi başvurunuz reddedildi. Neden: ' + (adminNote || 'belirtilmedi'),
+            { application_id: appId }
+        );
+    }
+    return { ok: true };
+}
+
+async function isCreator(piUid) {
+    if (!hasDb || !piUid) return false;
+    try {
+        const { rows } = await pool.query(
+            `select is_creator from users where pi_uid = $1 limit 1`,
+            [piUid]
+        );
+        return rows[0] ? Boolean(rows[0].is_creator) : false;
+    } catch (e) {
+        return false;
+    }
+}
+
 let _featureTableEnsured = false;
 async function ensureMovieFeaturesTable() {
     if (!hasDb || _featureTableEnsured) return;
@@ -2273,5 +2371,10 @@ module.exports = {
     SUBSCRIPTION_PRICE,
     getPricingConfig,
     setPricingConfig,
-    revenueSplitFromPricing
+    revenueSplitFromPricing,
+    createCreatorApplication,
+    listCreatorApplications,
+    getCreatorApplication,
+    updateCreatorApplicationStatus,
+    isCreator
 };

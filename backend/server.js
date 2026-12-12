@@ -96,7 +96,12 @@ const {
     featurePlanMonths,
     featurePriceForMonths,
     getActiveFeaturedBoostMap,
-    ensureMovieFeaturesTable
+    ensureMovieFeaturesTable,
+    createCreatorApplication,
+    listCreatorApplications,
+    getCreatorApplication,
+    updateCreatorApplicationStatus,
+    isCreator
 } = require("./store");
 
 const app = express();
@@ -748,6 +753,17 @@ app.post("/api/movies", async (req, res) => {
             });
         }
 
+        // Yalnızca onaylı içerik üreticileri ve adminler film yükleyebilir
+        const creator = await isCreator(user.uid);
+        const admin = isAdminUser(user);
+        if (!creator && !admin) {
+            return res.status(403).json({
+                success: false,
+                code: "creator_required",
+                error: "Film yüklemek için içerik üreticisi onaylı olmalısınız. Profil sayfasından başvuru yapabilirsiniz."
+            });
+        }
+
         const dbUser = await getUserByPiUid(user.uid);
         if (!hasValidPayoutWallet(dbUser && dbUser.payout_wallet)) {
             return res.status(403).json({
@@ -869,6 +885,96 @@ app.post("/api/movies", async (req, res) => {
     } catch (error) {
         console.error("Film oluşturma hatası:", error);
         return res.status(500).json({ success: false, error: "Film kaydedilemedi." });
+    }
+});
+
+// İçerik üreticisi başvurusu
+app.post("/api/creator/apply", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const { message } = req.body || {};
+        const result = await createCreatorApplication(user.uid, user.username, message);
+        if (!result.ok) return res.status(400).json({ success: false, error: result.error });
+
+        return res.json({ success: true, application: result.application });
+    } catch (error) {
+        console.error("Creator apply error:", error);
+        return res.status(500).json({ success: false, error: "Başvuru oluşturulamadı." });
+    }
+});
+
+app.get("/api/creator/status", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const creator = await isCreator(user.uid);
+        const { rows } = await pool.query(
+            `select id, status, admin_note, created_at, reviewed_at
+             from creator_applications
+             where pi_uid = $1
+             order by created_at desc
+             limit 1`,
+            [user.uid]
+        );
+        return res.json({
+            success: true,
+            isCreator: creator,
+            application: rows[0] || null
+        });
+    } catch (error) {
+        console.error("Creator status error:", error);
+        return res.status(500).json({ success: false, error: "Durum alınamadı." });
+    }
+});
+
+// Admin: Tüm başvuruları listele
+app.get("/api/admin/creator-applications", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+
+        const applications = await listCreatorApplications();
+        return res.json({ success: true, applications });
+    } catch (error) {
+        console.error("Admin creator applications error:", error);
+        return res.status(500).json({ success: false, error: "Başvurular alınamadı." });
+    }
+});
+
+// Admin: Başvuru onayla
+app.post("/api/admin/creator-applications/:id/approve", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+
+        const { adminNote } = req.body || {};
+        const result = await updateCreatorApplicationStatus(Number(req.params.id), 'approved', user.uid, adminNote);
+        if (!result.ok) return res.status(400).json({ success: false, error: result.error });
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Admin creator approve error:", error);
+        return res.status(500).json({ success: false, error: "Onaylanamadı." });
+    }
+});
+
+// Admin: Başvuru reddet
+app.post("/api/admin/creator-applications/:id/reject", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+
+        const { adminNote } = req.body || {};
+        const result = await updateCreatorApplicationStatus(Number(req.params.id), 'rejected', user.uid, adminNote);
+        if (!result.ok) return res.status(400).json({ success: false, error: result.error });
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Admin creator reject error:", error);
+        return res.status(500).json({ success: false, error: "Reddedilemedi." });
     }
 });
 

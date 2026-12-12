@@ -160,6 +160,27 @@ create table if not exists monthly_pools (
     created_at timestamptz not null default now()
 );
 
+-- İçerik üreticisi başvuruları
+create table if not exists creator_applications (
+    id bigserial primary key,
+    pi_uid text not null references users (pi_uid) on delete cascade,
+    username text not null,
+    message text,
+    status text not null default 'pending', -- pending, approved, rejected
+    admin_note text,
+    reviewed_by text,
+    reviewed_at timestamptz,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists creator_applications_pi_uid_idx on creator_applications (pi_uid);
+create index if not exists creator_applications_status_idx on creator_applications (status, created_at desc);
+create unique index if not exists creator_applications_one_pending_idx
+    on creator_applications (pi_uid) where status = 'pending';
+
+-- Kullanıcıya üretici yetkisi verildiğinde işaretleme
+alter table users add column if not exists is_creator boolean not null default false;
+
 -- Eski yer tutucu filmleri kaldır
 delete from movies where id in ('son-yolculuk', 'kayip-sehir', 'son-bir-umut');
 
