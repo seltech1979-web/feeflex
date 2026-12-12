@@ -97,20 +97,21 @@ let currentFeatureFee = 0.1;
 
             piInitPromise = (async function () {
                 try {
-                    fetch("/api/config")
-                        .then(function (response) { return response.json(); })
-                        .then(function (config) { feeflixConfig = config; })
-                        .catch(function () { /* yapılandırma arka planda; init'i bekletme */ });
+                    try {
+                        const configRes = await fetch("/api/config");
+                        feeflixConfig = await configRes.json();
+                    } catch (_) { /* yapılandırma okunamazsa varsayılan kullanılır */ }
 
                     await loadPiSdk().catch(function () { return null; });
 
                     if (window.Pi) {
-                        // Testnet döneminde her yerde sandbox:true.
-                        // Production yayınlandığında doğrudan adres için false'a çevrilecek.
-                        Pi.init({ version: "2.0", sandbox: true });
+                        const sandbox = feeflixConfig && typeof feeflixConfig.sandbox === "boolean"
+                            ? feeflixConfig.sandbox
+                            : true; // güvenli varsayılan; mainnet için backend env: PI_SANDBOX=false
+                        Pi.init({ version: "2.0", sandbox: sandbox });
                         piReady = true;
-                        ffDebug("SDK hazır sandbox=true (sync-all)");
-                        console.log("FeeFlix Pi SDK hazır. Sandbox: true");
+                        ffDebug("SDK hazır sandbox=" + sandbox);
+                        console.log("FeeFlix Pi SDK hazır. Sandbox: " + sandbox);
                     } else {
                         ffDebug("SDK YOK (window.Pi undefined)");
                         console.error("Pi SDK yüklenemedi.");
