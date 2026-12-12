@@ -219,7 +219,8 @@ const I18N = {
         col_watch_count: "İzleme",
         search_placeholder: "Film veya üretici ara...",
         all_genres: "Tüm türler",
-        load_more: "Daha fazla göster",
+        load_more: "Daha fazla Göster",
+        load_prev: "Önceki 10",
         no_results: "Sonuç bulunamadı.",
         favorites_title: "Favorilerim",
         no_favorites: "Henüz favori filmin yok.",
@@ -556,7 +557,8 @@ const I18N = {
         col_watch_count: "Watches",
         search_placeholder: "Search movies or creators...",
         all_genres: "All genres",
-        load_more: "Load more",
+        load_more: "Show More",
+        load_prev: "Previous 10",
         no_results: "No results found.",
         favorites_title: "My Favorites",
         no_favorites: "No favorite movies yet.",
@@ -1018,6 +1020,7 @@ const I18N = {
         moderation_reject: "Rechazar",
         moderation_action_error: "No se pudo completar la acción.",
         load_more: "Mostrar más",
+        load_prev: "Anteriores 10",
         no_results: "No se encontraron resultados.",
         favorites_title: "Mis favoritos",
         no_favorites: "Aún no tienes películas favoritas.",
@@ -1354,6 +1357,7 @@ const I18N = {
         search_placeholder: "ابحث عن فيلم أو صانع...",
         all_genres: "كل الأنواع",
         load_more: "عرض المزيد",
+        load_prev: "السابق 10",
         no_results: "لم يتم العثور على نتائج.",
         favorites_title: "مفضلاتي",
         no_favorites: "ليس لديك أفلام مفضلة بعد.",
@@ -1690,6 +1694,7 @@ const I18N = {
         search_placeholder: "搜索电影或创作者...",
         all_genres: "全部类型",
         load_more: "显示更多",
+        load_prev: "上一页10",
         no_results: "未找到结果。",
         favorites_title: "我的收藏",
         no_favorites: "你还没有收藏的电影。",
@@ -2026,6 +2031,7 @@ const I18N = {
         search_placeholder: "영화 또는 제작자 검색...",
         all_genres: "모든 장르",
         load_more: "더 보기",
+        load_prev: "이전 10개",
         no_results: "결과가 없습니다.",
         favorites_title: "내 즐겨찾기",
         no_favorites: "아직 즐겨찾기한 영화가 없습니다.",
@@ -2362,6 +2368,7 @@ const I18N = {
         search_placeholder: "Rechercher un film ou un créateur...",
         all_genres: "Tous les genres",
         load_more: "Afficher plus",
+        load_prev: "10 précédents",
         no_results: "Aucun résultat trouvé.",
         favorites_title: "Mes favoris",
         no_favorites: "Vous n'avez pas encore de films favoris.",
@@ -2697,6 +2704,7 @@ const I18N = {
         search_placeholder: "Film oder Creator suchen...",
         all_genres: "Alle Genres",
         load_more: "Mehr anzeigen",
+        load_prev: "Vorherige 10",
         no_results: "Keine Ergebnisse gefunden.",
         favorites_title: "Meine Favoriten",
         no_favorites: "Du hast noch keine Lieblingsfilme.",
@@ -3033,6 +3041,7 @@ const I18N = {
         search_placeholder: "Поиск фильма или автора...",
         all_genres: "Все жанры",
         load_more: "Показать ещё",
+        load_prev: "Предыдущие 10",
         no_results: "Ничего не найдено.",
         favorites_title: "Избранное",
         no_favorites: "У вас пока нет избранных фильмов.",
@@ -3326,6 +3335,7 @@ const I18N = {
         search_placeholder: "Sök film eller skapare...",
         all_genres: "Alla genrer",
         load_more: "Visa fler",
+        load_prev: "Föregående 10",
         no_results: "Inga resultat hittades.",
         favorites_title: "Mina favoriter",
         no_favorites: "Du har inga favoritfilmer ännu.",
@@ -4134,8 +4144,8 @@ let homeTop10RewardPoolPi = 0;
 let homeSort = "newest";
 let movieSearch = "";
 let movieGenre = "";
-let movieVisibleCount = 12;
-const MOVIE_PAGE_SIZE = 12;
+let movieVisibleCount = 10;
+const MOVIE_PAGE_SIZE = 10;
 const likedMovieIds = {};
 const favoritedMovieIds = {};
 
@@ -4381,6 +4391,11 @@ function onMovieFilterChange() {
     renderHomeMovies();
 }
 
+function loadPrevMovies() {
+    movieVisibleCount = Math.max(MOVIE_PAGE_SIZE, movieVisibleCount - MOVIE_PAGE_SIZE);
+    renderHomeMovies();
+}
+
 function loadMoreMovies() {
     movieVisibleCount += MOVIE_PAGE_SIZE;
     renderHomeMovies();
@@ -4415,10 +4430,19 @@ function renderHomeMovies() {
     const visible = filtered.slice(0, movieVisibleCount);
 
     const loadMoreBtn = document.getElementById("load-more-btn");
-    if (loadMoreBtn) {
-        const isLimited = (homeSort === "monthly" || homeSort === "all");
-        loadMoreBtn.style.display = (isLimited ? false : (filtered.length > movieVisibleCount ? "inline-block" : "none"));
-        loadMoreBtn.textContent = (homeSort === "newest") ? "Akış" : t("load_more");
+    const loadPrevBtn = document.getElementById("load-prev-btn");
+    if (homeSort === "monthly" || homeSort === "all") {
+        if (loadMoreBtn) loadMoreBtn.style.display = "none";
+        if (loadPrevBtn) loadPrevBtn.style.display = "none";
+    } else {
+        // Son Eklenenler: iki buton da görünür
+        if (loadMoreBtn) {
+            loadMoreBtn.style.display = (filtered.length > movieVisibleCount ? "inline-block" : "none");
+            loadMoreBtn.textContent = t("load_more");
+        }
+        if (loadPrevBtn) {
+            loadPrevBtn.style.display = (movieVisibleCount > MOVIE_PAGE_SIZE ? "inline-block" : "none");
+        }
     }
 
     if (!filtered.length) {
@@ -8589,6 +8613,8 @@ document.addEventListener("DOMContentLoaded", function () {
             cursor: pointer;
         }
         .load-more-btn:hover { border-color: #e3b341; background: rgba(227,179,65,0.08); }
+        .load-prev-btn { opacity: 0.8; }
+        .load-prev-btn:hover { opacity: 1; border-color: #e3b341; background: rgba(227,179,65,0.08); }
         @media(max-width:600px) { .genre-filter { flex: 1 1 160px; } }
         .sort-btn {
             background: #211a30;
@@ -9161,7 +9187,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 <p class="muted">Filmler yükleniyor...</p>
             </div>
             <div class="load-more-wrap" id="load-more-wrap">
-                <button type="button" id="load-more-btn" class="load-more-btn" onclick="loadMoreMovies()" style="display:none;">Daha fazla göster</button>
+                <button type="button" id="load-prev-btn" class="load-more-btn load-prev-btn" onclick="loadPrevMovies()" style="display:none;">Önceki 10</button>
+                <button type="button" id="load-more-btn" class="load-more-btn" onclick="loadMoreMovies()" style="display:none;">Daha fazla Göster</button>
             </div>
 
                         <section id="creator-cta" class="creator-cta">
