@@ -5882,7 +5882,7 @@ function setModerationTab(tab) {
     if (tab === 'pending') loadAdminPending();
     if (tab === 'pricing') loadAdminPricing();
     if (tab === 'payouts') { initPayoutMonth(); loadPayoutPeriodsUI(); }
-    if (tab === 'creator-apps') { loadAdminCreatorApplicationsUI(); }
+    if (tab === 'creator-apps') { loadAdminCreatorApplicationsUI(); loadAdminCreatorApplicationsCount(); }
 }
 
 async function loadModeration() {
@@ -5892,6 +5892,7 @@ async function loadModeration() {
     loadAdminPendingCount();
     loadAdminReportsCount();
     loadAdminUsersCount();
+    loadAdminCreatorApplicationsCount();
 }
 
 async function loadAdminPendingCount() {
@@ -9385,7 +9386,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">K?t? ??erik</button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
                 <button type="button" class="mod-tab" data-modtab="payouts" onclick="setModerationTab('payouts')" data-i18n="moderation_tab_payouts">Ödemeler</button>
-                <button type="button" class="mod-tab" data-modtab="creator-apps" onclick="setModerationTab('creator-apps')" data-i18n="moderation_tab_creator_apps">Üretici Başvuruları</button>
+                <button type="button" class="mod-tab" data-modtab="creator-apps" onclick="setModerationTab('creator-apps')" data-i18n="moderation_tab_creator_apps">Üretici Başvuruları <span id="mod-creator-apps-count" class="mod-count-badge" style="display:none;"></span></button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
