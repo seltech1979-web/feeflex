@@ -6093,6 +6093,7 @@ async function loadAdminCreatorApplicationsUI() {
         let html = '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
             '<thead><tr>' +
             '<th style="text-align:left;padding:8px;border-bottom:1px solid #2e2440;">Kullanıcı</th>' +
+            '<th style="text-align:left;padding:8px;border-bottom:1px solid #2e2440;">Abonelik</th>' +
             '<th style="text-align:left;padding:8px;border-bottom:1px solid #2e2440;">Durum</th>' +
             '<th style="text-align:left;padding:8px;border-bottom:1px solid #2e2440;">Tarih</th>' +
             '<th style="text-align:left;padding:8px;border-bottom:1px solid #2e2440;">Mesaj</th>' +
@@ -6102,6 +6103,7 @@ async function loadAdminCreatorApplicationsUI() {
             const statusColor = app.status === 'pending' ? '#e0b97e' : (app.status === 'approved' ? '#6ee7a0' : '#ef5350');
             html += '<tr>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + escapeHtml(app.username) + '</td>' +
+                '<td style="padding:8px;border-bottom:1px solid #2e2440;color:' + (app.is_subscribed ? '#7ee0a0' : '#ef5350') + ';font-weight:bold;">' + (app.is_subscribed ? 'Aktif' : 'Pasif') + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + (app.payout_wallet ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#7B3FE4,#E3B341);color:#fff;font-size:11px;font-weight:700;white-space:nowrap;">' + truncateWallet(app.payout_wallet) + '</span>' : '<span style="color:#ef5350;font-weight:bold;">Cüzdan yok</span>') + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;color:' + statusColor + ';font-weight:bold;">' + escapeHtml(app.status) + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;font-size:12px;">' + escapeHtml(app.created_at ? app.created_at.slice(0,16) : '') + '</td>' +
