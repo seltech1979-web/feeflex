@@ -4249,8 +4249,8 @@ async function loadCreatorApply() {
         if (isCreator) {
             if (titleEl) titleEl.textContent = t("creator_active_label");
             if (formEl) formEl.innerHTML = '<p class="muted" style="font-size:14px;line-height:1.5;color:#cbbfde;" id="creator-apply-terms"></p>'
-                + '<p class="muted" style="color:#6ee7a0;margin-top:10px;">✓ ' + escapeHtml(t("creator_active_label")) + '</p>'
-                + '<button class="btn" onclick="cancelCreatorUI()" style="width:100%;font-size:14pt;margin-top:12px;background:#7a2e2e;color:#fff;border:1px solid #a44;">' + escapeHtml(t("creator_cancel_btn")) + '</button>'
+                + '<button class="btn gold" disabled style="width:100%;font-size:16pt;margin-top:12px;opacity:0.85;cursor:default;">' + escapeHtml(t("creator_active_label")) + '</button>'
+                + '<button class="btn" onclick="cancelCreatorUI()" style="width:100%;font-size:14pt;margin-top:10px;background:#7a2e2e;color:#fff;border:1px solid #a44;">' + escapeHtml(t("creator_cancel_btn")) + '</button>'
                 + '<p id="creator-apply-msg" class="muted" style="margin-top:8px;font-size:13px;"></p>';
             const termsEl = document.getElementById('creator-apply-terms');
             if (termsEl) termsEl.textContent = t("creator_apply_terms");
