@@ -1739,7 +1739,16 @@ async function listCreatorApplications() {
          left join users u on u.pi_uid = ca.pi_uid
          order by ca.created_at desc`
     );
-    return rows;
+    const result = [];
+    for (const row of rows) {
+        const sub = await getSubscription(row.pi_uid);
+        const isSubscribed = sub && sub.active && sub.ends_at && new Date(sub.ends_at) > new Date();
+        result.push({
+            ...row,
+            is_subscribed: !!isSubscribed
+        });
+    }
+    return result;
 }
 
 async function countPendingCreatorApplications() {
