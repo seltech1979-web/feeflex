@@ -4219,6 +4219,37 @@ async function loadCreatorApply() {
         return;
     }
     try {
+        // Önce profil bilgilerini al (abonelik ve cüzdan kontrolü için)
+        const profileRes = await fetch(API_BASE + '/api/profile', { headers: { 'Authorization': 'Bearer ' + token } });
+        const profileData = await profileRes.json();
+        
+        if (!profileData || !profileData.success) {
+            document.getElementById('creator-apply-form').innerHTML = '<p class="muted" style="color:#ef5350;">Profil bilgileri alınamadı.</p>';
+            return;
+        }
+        
+        const user = profileData.user || {};
+        const subscription = profileData.subscription || {};
+        const isSubscribed = subscription && subscription.active === true;
+        const payoutWallet = user.payout_wallet || '';
+        
+        // Abonelik ve cüzdan kontrolü - önce bunları kontrol et
+        if (!isSubscribed) {
+            const formEl = document.getElementById('creator-apply-form');
+            const statusEl = document.getElementById('creator-apply-status');
+            if (formEl) formEl.innerHTML = '<p class="muted" style="color:#ef5350;">⚠ Film yüklemek için önce aktif aboneliğiniz olmalı. Lütfen Profil sayfasından abonelik alın.</p>';
+            if (statusEl) statusEl.innerHTML = '<p class="muted">Abonelik gerekiyor</p>';
+            return;
+        }
+        
+        if (!payoutWallet) {
+            const formEl = document.getElementById('creator-apply-form');
+            const statusEl = document.getElementById('creator-apply-status');
+            if (formEl) formEl.innerHTML = '<p class="muted" style="color:#ef5350;">⚠ Film yüklemek için önce Profil sayfasında Pi cüzdan adresinizi tanımlamalısınız.</p>';
+            if (statusEl) statusEl.innerHTML = '<p class="muted">Cüzdan gerekiyor</p>';
+            return;
+        }
+        
         const res = await fetch(API_BASE + '/api/creator/status', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
         const isCreator = data && data.isCreator;
