@@ -238,6 +238,7 @@ const I18N = {
         no_payments: "Ödeme kaydı yok.",
         extend_sub: "Aboneliği Uzat",
         upload_avatar: "Avatar yükle",
+        settings: "Ayarlar",
         subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
         monthly_total: "Aylık Toplam Kazanç",
@@ -550,6 +551,7 @@ const I18N = {
         no_payments: "You have no payments yet.",
         extend_sub: "Extend Subscription",
         upload_avatar: "Upload avatar",
+        settings: "Settings",
         subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
         monthly_total: "Monthly Total Earnings",
@@ -982,6 +984,7 @@ const I18N = {
         comment_reported: "Reporte enviado.",
         comment_delete_confirm: "¿Eliminar este comentario?",
         upload_avatar: "Subir avatar",
+        settings: "Ajustes",
         comments_title: "Comentarios",
         comment_write: "Escribe un comentario…",
         comment_post: "Publicar",
@@ -1294,6 +1297,7 @@ const I18N = {
         comment_reported: "تم إرسال البلاغ.",
         comment_delete_confirm: "هل تريد حذف هذا التعليق؟",
         upload_avatar: "رفع صورة",
+        settings: "الإعدادات",
         comments_title: "التعليقات",
         comment_write: "اكتب تعليقًا…",
         comment_post: "نشر",
@@ -1606,6 +1610,7 @@ const I18N = {
         comment_reported: "举报已发送。",
         comment_delete_confirm: "删除这条评论？",
         upload_avatar: "上传头像",
+        settings: "设置",
         comments_title: "评论",
         comment_write: "写评论…",
         comment_post: "发布",
@@ -1918,6 +1923,7 @@ const I18N = {
         comment_reported: "신고가 전송되었습니다.",
         comment_delete_confirm: "이 댓글을 삭제할까요?",
         upload_avatar: "아바타 업로드",
+        settings: "설정",
         comments_title: "댓글",
         comment_write: "댓글 작성…",
         comment_post: "게시",
@@ -2230,6 +2236,7 @@ const I18N = {
         comment_reported: "Signalement envoyé.",
         comment_delete_confirm: "Supprimer ce commentaire ?",
         upload_avatar: "Téléverser un avatar",
+        settings: "Paramètres",
         comments_title: "Commentaires",
         comment_write: "Écrire un commentaire…",
         comment_post: "Publier",
@@ -2541,6 +2548,7 @@ const I18N = {
         comment_reported: "Meldung gesendet.",
         comment_delete_confirm: "Diesen Kommentar löschen?",
         upload_avatar: "Avatar hochladen",
+        settings: "Einstellungen",
         comments_title: "Kommentare",
         comment_write: "Kommentar schreiben…",
         comment_post: "Posten",
@@ -2853,6 +2861,7 @@ const I18N = {
         comment_reported: "Жалоба отправлена.",
         comment_delete_confirm: "Удалить этот комментарий?",
         upload_avatar: "Загрузить аватар",
+        settings: "Настройки",
         comments_title: "Комментарии",
         comment_write: "Написать комментарий…",
         comment_post: "Опубликовать",
@@ -3122,6 +3131,7 @@ const I18N = {
         comment_reported: "Rapport skickad.",
         comment_delete_confirm: "Ta bort den här kommentaren?",
         upload_avatar: "Ladda upp avatar",
+        settings: "Inställningar",
         comments_title: "Kommentarer",
         comment_write: "Skriv en kommentar…",
         comment_post: "Publicera",
@@ -3898,6 +3908,57 @@ const MOVIE_PAGE_SIZE = 12;
 const likedMovieIds = {};
 const favoritedMovieIds = {};
 
+// Bu ay izleme yapılmış film ID'leri (profilden yüklenir)
+const watchedMovieIdsThisMonth = new Set();
+
+// Ayar: Bu ay izlenenleri ana sayfada en alta al (tekrar izleme seçeneği kapalıysa)
+let rewatchWatchedEnabled = false;
+
+function getCurrentMonthKey() {
+    return new Date().toISOString().slice(0, 7); // YYYY-MM
+}
+
+function isWatchedThisMonth(movieId) {
+    return watchedMovieIdsThisMonth.has(String(movieId));
+}
+
+function loadRewatchSetting() {
+    try {
+        const raw = localStorage.getItem('feeflix_rewatch_watched_this_month');
+        rewatchWatchedEnabled = raw === 'true';
+    } catch (e) {
+        rewatchWatchedEnabled = false;
+    }
+}
+
+function saveRewatchSetting(enabled) {
+    rewatchWatchedEnabled = Boolean(enabled);
+    try {
+        localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled));
+    } catch (e) {}
+}
+
+function openSettingsModal() {
+    const modal = document.getElementById('settings-modal');
+    const toggle = document.getElementById('rewatch-toggle');
+    const title = document.getElementById('settings-modal-title');
+    if (title) title.textContent = t("settings") || "Ayarlar";
+    if (toggle) toggle.checked = rewatchWatchedEnabled;
+    if (modal) { modal.style.display = 'flex'; modal.removeAttribute('hidden'); }
+}
+
+function closeSettingsModal() {
+    const modal = document.getElementById('settings-modal');
+    if (modal) { modal.style.display = 'none'; modal.setAttribute('hidden', ''); }
+}
+
+function toggleRewatchWatched() {
+    const toggle = document.getElementById('rewatch-toggle');
+    if (!toggle) return;
+    saveRewatchSetting(toggle.checked);
+    loadMovies();
+}
+
 function sortedHomeMovies() {
     const list = Array.isArray(homeMovies) ? homeMovies.slice() : [];
 
@@ -4016,12 +4077,30 @@ function renderHomeMovies() {
 
     refreshGenreFilter();
 
-    const filtered = getFilteredHomeMovies();
+    let filtered = getFilteredHomeMovies();
+
+    // Ayar etkinse: bu ay izlenenleri en alta al
+    if (rewatchWatchedEnabled) {
+        const unwatched = [];
+        const watched = [];
+        filtered.forEach(function (m) {
+            if (isWatchedThisMonth(m.id)) watched.push(m);
+            else unwatched.push(m);
+        });
+        filtered = unwatched.concat(watched);
+    }
+
+    // Aylık/Genel popülerlikte sadece 10 film göster
+    if (homeSort === "monthly" || homeSort === "all") {
+        movieVisibleCount = 10;
+    }
+
     const visible = filtered.slice(0, movieVisibleCount);
 
     const loadMoreBtn = document.getElementById("load-more-btn");
     if (loadMoreBtn) {
-        loadMoreBtn.style.display = filtered.length > movieVisibleCount ? "inline-block" : "none";
+        const isLimited = (homeSort === "monthly" || homeSort === "all");
+        loadMoreBtn.style.display = (isLimited ? false : (filtered.length > movieVisibleCount ? "inline-block" : "none"));
         loadMoreBtn.textContent = t("load_more");
     }
 
@@ -4107,7 +4186,7 @@ function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
 
     homeSort = sort;
-    movieVisibleCount = MOVIE_PAGE_SIZE;
+    movieVisibleCount = (sort === "monthly" || sort === "all") ? 10 : MOVIE_PAGE_SIZE;
 
     document.querySelectorAll(".sort-btn").forEach(function (button) {
         button.classList.toggle("active", button.getAttribute("data-sort") === sort);
@@ -6735,6 +6814,17 @@ async function loadProfile() {
         const favCellIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
 
         const watchHistory = Array.isArray(data.watchHistory) ? data.watchHistory : [];
+
+        // Bu ay izlenen film ID'lerini topla (rewatch ayarı için)
+        watchedMovieIdsThisMonth.clear();
+        const monthKey = getCurrentMonthKey();
+        watchHistory.forEach(function (item) {
+            const d = item.last_watched_at ? new Date(item.last_watched_at) : null;
+            if (d && d.toISOString().slice(0, 7) === monthKey) {
+                watchedMovieIdsThisMonth.add(String(item.movie_id || ''));
+            }
+        });
+
         const watchHistoryHtml = watchHistory.length
             ? '<div class="payments">' +
                   '<h3>' + escapeHtml(t("watch_history")) + '</h3>' +
@@ -6802,6 +6892,7 @@ async function loadProfile() {
                     '<div style="margin-top:10px;"><label class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
                         '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
                     '</label></div>' +
+                    '<div style="margin-top:8px;"><button type="button" class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;" onclick="openSettingsModal()">' + escapeHtml(t("settings") || "Ayarlar") + '</button></div>' +
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
@@ -7688,6 +7779,7 @@ document.addEventListener("DOMContentLoaded", function () {
     loadMovies();
     loadProfile();
     loadRevenue();
+    loadRewatchSetting();
     if (getSessionToken()) loadNotifications();
 
     document.getElementById("movie-modal").addEventListener("click", function (event) {
@@ -7718,6 +7810,7 @@ document.addEventListener("DOMContentLoaded", function () {
             closeMovie();
             closeHistoryModal();
             closeCommentsModal();
+            closeSettingsModal();
         }
     });
 });
@@ -8897,6 +8990,20 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="comments-composer">
                 <input type="text" id="comment-input" placeholder="" autocomplete="off" />
                 <button type="button" id="comment-send-btn" onclick="sendComment()">Paylaş</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Ayarlar">
+        <div class="modal-card comments-card">
+            <button class="modal-close" onclick="closeSettingsModal()" aria-label="Kapat">×</button>
+            <h2 style="margin-top:0;" id="settings-modal-title">SETTINGS_TITLE</h2>
+            <div style="padding:12px 0;">
+                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;">
+                    <input type="checkbox" id="rewatch-toggle" style="width:18px;height:18px;accent:#e3b341;" />
+                    <span>Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>
+                </label>
+                <p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
             </div>
         </div>
     </div>
