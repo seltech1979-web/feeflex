@@ -3674,8 +3674,17 @@ function updateLoginButton() {
     button.onclick = currentUsername ? logoutFromFeeFlix : loginWithPi;
 }
 
+function safeSessionGet(key) {
+    try { return sessionStorage.getItem(key); } catch (e) { return null; }
+}
+function safeSessionSet(key, value) {
+    try { sessionStorage.setItem(key, value); } catch (e) {}
+}
+function safeSessionRemove(key) {
+    try { sessionStorage.removeItem(key); } catch (e) {}
+}
 function getSessionToken() {
-    return sessionStorage.getItem("feeflixSession");
+    return safeSessionGet("feeflixSession");
 }
 
 function escapeHtml(value) {
@@ -3713,7 +3722,7 @@ function logoutFromFeeFlix() {
         });
     }
 
-    sessionStorage.removeItem("feeflixSession");
+    safeSessionRemove("feeflixSession");
     currentUsername = null;
     currentUserId = null;
     currentPayoutWallet = '';
@@ -3775,7 +3784,7 @@ async function checkExistingSession() {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            sessionStorage.removeItem("feeflixSession");
+            safeSessionRemove("feeflixSession");
             currentIsAdmin = false;
             updateAdminUi();
             return;
@@ -3838,7 +3847,7 @@ async function loginWithPi() {
             throw new Error(result.error || "Oturum oluşturulamadı.");
         }
 
-        sessionStorage.setItem("feeflixSession", result.sessionToken);
+        safeSessionSet("feeflixSession", result.sessionToken);
         currentUserId = result.user.uid || result.user.pi_uid || null;
 
         showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
@@ -4194,7 +4203,7 @@ function isWatchedThisMonth(movieId) {
 
 function loadRewatchSetting() {
     try {
-        const raw = localStorage.getItem('feeflix_rewatch_watched_this_month');
+        let raw = null; try { raw = localStorage.getItem('feeflix_rewatch_watched_this_month'); } catch(e) {}
         rewatchWatchedEnabled = raw === 'true';
     } catch (e) {
         rewatchWatchedEnabled = false;
@@ -4204,13 +4213,13 @@ function loadRewatchSetting() {
 function saveRewatchSetting(enabled) {
     rewatchWatchedEnabled = Boolean(enabled);
     try {
-        localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled));
+        try { localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled)); } catch(e) {}
     } catch (e) {}
 }
 
 function loadHandPreference() {
     try {
-        const raw = localStorage.getItem('feeflix_hand_preference');
+        let raw = null; try { raw = localStorage.getItem('feeflix_hand_preference'); } catch(e) {}
         if (raw === 'left' || raw === 'right') handPreference = raw;
     } catch (e) { handPreference = 'left'; }
 }
