@@ -103,6 +103,7 @@ const {
     updateCreatorApplicationStatus,
     isCreator,
     cancelCreator,
+    getLatestCreatorApplicationByUser,
     countPendingCreatorApplications
 } = require("./store");
 
@@ -913,18 +914,11 @@ app.get("/api/creator/status", async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
 
         const creator = await isCreator(user.uid);
-        const { rows } = await pool.query(
-            `select id, status, admin_note, created_at, reviewed_at
-             from creator_applications
-             where pi_uid = $1
-             order by created_at desc
-             limit 1`,
-            [user.uid]
-        );
+        const application = await getLatestCreatorApplicationByUser(user.uid);
         return res.json({
             success: true,
             isCreator: creator,
-            application: rows[0] || null
+            application: application || null
         });
     } catch (error) {
         console.error("Creator status error:", error);
