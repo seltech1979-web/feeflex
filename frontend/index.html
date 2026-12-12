@@ -6099,6 +6099,17 @@ async function closePayoutPeriodUI() {
     }
 }
 
+function setCreatorAppsCount(count) {
+    const el = document.getElementById('mod-creator-apps-count');
+    const n = Number(count) || 0;
+    _modCreatorAppsCount = n;
+    if (el) {
+        el.textContent = '(' + n + ')';
+        el.style.display = 'inline';
+    }
+    syncModButtonBadge();
+}
+
 async function loadAdminCreatorApplicationsCount() {
     const token = getSessionToken();
     if (!token) return;
@@ -6106,11 +6117,7 @@ async function loadAdminCreatorApplicationsCount() {
         const res = await fetch(API_BASE + '/api/admin/creator-applications/count', { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
         if (res.ok && data && data.success) {
-            const badge = document.getElementById('mod-creator-apps-count');
-            if (badge) {
-                badge.textContent = data.count || 0;
-                badge.style.display = data.count > 0 ? 'inline-flex' : 'none';
-            }
+            setCreatorAppsCount(data.count || 0);
         }
     } catch (e) { /* sessiz */ }
 }
@@ -6135,6 +6142,7 @@ async function loadAdminCreatorApplicationsUI() {
             return;
         }
         const apps = Array.isArray(data.applications) ? data.applications : [];
+        setCreatorAppsCount(apps.filter(a => a && a.status === 'pending').length);
         if (!apps.length) {
             body.innerHTML = '<p class="muted">Bekleyen başvuru yok.</p>';
             return;
@@ -6393,9 +6401,10 @@ async function saveAdminPricing() {
 
 let _modPendingCount = 0;
 let _modReportsCount = 0;
+let _modCreatorAppsCount = 0;
 function syncModButtonBadge() {
     const badge = document.getElementById('mod-total-badge');
-    const total = (Number(_modPendingCount) || 0) + (Number(_modReportsCount) || 0);
+    const total = (Number(_modPendingCount) || 0) + (Number(_modReportsCount) || 0) + (Number(_modCreatorAppsCount) || 0);
     if (badge) {
         badge.textContent = String(total);
         badge.style.display = total > 0 ? 'inline-flex' : 'none';
