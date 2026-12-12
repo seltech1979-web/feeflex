@@ -4180,14 +4180,11 @@ function renderHomeMovies() {
                     poster +
                     trailerButton +
                 '</div>' +
-                (homeSort === "monthly" || homeSort === "all"
-                    ? '<div style="text-align:center;margin-top:6px;font-size:12px;color:#f2c45a;font-weight:800;">Popülerlik: ' + Number(movie.feature_score || 0).toFixed(2) + '</div>'
-                    : '') +
                 '<div class="movie-actions">' +
                     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                     '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
                     '<button type="button" class="movie-action fav-btn' + (favorited ? ' favorited' : '') + '" aria-label="' + escapeHtml(favorited ? t("favorite_remove") : t("favorite_add")) + '" onclick="event.stopPropagation(); toggleFavoriteMovie(\'' + escapeHtml(movie.id) + '\')">' + favIcon + '</button>' +
-                    '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + '</span></span>' +
+                    '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + (homeSort === "monthly" || homeSort === "all" ? ' <span style="color:#f2c45a;font-weight:800;">(' + Number(movie.feature_score || 0).toFixed(2) + ')</span>' : '') + '</span></span>' +
                     creatorHtml +
                 '</div>' +
                 '<h3>' + escapeHtml(movie.title) + '</h3>' +
