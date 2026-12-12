@@ -7521,15 +7521,46 @@ async function loadProfile() {
             '</div>' +
             spendingHtml +
             featuredHtml +
-            filmsHtml +
-            watchHistoryHtml +
-            paymentsHtml;
+            '<div class="profile-tabs" style="margin-top:16px;">' +
+                '<button type="button" class="profile-tab active" onclick="showProfileSection(\'films\', this)">' + escapeHtml(t("my_films")) + '</button>' +
+                '<button type="button" class="profile-tab" onclick="showProfileSection(\'watch\', this)">' + escapeHtml(t("watch_history")) + '</button>' +
+                '<button type="button" class="profile-tab" onclick="showProfileSection(\'payments\', this)">' + escapeHtml(t("payment_history")) + '</button>' +
+            '</div>' +
+            '<div id="profile-section-films" class="profile-section visible">' +
+                filmsHtml +
+            '</div>' +
+            '<div id="profile-section-watch" class="profile-section hidden">' +
+                watchHistoryHtml +
+            '</div>' +
+            '<div id="profile-section-payments" class="profile-section hidden">' +
+                paymentsHtml +
+            '</div>';
         renderProfilePaymentsTable();
 
     } catch (error) {
         body.innerHTML =
             '<p class="muted">' + escapeHtml(t("profile_loading")) + ' ' + escapeHtml(error.message) + '</p>';
     }
+}
+
+function showProfileSection(section, btn) {
+    // Tüm section'ları gizle
+    document.getElementById('profile-section-films').classList.add('hidden');
+    document.getElementById('profile-section-films').classList.remove('visible');
+    document.getElementById('profile-section-watch').classList.add('hidden');
+    document.getElementById('profile-section-watch').classList.remove('visible');
+    document.getElementById('profile-section-payments').classList.add('hidden');
+    document.getElementById('profile-section-payments').classList.remove('visible');
+
+    // Tüm butonlardan active sınıfını kaldır
+    document.querySelectorAll('.profile-tab').forEach(function(b) {
+        b.classList.remove('active');
+    });
+
+    // Seçili section'ı göster ve butonu aktif yap
+    document.getElementById('profile-section-' + section).classList.remove('hidden');
+    document.getElementById('profile-section-' + section).classList.add('visible');
+    btn.classList.add('active');
 }
 
 // ---- Gelir modeli ----
@@ -9025,6 +9056,12 @@ document.addEventListener("DOMContentLoaded", function () {
         .mod-tab { background:#211a30; color:#d8cfe8; border:1px solid #3a2d4e; border-radius:999px; padding:9px 14px; cursor:pointer; font:inherit; font-size:14px; }
         .mod-tab.active { background:#2b2140; border-color:#d9a441; color:#ffd766; }
         .mod-tab-panel[hidden] { display:none !important; }
+        .profile-tabs { display:flex; gap:8px; margin:16px 0 12px; flex-wrap:wrap; }
+        .profile-tab { background:#211a30; color:#d8cfe8; border:1px solid #3a2d4e; border-radius:999px; padding:8px 16px; cursor:pointer; font:inherit; font-size:14px; }
+        .profile-tab.active { background:#2b2140; border-color:#d9a441; color:#ffd766; }
+        .profile-section { margin-top:12px; }
+        .profile-section.hidden { display:none !important; }
+        .profile-section.visible { display:block !important; }
 
         .gainers-block h3 { margin: 0 0 10px; color: #f0de9a; font-size: 14px; }
         .gainers-table { font-size: 12pt; width: 100%; border-collapse: collapse; }
