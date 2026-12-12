@@ -4144,7 +4144,7 @@ let homeTop10RewardPoolPi = 0;
 let homeSort = "newest";
 let movieSearch = "";
 let movieGenre = "";
-let movieVisibleCount = 10;
+let moviePage = 0;
 const MOVIE_PAGE_SIZE = 10;
 const likedMovieIds = {};
 const favoritedMovieIds = {};
@@ -4387,23 +4387,18 @@ function onMovieFilterChange() {
     const genreEl = document.getElementById("genre-filter");
     movieSearch = searchEl ? searchEl.value : "";
     movieGenre = genreEl ? genreEl.value : "";
-    movieVisibleCount = MOVIE_PAGE_SIZE;
+    moviePage = 0;
     renderHomeMovies();
 }
 
 function loadPrevMovies() {
-    if (movieVisibleCount <= MOVIE_PAGE_SIZE) return;
-    movieVisibleCount = Math.max(MOVIE_PAGE_SIZE, movieVisibleCount - MOVIE_PAGE_SIZE);
+    if (moviePage <= 0) return;
+    moviePage--;
     renderHomeMovies();
 }
 
 function loadMoreMovies() {
-    movieVisibleCount += MOVIE_PAGE_SIZE;
-    renderHomeMovies();
-}
-
-function loadMoreMovies() {
-    movieVisibleCount += MOVIE_PAGE_SIZE;
+    moviePage++;
     renderHomeMovies();
 }
 
@@ -4428,12 +4423,9 @@ function renderHomeMovies() {
         filtered = unwatched.concat(watched);
     }
 
-    // Aylık/Genel popülerlikte sadece 10 film göster
-    if (homeSort === "monthly" || homeSort === "all") {
-        movieVisibleCount = 10;
-    }
-
-    const visible = filtered.slice(0, movieVisibleCount);
+    const start = moviePage * MOVIE_PAGE_SIZE;
+    const end = start + MOVIE_PAGE_SIZE;
+    const visible = filtered.slice(start, end);
 
     const loadMoreBtn = document.getElementById("load-more-btn");
     const loadPrevBtn = document.getElementById("load-prev-btn");
@@ -4443,11 +4435,11 @@ function renderHomeMovies() {
     } else {
         // Son Eklenenler: iki buton da görünür
         if (loadMoreBtn) {
-            loadMoreBtn.style.display = (filtered.length > movieVisibleCount ? "inline-block" : "none");
+            loadMoreBtn.style.display = (end < filtered.length ? "inline-block" : "none");
             loadMoreBtn.textContent = t("load_more");
         }
         if (loadPrevBtn) {
-            loadPrevBtn.style.display = (movieVisibleCount > MOVIE_PAGE_SIZE ? "inline-block" : "none");
+            loadPrevBtn.style.display = (start > 0 ? "inline-block" : "none");
         }
     }
 
@@ -4533,7 +4525,7 @@ function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
 
     homeSort = sort;
-    movieVisibleCount = (sort === "monthly" || sort === "all") ? 10 : MOVIE_PAGE_SIZE;
+    moviePage = 0;
 
     document.querySelectorAll(".sort-btn").forEach(function (button) {
         button.classList.toggle("active", button.getAttribute("data-sort") === sort);
