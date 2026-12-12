@@ -5882,7 +5882,7 @@ function setModerationTab(tab) {
     if (tab === 'pending') loadAdminPending();
     if (tab === 'pricing') loadAdminPricing();
     if (tab === 'payouts') { initPayoutMonth(); loadPayoutPeriodsUI(); }
-    if (tab === 'creator-apps') { loadAdminCreatorApplicationsUI(); loadAdminCreatorApplicationsCount(); }
+    if (tab === 'creator-apps') { loadAdminCreatorApplicationsUI(); }
 }
 
 async function loadModeration() {
@@ -6066,6 +6066,13 @@ async function loadAdminCreatorApplicationsCount() {
     } catch (e) { /* sessiz */ }
 }
 
+function truncateWallet(wallet) {
+    if (!wallet) return '';
+    wallet = String(wallet);
+    if (wallet.length <= 10) return wallet;
+    return wallet.slice(0, 4) + '...' + wallet.slice(-4);
+}
+
 async function loadAdminCreatorApplicationsUI() {
     const token = getSessionToken();
     if (!token) return;
@@ -6095,7 +6102,7 @@ async function loadAdminCreatorApplicationsUI() {
             const statusColor = app.status === 'pending' ? '#e0b97e' : (app.status === 'approved' ? '#6ee7a0' : '#ef5350');
             html += '<tr>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + escapeHtml(app.username) + '</td>' +
-                '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + (app.payout_wallet ? escapeHtml(app.payout_wallet) : '<span style="color:#ef5350;font-weight:bold;">Cüzdan yok</span>') + '</td>' +
+                '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + (app.payout_wallet ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#7B3FE4,#E3B341);color:#fff;font-size:11px;font-weight:700;white-space:nowrap;">' + truncateWallet(app.payout_wallet) + '</span>' : '<span style="color:#ef5350;font-weight:bold;">Cüzdan yok</span>') + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;color:' + statusColor + ';font-weight:bold;">' + escapeHtml(app.status) + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;font-size:12px;">' + escapeHtml(app.created_at ? app.created_at.slice(0,16) : '') + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(app.message || '-') + '</td>' +
@@ -9376,7 +9383,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">K?t? ??erik</button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
                 <button type="button" class="mod-tab" data-modtab="payouts" onclick="setModerationTab('payouts')" data-i18n="moderation_tab_payouts">Ödemeler</button>
-                <button type="button" class="mod-tab" data-modtab="creator-apps" onclick="setModerationTab('creator-apps')" data-i18n="moderation_tab_creator_apps">Üretici Başvuruları <span id="mod-creator-apps-count" class="mod-count-badge" style="display:none;"></span></button>
+                <button type="button" class="mod-tab" data-modtab="creator-apps" onclick="setModerationTab('creator-apps')" data-i18n="moderation_tab_creator_apps">Üretici Başvuruları</button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
