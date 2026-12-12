@@ -101,7 +101,8 @@ const {
     listCreatorApplications,
     getCreatorApplication,
     updateCreatorApplicationStatus,
-    isCreator
+    isCreator,
+    countPendingCreatorApplications
 } = require("./store");
 
 const app = express();
@@ -941,6 +942,20 @@ app.get("/api/admin/creator-applications", async (req, res) => {
     } catch (error) {
         console.error("Admin creator applications error:", error);
         return res.status(500).json({ success: false, error: "Başvurular alınamadı." });
+    }
+});
+
+// Admin: Onay bekleyen başvuru sayısı
+app.get("/api/admin/creator-applications/count", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+
+        const count = await countPendingCreatorApplications();
+        return res.json({ success: true, count });
+    } catch (error) {
+        console.error("Admin creator applications count error:", error);
+        return res.status(500).json({ success: false, error: "Sayısı alınamadı." });
     }
 });
 

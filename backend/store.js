@@ -1734,12 +1734,20 @@ async function listCreatorApplications() {
     const { rows } = await pool.query(
         `select ca.id, ca.pi_uid, ca.username, ca.message, ca.status, ca.admin_note,
                 ca.reviewed_by, ca.reviewed_at, ca.created_at,
-                u.is_creator
+                u.is_creator, u.payout_wallet
          from creator_applications ca
          left join users u on u.pi_uid = ca.pi_uid
          order by ca.created_at desc`
     );
     return rows;
+}
+
+async function countPendingCreatorApplications() {
+    if (!hasDb) return 0;
+    const { rows } = await pool.query(
+        `select count(*)::int as cnt from creator_applications where status = 'pending'`
+    );
+    return rows[0] ? rows[0].cnt : 0;
 }
 
 async function getCreatorApplication(appId) {
@@ -2376,5 +2384,6 @@ module.exports = {
     listCreatorApplications,
     getCreatorApplication,
     updateCreatorApplicationStatus,
-    isCreator
+    isCreator,
+    countPendingCreatorApplications
 };
