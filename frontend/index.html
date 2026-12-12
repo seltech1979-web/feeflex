@@ -4097,7 +4097,7 @@ function renderHomeMovies() {
     if (loadMoreBtn) {
         const isLimited = (homeSort === "monthly" || homeSort === "all");
         loadMoreBtn.style.display = (isLimited ? false : (filtered.length > movieVisibleCount ? "inline-block" : "none"));
-        loadMoreBtn.textContent = t("load_more");
+        loadMoreBtn.textContent = (homeSort === "newest") ? "Akış" : t("load_more");
     }
 
     if (!filtered.length) {
@@ -4126,6 +4126,10 @@ function renderHomeMovies() {
         const topRank = monthlyRank[movie.id];
         const featuredBadge = movie.featured_active
             ? '<span title="' + escapeHtml(t('feature_btn')) + '" aria-label="' + escapeHtml(t('feature_btn')) + '" style="position:absolute;top:8px;right:8px;background:linear-gradient(135deg,#f2c45a,#d69a1f);color:#2a1a00;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2;font-size:16px;line-height:1;">&#9733;</span>'
+            : '';
+        // Aylık/Genel popülerlikte puanı göster (Öne çıkar ikonu altında)
+        const popularityBadge = (homeSort === "monthly" || homeSort === "all")
+            ? '<span style="position:absolute;top:36px;right:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;">' + Number(movie.feature_score || 0).toFixed(2) + '</span>'
             : '';
         const topBadge = topRank
             ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;"><svg viewBox="0 0 24 24" width="13" height="13" fill="#f2c45a" aria-hidden="true" style="flex:0 0 auto;"><path d="M7 4h10v2h2a1 1 0 011 1v1a5 5 0 01-4 4.9V14a3 3 0 01-2 2.83V19h3v2H7v-2h3v-2.17A3 3 0 018 14v-1.1A5 5 0 014 8V7a1 1 0 011-1h2V4zm0 4H6v0a3 3 0 002 2.83V8H7zm10 0h-1v2.83A3 3 0 0018 8h-1z"/></svg>Top ' + escapeHtml(String(topRank)) + '/10</span>'
@@ -4161,6 +4165,7 @@ function renderHomeMovies() {
                 '<div class="movie-poster" style="position:relative;">' +
                     topBadge +
                     featuredBadge +
+                    popularityBadge +
                     poster +
                     trailerButton +
                 '</div>' +
