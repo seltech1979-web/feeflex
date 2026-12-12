@@ -7335,7 +7335,7 @@ async function loadProfile() {
         const sub = data.subscription;
         if (data.user && data.user.uid) currentUserId = data.user.uid;
         const adminFromProfile = Boolean(data.user && data.user.isAdmin);
-        if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
+        if (getSessionToken()) { currentIsAdmin = adminFromProfile; updateAdminUi(); }
 
         const subscriptionValue = sub.active
             ? '<p class="value ok" style="color:lime;flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(t("active")) + '</p>'
