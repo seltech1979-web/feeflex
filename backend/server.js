@@ -102,6 +102,7 @@ const {
     getCreatorApplication,
     updateCreatorApplicationStatus,
     isCreator,
+    cancelCreator,
     countPendingCreatorApplications
 } = require("./store");
 
@@ -928,6 +929,24 @@ app.get("/api/creator/status", async (req, res) => {
     } catch (error) {
         console.error("Creator status error:", error);
         return res.status(500).json({ success: false, error: "Durum alınamadı." });
+    }
+});
+
+app.post("/api/creator/cancel", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const creator = await isCreator(user.uid);
+        if (!creator) return res.status(400).json({ success: false, error: "Aktif içerik üreticiliğiniz yok." });
+
+        const result = await cancelCreator(user.uid);
+        if (!result.ok) return res.status(500).json({ success: false, error: "İptal işlemi başarısız." });
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Creator cancel error:", error);
+        return res.status(500).json({ success: false, error: "İptal işlemi başarısız." });
     }
 });
 

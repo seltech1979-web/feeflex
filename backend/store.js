@@ -1821,6 +1821,13 @@ async function isCreator(piUid) {
     }
 }
 
+async function cancelCreator(piUid) {
+    if (!hasDb) return { ok: false, error: 'no_db' };
+    if (!piUid) return { ok: false, error: 'missing_uid' };
+    await pool.query(`update users set is_creator = false where pi_uid = $1`, [piUid]);
+    return { ok: true };
+}
+
 let _featureTableEnsured = false;
 async function ensureMovieFeaturesTable() {
     if (!hasDb || _featureTableEnsured) return;
@@ -2397,5 +2404,6 @@ module.exports = {
     getCreatorApplication,
     updateCreatorApplicationStatus,
     isCreator,
+    cancelCreator,
     countPendingCreatorApplications
 };

@@ -255,6 +255,10 @@ const I18N = {
         creator_apply_pending: "Beklemede",
         creator_apply_approved: "Onaylandı",
         creator_apply_rejected: "Reddedildi",
+        creator_active_label: "İçerik Üreticiliğiniz Aktif",
+        creator_cancel_btn: "İçerik Üreticiliğini İptal Et",
+        creator_cancel_confirm: "İçerik üreticiliğinizi iptal etmek istediğinize emin misiniz?",
+        creator_cancel_done: "İçerik üreticiliğiniz iptal edildi.",
         creator_admin_tab: "Üretici Başvuruları",
         creator_admin_approve: "Onayla",
         creator_admin_reject: "Reddet",
@@ -592,6 +596,10 @@ const I18N = {
         creator_apply_pending: "Pending",
         creator_apply_approved: "Approved",
         creator_apply_rejected: "Rejected",
+        creator_active_label: "Your Content Creator Status is Active",
+        creator_cancel_btn: "Cancel Content Creator Status",
+        creator_cancel_confirm: "Are you sure you want to cancel your content creator status?",
+        creator_cancel_done: "Your content creator status has been canceled.",
         creator_admin_tab: "Creator Applications",
         creator_admin_warnings: "Warning / Penalty History",
         creator_approved_msg: "Content Creator Application Approved",
@@ -4239,9 +4247,14 @@ async function loadCreatorApply() {
         const app = data && data.application;
 
         if (isCreator) {
-            if (titleEl) titleEl.textContent = t("creator_apply_approved");
-            if (formEl) formEl.innerHTML = '<p class="muted" style="color:#6ee7a0;">✓ ' + escapeHtml(t("creator_apply_approved")) + '</p>';
-            if (statusEl) statusEl.innerHTML = '<p class="muted">Zaten içerik üreticisisiniz. Film yükleyebilirsiniz.</p>';
+            if (titleEl) titleEl.textContent = t("creator_active_label");
+            if (formEl) formEl.innerHTML = '<p class="muted" style="font-size:14px;line-height:1.5;color:#cbbfde;" id="creator-apply-terms"></p>'
+                + '<p class="muted" style="color:#6ee7a0;margin-top:10px;">✓ ' + escapeHtml(t("creator_active_label")) + '</p>'
+                + '<button class="btn" onclick="cancelCreatorUI()" style="width:100%;font-size:14pt;margin-top:12px;background:#7a2e2e;color:#fff;border:1px solid #a44;">' + escapeHtml(t("creator_cancel_btn")) + '</button>'
+                + '<p id="creator-apply-msg" class="muted" style="margin-top:8px;font-size:13px;"></p>';
+            const termsEl = document.getElementById('creator-apply-terms');
+            if (termsEl) termsEl.textContent = t("creator_apply_terms");
+            if (statusEl) statusEl.innerHTML = '';
             return;
         }
 
@@ -4249,7 +4262,9 @@ async function loadCreatorApply() {
 
         let statusHtml = '';
         if (app) {
-            const statusText = app.status === 'pending' ? t("creator_apply_pending") : (app.status === 'approved' ? t("creator_apply_approved") : t("creator_apply_rejected"));
+            const statusText = app.status === 'pending'
+                ? t("creator_apply_pending")
+                : (app.status === 'approved' ? t("creator_cancel_done") : t("creator_apply_rejected"));
             statusHtml = '<p class="muted" style="margin-top:8px;"><strong>' + escapeHtml(t("creator_apply_status")) + ':</strong> ' + escapeHtml(statusText) + '</p>';
             if (app.admin_note) {
                 statusHtml += '<p class="muted" style="font-size:12px;color:#e0b97e;">Admin notu: ' + escapeHtml(app.admin_note) + '</p>';
@@ -4330,6 +4345,30 @@ async function applyToCreator() {
     } catch (e) {
         console.error('applyToCreator error:', e);
         if (msgEl) msgEl.textContent = 'Başvuru gönderilemedi.';
+    }
+}
+
+async function cancelCreatorUI() {
+    const token = getSessionToken();
+    if (!token) return;
+    if (!confirm(t("creator_cancel_confirm"))) return;
+    const msgEl = document.getElementById('creator-apply-msg');
+    try {
+        const res = await fetch(API_BASE + '/api/creator/cancel', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            if (msgEl) { msgEl.textContent = (data && data.error) ? data.error : 'İptal işlemi başarısız.'; msgEl.style.color = '#ef5350'; }
+            return;
+        }
+        if (msgEl) { msgEl.textContent = t("creator_cancel_done"); msgEl.style.color = '#6ee7a0'; }
+        await loadCreatorApply();
+        loadProfile();
+    } catch (e) {
+        console.error('cancelCreatorUI error:', e);
+        if (msgEl) { msgEl.textContent = 'İptal işlemi başarısız.'; msgEl.style.color = '#ef5350'; }
     }
 }
 
@@ -7460,9 +7499,7 @@ async function loadProfile() {
                 '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +
             '</div>' +
             '<div style="margin:14px 0 10px;width:100%;">' + actionButton + '</div>' +
-            (data.user && data.user.isCreator
-                ? '<div class="payments" style="margin:10px 0 10px;"><p class="muted" style="color:#6ee7a0;">✓ ' + escapeHtml(t("creator_apply_approved")) + '</p></div>'
-                : '<button class="btn gold" onclick="showView(\'creator-apply\'); return false;" style="width:100%;font-size:16pt;margin-bottom:8px;">' + escapeHtml(t("creator_apply")) + '</button>') +
+            '<button class="btn gold" onclick="showView(\'creator-apply\'); return false;" style="width:100%;font-size:16pt;margin-bottom:8px;">' + escapeHtml((data.user && data.user.isCreator) ? t("creator_active_label") : t("creator_apply")) + '</button>' +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
                 '<div class="stat" style="display:flex;flex-direction:column;">' +
                     '<p class="label" style="text-align:center;">' + escapeHtml(t("subscription")) + '</p>' +
