@@ -1762,6 +1762,19 @@ async function countPendingCreatorApplications() {
     return rows[0] ? rows[0].cnt : 0;
 }
 
+async function getLatestCreatorApplicationByUser(piUid) {
+    if (!hasDb || !piUid) return null;
+    const { rows } = await pool.query(
+        `select id, status, admin_note, created_at, reviewed_at
+         from creator_applications
+         where pi_uid = $1
+         order by created_at desc
+         limit 1`,
+        [piUid]
+    );
+    return rows[0] || null;
+}
+
 async function getCreatorApplication(appId) {
     if (!hasDb || !appId) return null;
     const { rows } = await pool.query(
@@ -2401,6 +2414,7 @@ module.exports = {
     revenueSplitFromPricing,
     createCreatorApplication,
     listCreatorApplications,
+    getLatestCreatorApplicationByUser,
     getCreatorApplication,
     updateCreatorApplicationStatus,
     isCreator,
