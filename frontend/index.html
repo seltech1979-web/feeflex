@@ -241,6 +241,11 @@ const I18N = {
         upload_avatar: "Avatar yükle",
         settings: "Ayarlar",
         settings_rewatch: "Bu ay izlenenleri en alta al",
+        hand_preference: "El tercihi",
+        hand_left: "Sol el",
+        hand_right: "Sağ el",
+        nav_next: "Sonraki",
+        nav_prev: "Önceki",
         subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
         monthly_total: "Aylık Toplam Kazanç",
@@ -556,6 +561,11 @@ const I18N = {
         upload_avatar: "Upload avatar",
         settings: "Settings",
         settings_rewatch: "Move watched this month to bottom",
+        hand_preference: "Hand preference",
+        hand_left: "Left hand",
+        hand_right: "Right hand",
+        nav_next: "Next",
+        nav_prev: "Previous",
         subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
         monthly_total: "Monthly Total Earnings",
@@ -991,6 +1001,11 @@ const I18N = {
         upload_avatar: "Subir avatar",
         settings: "Ajustes",
         settings_rewatch: "Mover los vistos este mes al final",
+        hand_preference: "Preferencia de mano",
+        hand_left: "Mano izquierda",
+        hand_right: "Mano derecha",
+        nav_next: "Siguiente",
+        nav_prev: "Anterior",
         comments_title: "Comentarios",
         comment_write: "Escribe un comentario…",
         comment_post: "Publicar",
@@ -1306,6 +1321,11 @@ const I18N = {
         upload_avatar: "رفع صورة",
         settings: "الإعدادات",
         settings_rewatch: "نقل المشاهدات هذا الشهر إلى الأسفل",
+        hand_preference: "تفضيل اليد",
+        hand_left: "اليد اليسرى",
+        hand_right: "اليد اليمنى",
+        nav_next: "التالي",
+        nav_prev: "السابق",
         comments_title: "التعليقات",
         comment_write: "اكتب تعليقًا…",
         comment_post: "نشر",
@@ -1621,6 +1641,11 @@ const I18N = {
         upload_avatar: "上传头像",
         settings: "设置",
         settings_rewatch: "将本月观看的移至底部",
+        hand_preference: "手偏好",
+        hand_left: "左手",
+        hand_right: "右手",
+        nav_next: "下一个",
+        nav_prev: "上一个",
         comments_title: "评论",
         comment_write: "写评论…",
         comment_post: "发布",
@@ -1936,6 +1961,11 @@ const I18N = {
         upload_avatar: "아바타 업로드",
         settings: "설정",
         settings_rewatch: "이번 달 시청한 항목을 아래로 이동",
+        hand_preference: "손 선호도",
+        hand_left: "왼손",
+        hand_right: "오른손",
+        nav_next: "다음",
+        nav_prev: "이전",
         comments_title: "댓글",
         comment_write: "댓글 작성…",
         comment_post: "게시",
@@ -2251,6 +2281,11 @@ const I18N = {
         upload_avatar: "Téléverser un avatar",
         settings: "Paramètres",
         settings_rewatch: "Déplacer les visionnés ce mois-ci en bas",
+        hand_preference: "Préférence de main",
+        hand_left: "Main gauche",
+        hand_right: "Main droite",
+        nav_next: "Suivant",
+        nav_prev: "Précédent",
         comments_title: "Commentaires",
         comment_write: "Écrire un commentaire…",
         comment_post: "Publier",
@@ -2565,6 +2600,11 @@ const I18N = {
         upload_avatar: "Avatar hochladen",
         settings: "Einstellungen",
         settings_rewatch: "Diesen Monat Gesehene nach unten verschieben",
+        hand_preference: "Handvorzug",
+        hand_left: "Linke Hand",
+        hand_right: "Rechte Hand",
+        nav_next: "Nächster",
+        nav_prev: "Vorheriger",
         comments_title: "Kommentare",
         comment_write: "Kommentar schreiben…",
         comment_post: "Posten",
@@ -2880,6 +2920,11 @@ const I18N = {
         upload_avatar: "Загрузить аватар",
         settings: "Настройки",
         settings_rewatch: "Переместить просмотренные в этом месяце вниз",
+        hand_preference: "Предпочтение руки",
+        hand_left: "Левая рука",
+        hand_right: "Правая рука",
+        nav_next: "Следующий",
+        nav_prev: "Предыдущий",
         comments_title: "Комментарии",
         comment_write: "Написать комментарий…",
         comment_post: "Опубликовать",
@@ -3152,6 +3197,11 @@ const I18N = {
         upload_avatar: "Ladda upp avatar",
         settings: "Inställningar",
         settings_rewatch: "Flytta sett den här månaden till botten",
+        hand_preference: "Handföredragning",
+        hand_left: "Vänster hand",
+        hand_right: "Höger hand",
+        nav_next: "Nästa",
+        nav_prev: "Föregående",
         comments_title: "Kommentarer",
         comment_write: "Skriv en kommentar…",
         comment_post: "Publicera",
@@ -3934,6 +3984,11 @@ const watchedMovieIdsThisMonth = new Set();
 // Ayar: Bu ay izlenenleri ana sayfada en alta al (tekrar izleme seçeneği kapalıysa)
 let rewatchWatchedEnabled = false;
 
+// Modal navigasyon el tercihi: "left" (sol el) veya "right" (sağ el)
+// Sol el: sol buton → sonraki, sağ buton → önceki
+// Sağ el: sol buton → önceki, sağ buton → sonraki
+let handPreference = "left";
+
 function getCurrentMonthKey() {
     return new Date().toISOString().slice(0, 7); // YYYY-MM
 }
@@ -3958,9 +4013,25 @@ function saveRewatchSetting(enabled) {
     } catch (e) {}
 }
 
+function loadHandPreference() {
+    try {
+        const raw = localStorage.getItem('feeflix_hand_preference');
+        if (raw === 'left' || raw === 'right') handPreference = raw;
+    } catch (e) { handPreference = 'left'; }
+}
+
+function saveHandPreference(val) {
+    handPreference = val;
+    try { localStorage.setItem('feeflix_hand_preference', handPreference); } catch (e) {}
+}
+
 function loadSettings() {
     const toggle = document.getElementById('rewatch-toggle');
     if (toggle) toggle.checked = rewatchWatchedEnabled;
+    const leftRadio = document.getElementById('hand-left');
+    const rightRadio = document.getElementById('hand-right');
+    if (leftRadio) leftRadio.checked = handPreference === 'left';
+    if (rightRadio) rightRadio.checked = handPreference === 'right';
 }
 
 function toggleRewatchWatched() {
@@ -5375,16 +5446,41 @@ function getVisibleMovieIds() {
 }
 
 function updateMovieNavButtons() {
-    const leftBtn = document.getElementById('movie-nav-prev');   // sol buton: sonraki
-    const rightBtn = document.getElementById('movie-nav-next');  // sağ buton: önceki
+    const leftBtn = document.getElementById('movie-nav-prev');
+    const rightBtn = document.getElementById('movie-nav-next');
     const ids = getVisibleMovieIds();
     const idx = ids.indexOf(String(currentMovieId || ''));
     const show = !!currentMovieId;
     const hasList = idx >= 0 && ids.length > 1;
+
+    // Sol el: sol buton → sonraki (next), sağ buton → önceki (prev)
+    // Sağ el: sol buton → önceki (prev), sağ buton → sonraki (next)
+    const leftIsNext = handPreference === 'left';
     const canNext = hasList && idx < ids.length - 1;
     const canPrev = hasList && idx > 0;
-    if (leftBtn) { leftBtn.style.display = show ? 'block' : 'none'; leftBtn.disabled = !canNext; leftBtn.style.opacity = canNext ? '1' : '.35'; }
-    if (rightBtn) { rightBtn.style.display = show ? 'block' : 'none'; rightBtn.disabled = !canPrev; rightBtn.style.opacity = canPrev ? '1' : '.35'; }
+
+    if (leftBtn) {
+        leftBtn.style.display = show ? 'block' : 'none';
+        leftBtn.disabled = leftIsNext ? !canNext : !canPrev;
+        leftBtn.style.opacity = (leftIsNext ? canNext : canPrev) ? '1' : '.35';
+        leftBtn.setAttribute('aria-label', leftIsNext ? t('nav_next') : t('nav_prev'));
+    }
+    if (rightBtn) {
+        rightBtn.style.display = show ? 'block' : 'none';
+        rightBtn.disabled = leftIsNext ? !canPrev : !canNext;
+        rightBtn.style.opacity = (leftIsNext ? canPrev : canNext) ? '1' : '.35';
+        rightBtn.setAttribute('aria-label', leftIsNext ? t('nav_prev') : t('nav_next'));
+    }
+}
+
+function navigateMovieModalLeft() {
+    // Sol butona tıklandığında
+    navigateMovieModal(handPreference === 'left' ? 1 : -1);
+}
+
+function navigateMovieModalRight() {
+    // Sağ butona tıklandığında
+    navigateMovieModal(handPreference === 'left' ? -1 : 1);
 }
 
 function navigateMovieModal(step) {
@@ -5421,8 +5517,8 @@ function initMovieSwipeNav() {
         if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
         const tag = (e.target && e.target.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button' || tag === 'label') return;
-        if (dx < 0) navigateMovieModal(1);
-        else navigateMovieModal(-1);
+        if (dx < 0) navigateMovieModal(handPreference === 'left' ? 1 : -1);
+        else navigateMovieModal(handPreference === 'left' ? -1 : 1);
     }, { passive: true });
 }
 
@@ -7794,6 +7890,7 @@ document.addEventListener("DOMContentLoaded", function () {
     loadProfile();
     loadRevenue();
     loadRewatchSetting();
+    loadHandPreference();
     if (getSessionToken()) loadNotifications();
 
     document.getElementById("movie-modal").addEventListener("click", function (event) {
@@ -8772,6 +8869,18 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span>Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>
                 </label>
                 <p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
+                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;margin-top:16px;">
+                    <span style="font-weight:bold;">El tercihi:</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:20px;">
+                    <input type="radio" name="hand-pref" id="hand-left" value="left" onchange="saveHandPreference('left')" />
+                    <span>Sol el</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:20px;">
+                    <input type="radio" name="hand-pref" id="hand-right" value="right" onchange="saveHandPreference('right')" />
+                    <span>Sağ el</span>
+                </label>
+                <p class="muted" style="font-size:13px;margin-top:8px;margin-left:20px;">Sol el: sol buton → sonraki film · sağ buton → önceki film. Sağ el: ters.</p>
             </div>
         </section>
 
@@ -8993,8 +9102,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     <div class="modal" id="movie-modal" role="dialog" aria-modal="true" aria-label="Film">
-        <button type="button" id="movie-nav-prev" onclick="navigateMovieModal(1)" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
-        <button type="button" id="movie-nav-next" onclick="navigateMovieModal(-1)" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <div id="movie-modal-body"></div>
