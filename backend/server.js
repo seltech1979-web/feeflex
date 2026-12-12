@@ -1544,6 +1544,7 @@ app.get("/api/profile", async (req, res) => {
 
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
+            const totalViews = Number(film.view_count) || 0;
             const filmCreatorPi =
                 monthTotalViews > 0
                     ? creatorsPool * (monthViews / monthTotalViews)
@@ -1568,11 +1569,27 @@ app.get("/api/profile", async (req, res) => {
                 allTimePi += creatorSharePi;
             }
 
+            // Popülerlik puanları (ana sayfa ile aynı formül: view*0.40 + comment*0.30 + like*0.20 + fav*0.10 + rating*0.50)
+            const monthPop =
+                (monthViews * 0.40) +
+                (Number(film.comment_count || 0) * 0.30) +
+                (Number(film.like_count || 0) * 0.20) +
+                (Number(film.favorite_count || 0) * 0.10) +
+                (Number(film.avg_rating || 0) * 0.50);
+            const totalPop =
+                (totalViews * 0.40) +
+                (Number(film.comment_count || 0) * 0.30) +
+                (Number(film.like_count || 0) * 0.20) +
+                (Number(film.favorite_count || 0) * 0.10) +
+                (Number(film.avg_rating || 0) * 0.50);
+
             return {
                 id: film.id,
                 title: film.title,
                 monthViews,
-                totalViews: Number(film.view_count) || 0,
+                totalViews,
+                monthPopularity: Number(monthPop.toFixed(2)),
+                totalPopularity: Number(totalPop.toFixed(2)),
                 filmPool: 0,
                 myViews,
                 estimatedPi,

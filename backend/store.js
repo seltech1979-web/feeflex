@@ -37,8 +37,22 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                            and v.created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')) as this_month_view_count,
                        (select count(*)::int from movie_likes ml where ml.movie_id = movies.id) as like_count,
                        (select count(*)::int from comments c where c.movie_id = movies.id) as comment_count,
+                       (select count(*)::int from movie_favorites mf where mf.movie_id = movies.id) as favorite_count,
                        (select coalesce(avg(rating)::numeric(10,2),0) from movie_ratings mr where mr.movie_id = movies.id) as avg_rating,
-                       (select count(*)::int from movie_ratings mr where mr.movie_id = movies.id) as rating_count`;
+                       (select count(*)::int from movie_ratings mr where mr.movie_id = movies.id) as rating_count,
+                       (((select count(*)::int from views v
+                          where v.movie_id = movies.id
+                            and v.created_at >= (date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+                             and v.created_at < ((date_trunc('month', now() at time zone 'UTC') + interval '1 month') at time zone 'UTC')) * 0.40 +
+                         (select count(*)::int from comments c where c.movie_id = movies.id) * 0.30 +
+                         (select count(*)::int from movie_likes ml where ml.movie_id = movies.id) * 0.20 +
+                         (select count(*)::int from movie_favorites mf where mf.movie_id = movies.id) * 0.10 +
+                         (select coalesce(avg(rating)::numeric(10,2),0) from movie_ratings mr where mr.movie_id = movies.id) * 0.50)::numeric(10,2)) as month_popularity,
+                       (((select count(*)::int from views v where v.movie_id = movies.id) * 0.40 +
+                         (select count(*)::int from comments c where c.movie_id = movies.id) * 0.30 +
+                         (select count(*)::int from movie_likes ml where ml.movie_id = movies.id) * 0.20 +
+                         (select count(*)::int from movie_favorites mf where mf.movie_id = movies.id) * 0.10 +
+                         (select coalesce(avg(rating)::numeric(10,2),0) from movie_ratings mr where mr.movie_id = movies.id) * 0.50)::numeric(10,2)) as total_popularity`;
 
 async function listMovies() {
     if (hasDb) {
