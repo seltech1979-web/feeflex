@@ -1729,9 +1729,11 @@ app.get("/api/profile", async (req, res) => {
             }
         } catch (_) {}
 
+        const creator = await isCreator(user.uid);
+
         return res.json({
             success: true,
-            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, payoutWallet: payoutWallet || '', isAdmin: isAdminUser(user) },
+            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, payoutWallet: payoutWallet || '', isAdmin: isAdminUser(user), isCreator: creator },
             subscription: { ...subscription, remainingDays },
             payments,
             films,
