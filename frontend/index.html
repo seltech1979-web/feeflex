@@ -5284,14 +5284,16 @@ function getVisibleMovieIds() {
 }
 
 function updateMovieNavButtons() {
-    const prev = document.getElementById('movie-nav-prev');
-    const next = document.getElementById('movie-nav-next');
+    const leftBtn = document.getElementById('movie-nav-prev');   // sol buton: sonraki
+    const rightBtn = document.getElementById('movie-nav-next');  // sağ buton: önceki
     const ids = getVisibleMovieIds();
     const idx = ids.indexOf(String(currentMovieId || ''));
     const show = !!currentMovieId;
     const hasList = idx >= 0 && ids.length > 1;
-    if (prev) { prev.style.display = show ? 'block' : 'none'; prev.disabled = !hasList || idx <= 0; prev.style.opacity = (!hasList || idx <= 0) ? '.35' : '1'; }
-    if (next) { next.style.display = show ? 'block' : 'none'; next.disabled = !hasList || idx >= ids.length - 1; next.style.opacity = (!hasList || idx >= ids.length - 1) ? '.35' : '1'; }
+    const canNext = hasList && idx < ids.length - 1;
+    const canPrev = hasList && idx > 0;
+    if (leftBtn) { leftBtn.style.display = show ? 'block' : 'none'; leftBtn.disabled = !canNext; leftBtn.style.opacity = canNext ? '1' : '.35'; }
+    if (rightBtn) { rightBtn.style.display = show ? 'block' : 'none'; rightBtn.disabled = !canPrev; rightBtn.style.opacity = canPrev ? '1' : '.35'; }
 }
 
 function navigateMovieModal(step) {
