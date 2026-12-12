@@ -239,6 +239,7 @@ const I18N = {
         extend_sub: "Aboneliği Uzat",
         upload_avatar: "Avatar yükle",
         settings: "Ayarlar",
+        settings_rewatch: "Bu ay izlenenleri en alta al",
         subscribe: "Abone Ol",
         revenue_lead: "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
         monthly_total: "Aylık Toplam Kazanç",
@@ -552,6 +553,7 @@ const I18N = {
         extend_sub: "Extend Subscription",
         upload_avatar: "Upload avatar",
         settings: "Settings",
+        settings_rewatch: "Move watched this month to bottom",
         subscribe: "Subscribe",
         revenue_lead: "The monthly pool is calculated from active subscribers.",
         monthly_total: "Monthly Total Earnings",
@@ -985,6 +987,7 @@ const I18N = {
         comment_delete_confirm: "¿Eliminar este comentario?",
         upload_avatar: "Subir avatar",
         settings: "Ajustes",
+        settings_rewatch: "Mover los vistos este mes al final",
         comments_title: "Comentarios",
         comment_write: "Escribe un comentario…",
         comment_post: "Publicar",
@@ -1298,6 +1301,7 @@ const I18N = {
         comment_delete_confirm: "هل تريد حذف هذا التعليق؟",
         upload_avatar: "رفع صورة",
         settings: "الإعدادات",
+        settings_rewatch: "نقل المشاهدات هذا الشهر إلى الأسفل",
         comments_title: "التعليقات",
         comment_write: "اكتب تعليقًا…",
         comment_post: "نشر",
@@ -1611,6 +1615,7 @@ const I18N = {
         comment_delete_confirm: "删除这条评论？",
         upload_avatar: "上传头像",
         settings: "设置",
+        settings_rewatch: "将本月观看的移至底部",
         comments_title: "评论",
         comment_write: "写评论…",
         comment_post: "发布",
@@ -1924,6 +1929,7 @@ const I18N = {
         comment_delete_confirm: "이 댓글을 삭제할까요?",
         upload_avatar: "아바타 업로드",
         settings: "설정",
+        settings_rewatch: "이번 달 시청한 항목을 아래로 이동",
         comments_title: "댓글",
         comment_write: "댓글 작성…",
         comment_post: "게시",
@@ -2237,6 +2243,7 @@ const I18N = {
         comment_delete_confirm: "Supprimer ce commentaire ?",
         upload_avatar: "Téléverser un avatar",
         settings: "Paramètres",
+        settings_rewatch: "Déplacer les visionnés ce mois-ci en bas",
         comments_title: "Commentaires",
         comment_write: "Écrire un commentaire…",
         comment_post: "Publier",
@@ -2549,6 +2556,7 @@ const I18N = {
         comment_delete_confirm: "Diesen Kommentar löschen?",
         upload_avatar: "Avatar hochladen",
         settings: "Einstellungen",
+        settings_rewatch: "Diesen Monat Gesehene nach unten verschieben",
         comments_title: "Kommentare",
         comment_write: "Kommentar schreiben…",
         comment_post: "Posten",
@@ -2862,6 +2870,7 @@ const I18N = {
         comment_delete_confirm: "Удалить этот комментарий?",
         upload_avatar: "Загрузить аватар",
         settings: "Настройки",
+        settings_rewatch: "Переместить просмотренные в этом месяце вниз",
         comments_title: "Комментарии",
         comment_write: "Написать комментарий…",
         comment_post: "Опубликовать",
@@ -3132,6 +3141,7 @@ const I18N = {
         comment_delete_confirm: "Ta bort den här kommentaren?",
         upload_avatar: "Ladda upp avatar",
         settings: "Inställningar",
+        settings_rewatch: "Flytta sett den här månaden till botten",
         comments_title: "Kommentarer",
         comment_write: "Skriv en kommentar…",
         comment_post: "Publicera",
@@ -3936,20 +3946,6 @@ function saveRewatchSetting(enabled) {
     try {
         localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled));
     } catch (e) {}
-}
-
-function openSettingsModal() {
-    const modal = document.getElementById('settings-modal');
-    const toggle = document.getElementById('rewatch-toggle');
-    const title = document.getElementById('settings-modal-title');
-    if (title) title.textContent = t("settings") || "Ayarlar";
-    if (toggle) toggle.checked = rewatchWatchedEnabled;
-    if (modal) { modal.style.display = 'flex'; modal.removeAttribute('hidden'); }
-}
-
-function closeSettingsModal() {
-    const modal = document.getElementById('settings-modal');
-    if (modal) { modal.style.display = 'none'; modal.setAttribute('hidden', ''); }
 }
 
 function toggleRewatchWatched() {
@@ -6883,6 +6879,16 @@ async function loadProfile() {
         const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
         const pwInputMasked = /^G[A-Z2-7]{55}$/.test(pw);
 
+        // Ayarlar bölümü (profil sayfası içinde, ileride genişletilebilir)
+        const settingsSectionHtml = '<div class="payments" style="margin:14px 0 10px;">' +
+            '<h3 style="margin:0 0 10px 0;">' + escapeHtml(t("settings") || "Ayarlar") + '</h3>' +
+            '<label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;">' +
+                '<input type="checkbox" id="rewatch-toggle" style="width:18px;height:18px;accent:#e3b341;" ' + (rewatchWatchedEnabled ? 'checked' : '') + ' onchange="toggleRewatchWatched()"/>' +
+                '<span>Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>' +
+            '</label>' +
+            '<p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>' +
+        '</div>';
+
         body.innerHTML =
             '<div class="profile-avatar-row">' +
                 '<div class="profile-avatar-wrap" style="width:132px;height:132px;min-width:132px;">' + avatarHtml + '</div>' +
@@ -6892,7 +6898,7 @@ async function loadProfile() {
                     '<div style="margin-top:10px;"><label class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
                         '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
                     '</label></div>' +
-                    '<div style="margin-top:8px;"><button type="button" class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;" onclick="openSettingsModal()">' + escapeHtml(t("settings") || "Ayarlar") + '</button></div>' +
+                    '<div style="margin-top:8px;"><button type="button" class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;" onclick="toggleRewatchWatched()">' + (rewatchWatchedEnabled ? '✓ ' : '') + escapeHtml(t("settings_rewatch") || "Bu ay izlenenleri en alta al") + '</button></div>' +
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
@@ -6923,6 +6929,7 @@ async function loadProfile() {
             featuredHtml +
             filmsHtml +
             watchHistoryHtml +
+            settingsSectionHtml +
             paymentsHtml;
         renderProfilePaymentsTable();
 
@@ -7810,7 +7817,6 @@ document.addEventListener("DOMContentLoaded", function () {
             closeMovie();
             closeHistoryModal();
             closeCommentsModal();
-            closeSettingsModal();
         }
     });
 });
@@ -8990,20 +8996,6 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="comments-composer">
                 <input type="text" id="comment-input" placeholder="" autocomplete="off" />
                 <button type="button" id="comment-send-btn" onclick="sendComment()">Paylaş</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Ayarlar">
-        <div class="modal-card comments-card">
-            <button class="modal-close" onclick="closeSettingsModal()" aria-label="Kapat">×</button>
-            <h2 style="margin-top:0;" id="settings-modal-title">SETTINGS_TITLE</h2>
-            <div style="padding:12px 0;">
-                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;">
-                    <input type="checkbox" id="rewatch-toggle" style="width:18px;height:18px;accent:#e3b341;" />
-                    <span>Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>
-                </label>
-                <p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
             </div>
         </div>
     </div>
