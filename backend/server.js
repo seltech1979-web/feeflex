@@ -280,7 +280,7 @@ async function translateText(text, targetLang, sourceLang) {
     }
 }
 
-async function getOrTranslateMovie(movie, lang) {
+async function getOrTranslateMovie(movie, lang, opts = {}) {
     if (!movie || !lang || lang === 'tr') return movie;
     const safeLang = String(lang).slice(0,5).toLowerCase();
     const supported = ['en','es','ar','zh','ko','fr','de','ru','sv','tr'];
@@ -290,6 +290,9 @@ async function getOrTranslateMovie(movie, lang) {
     if (cached) {
         return { ...movie, title: cached.title || movie.title, description: cached.description || movie.description, genre: cached.genre || movie.genre, contentLang: safeLang, translated: true };
     }
+
+    // Liste endpoint'inde canlı çeviri yapma (çok yavaşlar). Sadece cache kullan.
+    if (opts.cacheOnly) return movie;
 
     try {
         const [title, description, genre] = await Promise.all([
@@ -576,7 +579,8 @@ app.get("/api/movies", async (req, res) => {
         const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
         if (lang && lang !== 'tr') {
             try {
-                const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang)));
+                // Liste çok büyük; canlı dış API çevirisi yapma, sadece cache'li çeviri kullan.
+                const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang, { cacheOnly: true })));
                 return res.json({ success: true, movies: translated, top10RewardPoolPi });
             } catch (e) {
                 console.error('movie translation fallback:', e.message);
