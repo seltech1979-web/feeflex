@@ -190,6 +190,10 @@ const I18N = {
         creator_soon: "Film yükleme modülü sonraki aşamada hazırlanacak.",
         profile_title: "Profil",
         profile_login_prompt: "Profilini görmek için Pi Network ile giriş yap.",
+        payout_wallet_title: "Ödeme Cüzdanı (Pi)",
+        payout_wallet_hint: "Kazanç ödemelerinin gönderileceği Pi cüzdan adresini gir (G ile başlar, 56 karakter, A-Z ve 2-7).",
+        payout_wallet_placeholder: "G ile başlayan 56 karakter Pi cüzdan adresi",
+        save: "Kaydet",
         profile_loading: "Profil yükleniyor...",
         revenue_title: "Gelir Modeli",
         revenue_loading: "Gelir özeti yükleniyor...",
@@ -531,6 +535,10 @@ const I18N = {
         creator_soon: "The film upload module is coming in the next phase.",
         profile_title: "Profile",
         profile_login_prompt: "Sign in with Pi Network to see your profile.",
+        payout_wallet_title: "Payout Wallet (Pi)",
+        payout_wallet_hint: "Enter the Pi wallet address where your earnings will be sent (starts with G, 56 chars, A-Z and 2-7).",
+        payout_wallet_placeholder: "Pi wallet address starting with G (56 characters)",
+        save: "Save",
         profile_loading: "Loading profile...",
         revenue_title: "Revenue Model",
         revenue_loading: "Loading revenue summary...",
@@ -7505,11 +7513,11 @@ async function loadProfile() {
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
-                '<h3 style="margin:0 0 8px 0;">Ödeme Cüzdanı (Pi)</h3>' +
-                '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">Kazanç ödemelerinin gönderileceği Pi cüzdan adresini gir (G ile başlar, 56 karakter, A-Z ve 2-7).</p>' +
+                '<h3 style="margin:0 0 8px 0;">' + escapeHtml(t("payout_wallet_title")) + '</h3>' +
+                '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">' + escapeHtml(t("payout_wallet_hint")) + '</p>' +
                 '<div style="display:flex;gap:8px;align-items:stretch;max-width:860px;flex-wrap:nowrap;">' +
-                    '<textarea id="profile-payout-wallet" rows="2" maxlength="56" data-wallet-verified="' + (pwInputMasked ? '1' : '0') + '" placeholder="G ile başlayan 56 karakter Pi cüzdan adresi" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" onfocus="clearMaskedWallet(this)" onclick="clearMaskedWallet(this)" oninput="this.dataset.walletVerified=\'0\';this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml(pwInputMasked ? '****************************\n****************************' : ((data.user && data.user.payoutWallet) || '')) + '</textarea>' +
-                    '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="min-width:96px;padding:10px 14px;font-size:13px;align-self:stretch;flex:0 0 auto;">Kaydet</button>' +
+                    '<textarea id="profile-payout-wallet" rows="2" maxlength="56" data-wallet-verified="' + (pwInputMasked ? '1' : '0') + '" placeholder="' + escapeHtml(t("payout_wallet_placeholder")) + '" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" onfocus="clearMaskedWallet(this)" onclick="clearMaskedWallet(this)" oninput="this.dataset.walletVerified=\'0\';this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml(pwInputMasked ? '****************************\n****************************' : ((data.user && data.user.payoutWallet) || '')) + '</textarea>' +
+                    '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="min-width:96px;padding:10px 14px;font-size:13px;align-self:stretch;flex:0 0 auto;">' + escapeHtml(t("save")) + '</button>' +
                 '</div>' +
                 '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +
             '</div>' +
