@@ -163,6 +163,7 @@ const I18N = {
         nav_creator: "Üretici",
         nav_revenue: "Gelir",
         nav_profile: "Profil",
+        nav_settings: "Ayarlar",
         creator_label: "Üretici",
         language_title: "Dil",
         language_hint: "Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.",
@@ -477,6 +478,7 @@ const I18N = {
         nav_creator: "Creators",
         nav_revenue: "Revenue",
         nav_profile: "Profile",
+        nav_settings: "Settings",
         creator_label: "Creator",
         language_title: "Language",
         language_hint: "Choose your interface language. When you log in, your choice is saved to your account.",
@@ -791,6 +793,7 @@ const I18N = {
         nav_creator: "Creadores",
         nav_revenue: "Ingresos",
         nav_profile: "Perfil",
+        nav_settings: "Ajustes",
         creator_label: "Creador",
         language_title: "Idioma",
         language_hint: "Elige el idioma de la interfaz. Al iniciar sesión, tu elección se guarda en tu cuenta.",
@@ -1105,6 +1108,7 @@ const I18N = {
         nav_creator: "المبدعون",
         nav_revenue: "الإيرادات",
         nav_profile: "الملف",
+        nav_settings: "الإعدادات",
         creator_label: "المبدع",
         language_title: "اللغة",
         language_hint: "اختر لغة الواجهة. عند تسجيل الدخول يُحفظ اختيارك في حسابك.",
@@ -1419,6 +1423,7 @@ const I18N = {
         nav_creator: "创作者",
         nav_revenue: "收入",
         nav_profile: "个人资料",
+        nav_settings: "设置",
         creator_label: "创作者",
         language_title: "语言",
         language_hint: "选择界面语言。登录后，你的选择会保存到账户。",
@@ -1733,6 +1738,7 @@ const I18N = {
         nav_creator: "창작자",
         nav_revenue: "수익",
         nav_profile: "프로필",
+        nav_settings: "설정",
         creator_label: "창작자",
         language_title: "언어",
         language_hint: "인터페이스 언어를 선택하세요. 로그인하면 선택한 언어가 계정에 저장됩니다.",
@@ -2047,6 +2053,7 @@ const I18N = {
         nav_creator: "Créateurs",
         nav_revenue: "Revenus",
         nav_profile: "Profil",
+        nav_settings: "Paramètres",
         creator_label: "Créateur",
         language_title: "Langue",
         language_hint: "Choisissez la langue de l'interface. À la connexion, votre choix est enregistré sur votre compte.",
@@ -2361,6 +2368,7 @@ const I18N = {
         nav_creator: "Creator",
         nav_revenue: "Einnahmen",
         nav_profile: "Profil",
+        nav_settings: "Einstellungen",
         creator_label: "Creator",
         language_title: "Sprache",
         language_hint: "Wähle die Sprache der Oberfläche. Nach der Anmeldung wird deine Auswahl in deinem Konto gespeichert.",
@@ -2674,6 +2682,7 @@ const I18N = {
         nav_creator: "Авторы",
         nav_revenue: "Доход",
         nav_profile: "Профиль",
+        nav_settings: "Настройки",
         creator_label: "Автор",
         language_title: "Язык",
         language_hint: "Выберите язык интерфейса. После входа ваш выбор сохранится в аккаунте.",
@@ -2988,6 +2997,7 @@ const I18N = {
         nav_creator: "Skapare",
         nav_revenue: "Intäkter",
         nav_profile: "Profil",
+        nav_settings: "Inställningar",
         creator_label: "Skapare",
         language_title: "Språk",
         language_hint: "Välj gränssnittsspråk. När du loggar in sparas ditt val i ditt konto.",
@@ -3946,6 +3956,11 @@ function saveRewatchSetting(enabled) {
     try {
         localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled));
     } catch (e) {}
+}
+
+function loadSettings() {
+    const toggle = document.getElementById('rewatch-toggle');
+    if (toggle) toggle.checked = rewatchWatchedEnabled;
 }
 
 function toggleRewatchWatched() {
@@ -6884,16 +6899,6 @@ async function loadProfile() {
         const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : '';
         const pwInputMasked = /^G[A-Z2-7]{55}$/.test(pw);
 
-        // Ayarlar bölümü (profil sayfası içinde, ileride genişletilebilir)
-        const settingsSectionHtml = '<div class="payments" style="margin:14px 0 10px;">' +
-            '<h3 style="margin:0 0 10px 0;">' + escapeHtml(t("settings") || "Ayarlar") + '</h3>' +
-            '<label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;">' +
-                '<input type="checkbox" id="rewatch-toggle" style="width:18px;height:18px;accent:#e3b341;" ' + (rewatchWatchedEnabled ? 'checked' : '') + ' onchange="toggleRewatchWatched()"/>' +
-                '<span>Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>' +
-            '</label>' +
-            '<p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>' +
-        '</div>';
-
         body.innerHTML =
             '<div class="profile-avatar-row">' +
                 '<div class="profile-avatar-wrap" style="width:132px;height:132px;min-width:132px;">' + avatarHtml + '</div>' +
@@ -6903,7 +6908,7 @@ async function loadProfile() {
                     '<div style="margin-top:10px;"><label class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;">' + escapeHtml(t("upload_avatar") || "Avatar yükle") +
                         '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
                     '</label></div>' +
-                    '<div style="margin-top:8px;"><button type="button" class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;" onclick="toggleRewatchWatched()">' + (rewatchWatchedEnabled ? '✓ ' : '') + escapeHtml(t("settings_rewatch") || "Bu ay izlenenleri en alta al") + '</button></div>' +
+                    '<div style="margin-top:8px;"><button type="button" class="btn small profile-avatar-btn" style="width:120px;display:inline-flex;justify-content:center;" onclick="showView(\'settings\'); return false;">' + escapeHtml(t("settings") || "Ayarlar") + '</button></div>' +
                 '</div>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
@@ -6934,7 +6939,6 @@ async function loadProfile() {
             featuredHtml +
             filmsHtml +
             watchHistoryHtml +
-            settingsSectionHtml +
             paymentsHtml;
         renderProfilePaymentsTable();
 
@@ -7591,7 +7595,7 @@ async function loadRevenue() {
 // ---- Görünümler (alt menü) ----
 
 function showView(view) {
-    const views = ["home", "movies", "creator", "revenue", "profile", "moderation"];
+    const views = ["home", "movies", "creator", "revenue", "profile", "settings", "moderation"];
 
     if (view === "moderation" && !currentIsAdmin) view = "home";
     if (!views.includes(view)) view = "home";
@@ -7602,6 +7606,7 @@ function showView(view) {
         profile: document.getElementById("profil"),
         revenue: document.getElementById("gelir"),
         creator: document.getElementById("creator"),
+        settings: document.getElementById("ayarlar"),
         moderation: document.getElementById("moderasyon")
     };
 
@@ -7640,6 +7645,7 @@ function showView(view) {
     if (view === "home") loadMovies();
     if (view === "profile") loadProfile();
     if (view === "revenue") loadRevenue();
+    if (view === "settings") loadSettings();
     if (view === "moderation") loadModeration();
 }
 
@@ -8700,6 +8706,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <a href="#creator" onclick="showView('creator'); return false;" data-i18n="nav_creator">Üretici</a>
         <a href="#gelir" onclick="showView('revenue'); return false;" data-i18n="nav_revenue">Gelir</a>
         <a href="#profil" onclick="showView('profile'); return false;" data-i18n="nav_profile">Profil</a>
+        <a href="#ayarlar" onclick="showView('settings'); return false;" data-i18n="nav_settings">Ayarlar</a>
     </nav>
 
     <div id="home-view">
@@ -8757,6 +8764,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 <h3 data-i18n="language_title">Dil</h3>
                 <p class="muted" data-i18n="language_hint">Arayüz dilini seç. Giriş yaptığında seçimin hesabına kaydedilir.</p>
                 <select id="lang-menu" class="lang-select" onchange="setLanguage(this.value)"></select>
+            </div>
+        </section>
+
+        <section id="ayarlar" class="panel view-panel" hidden>
+            <h2 data-i18n="settings">Ayarlar</h2>
+            <div class="payments" style="margin:14px 0 10px;">
+                <h3 style="margin:0 0 10px 0;">Ayarlar</h3>
+                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;">
+                    <input type="checkbox" id="rewatch-toggle" style="width:18px;height:18px;accent:#e3b341;" onchange="toggleRewatchWatched()"/>
+                    <span>Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>
+                </label>
+                <p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
             </div>
         </section>
 
