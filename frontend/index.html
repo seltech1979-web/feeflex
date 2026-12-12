@@ -6783,10 +6783,10 @@ async function loadProfile() {
                                 '<tr>' +
                                     '<td style="white-space:nowrap;"><button type="button" class="btn small" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(featureLabel) + '</button></td>' +
                                     '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
-                                    '<td>' + escapeHtml(compactNumber(film.monthViews)) + ' (' + Number(film.monthPopularity || 0).toFixed(2) + ')</td>' +
-                                    '<td>' + escapeHtml(compactNumber(film.totalViews)) + ' (' + Number(film.totalPopularity || 0).toFixed(2) + ')</td>' +
-                                    '<td>' + escapeHtml(formatPiExact(film.lastMonthPi)) + ' Pi</td>' +
-                                    '<td>' + escapeHtml(formatPiExact(film.allTimePi)) + ' Pi</td>' +
+                                    '<td style="white-space:nowrap;">' + escapeHtml(compactNumber(film.monthViews)) + ' (' + Number(film.monthPopularity || 0).toFixed(2) + ')</td>' +
+                                    '<td style="white-space:nowrap;">' + escapeHtml(compactNumber(film.totalViews)) + ' (' + Number(film.totalPopularity || 0).toFixed(2) + ')</td>' +
+                                    '<td style="white-space:nowrap;">' + escapeHtml(formatPiExact(film.lastMonthPi)) + '</td>' +
+                                    '<td style="white-space:nowrap;">' + escapeHtml(formatPiExact(film.allTimePi)) + '</td>' +
                                     '<td class="film-actions-cell"><button type="button" class="film-delete-btn" onclick="deleteMyFilm(\'' + escapeHtml(film.id) + '\')" title="' + escapeHtml(t('delete')) + '" aria-label="' + escapeHtml(t('delete')) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 12h8l1-12"/><path d="M10 11v5M14 11v5"/></svg></button></td>' +
                                 '</tr>'
                             );
