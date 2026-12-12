@@ -9194,14 +9194,14 @@ document.addEventListener("DOMContentLoaded", function () {
         </section>
 
         <section id="creator-apply" class="panel view-panel" hidden>
-            <h2 data-i18n="creator_apply">' + escapeHtml(t("creator_apply")) + '</h2>
+            <h2 data-i18n="creator_apply">İçerik Üreticisi Olma Başvurusu</h2>
             <div class="payments" style="margin:14px 0 10px;">
                 <h3 style="margin:0 0 10px 0;" id="creator-apply-status-title"></h3>
                 <div id="creator-apply-form" style="margin-bottom:16px;">
                     <p class="muted" style="font-size:14px;line-height:1.5;color:#cbbfde;" id="creator-apply-terms"></p>
-                    <label style="display:block;margin:12px 0 6px;font-size:14px;color:#f3ecdf;">' + escapeHtml(t("creator_apply_message")) + '</label>
-                    <textarea id="creator-apply-message" rows="3" placeholder="' + escapeHtml(t("creator_apply_message")) + '" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;"></textarea>
-                    <button class="btn gold" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;">' + escapeHtml(t("creator_apply_submit")) + '</button>
+                    <label style="display:block;margin:12px 0 6px;font-size:14px;color:#f3ecdf;" data-i18n="creator_apply_message">Başvuru Mesajınız (İsteğe bağlı)</label>
+                    <textarea id="creator-apply-message" rows="3" data-i18n-placeholder="creator_apply_message" placeholder="Başvuru mesajınızı buraya yazın (isteğe bağlı)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;"></textarea>
+                    <button class="btn gold" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;" data-i18n="creator_apply_submit">Başvuruyu Gönder</button>
                     <p id="creator-apply-msg" class="muted" style="margin-top:8px;font-size:13px;"></p>
                 </div>
                 <div id="creator-apply-status" style="margin-top:16px;"></div>
