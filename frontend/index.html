@@ -4389,17 +4389,20 @@ function onMovieFilterChange() {
     movieGenre = genreEl ? genreEl.value : "";
     moviePage = 0;
     renderHomeMovies();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadPrevMovies() {
     if (moviePage <= 0) return;
     moviePage--;
     renderHomeMovies();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadMoreMovies() {
     moviePage++;
     renderHomeMovies();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderHomeMovies() {
@@ -4532,6 +4535,7 @@ function setHomeSort(sort) {
     });
 
     renderHomeMovies();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 let notificationsCache = [];
