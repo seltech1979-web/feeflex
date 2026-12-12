@@ -8256,6 +8256,7 @@ function showView(view) {
         if (f) f.reset();
         const sel = document.getElementById('my-movie-select');
         if (sel) sel.value = '';
+        syncMyMovieSelectDisplay();
         const st = document.getElementById('up-status');
         if (st) st.textContent = '';
         setUploadSubmitMode(false);
@@ -8285,6 +8286,7 @@ async function loadMyMoviesForEdit() {
     if (!token) {
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>';
         select.value = '';
+        syncMyMovieSelectDisplay();
         return;
     }
     try {
@@ -8302,10 +8304,12 @@ async function loadMyMoviesForEdit() {
             select.value = '';
         }
         setUploadSubmitMode(Boolean(select.value));
+        syncMyMovieSelectDisplay();
     } catch (e) {
         console.error('Filmlerim yüklenemedi:', e);
         select.innerHTML = '<option value="">' + escapeHtml(t('my_movies_select_ph')) + '</option>';
         select.value = '';
+        syncMyMovieSelectDisplay();
     }
 }
 
@@ -8315,6 +8319,16 @@ function setUploadSubmitMode(isEdit) {
     const key = isEdit ? 'upload_update_btn' : 'upload_submit';
     btn.setAttribute('data-i18n', key);
     btn.textContent = t(key);
+}
+
+function syncMyMovieSelectDisplay() {
+    const select = document.getElementById('my-movie-select');
+    const disp = document.getElementById('my-movie-select-display');
+    if (!select || !disp) return;
+    const opt = select.options && select.options[select.selectedIndex];
+    const text = (opt && opt.textContent) ? opt.textContent : (t('my_movies_select_ph') || 'Filmlerim (düzenle)');
+    disp.textContent = text;
+    disp.style.color = select.value ? '#f3ecdf' : '#b9abc8';
 }
 
 function onMyMovieSelectChange() {
@@ -8356,6 +8370,7 @@ function clearUploadFormForNew() {
     if (form) form.reset();
     const select = document.getElementById('my-movie-select');
     if (select) select.value = '';
+    syncMyMovieSelectDisplay();
     const status = document.getElementById('up-status');
     if (status) status.textContent = '';
     setUploadSubmitMode(false);
@@ -9467,7 +9482,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 <label style="display:grid; gap:6px; font-size:14px; color:#e7d9a8;">
                     <span data-i18n="my_movies_edit_label">Filmlerim (düzenle)</span>
                     <div style="display:flex; gap:8px; align-items:center; width:100%; max-width:640px; box-sizing:border-box;">
-                        <select id="my-movie-select" class="upload-select" onchange="onMyMovieSelectChange()" style="flex:1 1 auto; width:0; min-width:0; max-width:100%;"></select>
+                        <div style="position:relative; flex:1 1 auto; width:0; min-width:0; max-width:100%;">
+                            <div id="my-movie-select-display" class="upload-select" style="min-height:42px; padding:10px 36px 10px 10px; line-height:1.3; white-space:normal; word-break:break-word; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; color:#b9abc8;">Filmlerim (düzenle)</div>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:#cbbfde;"><path d="M6 9l6 6 6-6"/></svg>
+                            <select id="my-movie-select" class="upload-select" onchange="onMyMovieSelectChange(); syncMyMovieSelectDisplay();" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; -webkit-appearance:none; appearance:none;"></select>
+                        </div>
                         <button type="button" class="icon-btn" onclick="clearUploadFormForNew()" aria-label="Temizle" title="Temizle" style="width:36px;height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;flex:0 0 36px;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
                         </button>
