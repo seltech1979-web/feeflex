@@ -4392,7 +4392,13 @@ function onMovieFilterChange() {
 }
 
 function loadPrevMovies() {
+    if (movieVisibleCount <= MOVIE_PAGE_SIZE) return;
     movieVisibleCount = Math.max(MOVIE_PAGE_SIZE, movieVisibleCount - MOVIE_PAGE_SIZE);
+    renderHomeMovies();
+}
+
+function loadMoreMovies() {
+    movieVisibleCount += MOVIE_PAGE_SIZE;
     renderHomeMovies();
 }
 
