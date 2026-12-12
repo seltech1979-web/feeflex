@@ -103,6 +103,7 @@ const {
     updateCreatorApplicationStatus,
     isCreator,
     cancelCreator,
+    cancelFeature,
     getLatestCreatorApplicationByUser,
     countPendingCreatorApplications
 } = require("./store");
@@ -941,6 +942,25 @@ app.post("/api/creator/cancel", async (req, res) => {
     } catch (error) {
         console.error("Creator cancel error:", error);
         return res.status(500).json({ success: false, error: "İptal işlemi başarısız." });
+    }
+});
+
+// Kullanıcı: Film öne çıkarma başvurusunu iptal et
+app.post("/api/creator/cancel-feature", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const { movie_id } = req.body || {};
+        if (!movie_id) return res.status(400).json({ success: false, error: "movie_id gerekli." });
+
+        const result = await cancelFeature(user.uid, movie_id);
+        if (!result.ok) return res.status(500).json({ success: false, error: result.error || "Öne çıkarma iptal edilemedi." });
+
+        return res.json({ success: true });
+    } catch (error) {
+        console.error("Creator cancel feature error:", error);
+        return res.status(500).json({ success: false, error: "Öne çıkarma iptal edilemedi." });
     }
 });
 

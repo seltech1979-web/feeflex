@@ -1841,6 +1841,14 @@ async function cancelCreator(piUid) {
     return { ok: true };
 }
 
+async function cancelFeature(piUid, movieId) {
+    if (!hasDb) return { ok: false, error: 'no_db' };
+    if (!piUid) return { ok: false, error: 'missing_uid' };
+    if (!movieId) return { ok: false, error: 'missing_movie_id' };
+    await pool.query(`delete from movie_features where movie_id = $1 and pi_uid = $2`, [movieId, piUid]);
+    return { ok: true };
+}
+
 let _featureTableEnsured = false;
 async function ensureMovieFeaturesTable() {
     if (!hasDb || _featureTableEnsured) return;
@@ -2419,5 +2427,6 @@ module.exports = {
     updateCreatorApplicationStatus,
     isCreator,
     cancelCreator,
+    cancelFeature,
     countPendingCreatorApplications
 };
