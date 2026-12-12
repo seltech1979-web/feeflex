@@ -1462,6 +1462,8 @@ async function listUserWatchHistory(piUid, limit = 50) {
          from views v
          left join movies m on m.id = v.movie_id
          where v.pi_uid = $1
+           and v.created_at >= date_trunc('month', now() at time zone 'UTC')
+           and v.created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'
          group by v.movie_id, m.title, m.poster_url
          order by max(v.created_at) desc
          limit $2`,
