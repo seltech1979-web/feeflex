@@ -4438,11 +4438,11 @@ function renderHomeMovies() {
     } else {
         // Son Eklenenler: iki buton da görünür
         if (loadMoreBtn) {
-            loadMoreBtn.style.display = (end < filtered.length ? "inline-block" : "none");
+            loadMoreBtn.style.display = (filtered.length > 0 && end < filtered.length ? "inline-block" : "none");
             loadMoreBtn.textContent = t("load_more");
         }
         if (loadPrevBtn) {
-            loadPrevBtn.style.display = (start > 0 ? "inline-block" : "none");
+            loadPrevBtn.style.display = (filtered.length > 0 && start > 0 ? "inline-block" : "none");
         }
     }
 
