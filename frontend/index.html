@@ -7592,7 +7592,20 @@ function onMyMovieSelectChange() {
         return;
     }
     document.getElementById('up-title').value = movie.title || '';
-    document.getElementById('up-genre').value = movie.genre || '';
+    const upGenre = document.getElementById('up-genre');
+    const gVal = movie.genre || '';
+    if (upGenre && upGenre.tagName === 'SELECT') {
+        const has = Array.from(upGenre.options).some(o => o.value.toLowerCase() === gVal.toLowerCase());
+        if (gVal && !has) {
+            const opt = document.createElement('option');
+            opt.value = gVal;
+            opt.textContent = gVal;
+            upGenre.appendChild(opt);
+        }
+        upGenre.value = has ? Array.from(upGenre.options).find(o => o.value.toLowerCase() === gVal.toLowerCase()).value : gVal;
+    } else if (upGenre) {
+        upGenre.value = gVal;
+    }
     document.getElementById('up-desc').value = movie.description || '';
     document.getElementById('up-year').value = movie.release_year || '';
     document.getElementById('up-poster-url').value = movie.poster_url || '';
@@ -8290,7 +8303,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .btn.small { padding:8px 12px; font-size:13px; }
         .upload-form { display:grid; gap:10px; max-width:640px; margin-top:14px; }
         .upload-form label { display:grid; gap:6px; font-size:14px; color:#e7d9a8; }
-        .upload-form input[type="text"], .upload-form input[type="number"], .upload-form textarea, .upload-form input[type="file"], .upload-form input[type="url"], .upload-select { background:#1a1426; color:#f3ecdf; border:1px solid #3a2d4e; border-radius:8px; padding:10px; font:inherit; }
+        .upload-form input[type="text"], .upload-form input[type="number"], .upload-form textarea, .upload-form input[type="file"], .upload-form input[type="url"], .upload-select, .upload-form select { background:#1a1426; color:#f3ecdf; border:1px solid #3a2d4e; border-radius:8px; padding:10px; font:inherit; }
         .upload-form textarea { resize:vertical; }
         .file-picker { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
         .file-input-hidden { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
@@ -8659,7 +8672,31 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
                         <form id="upload-form" class="upload-form" onsubmit="handleUploadSubmit(event)" style="display:none;">
                 <label><span data-i18n="upload_title_label">Film ad?</span><input id="up-title" type="text" maxlength="120" required></label>
-                <label><span data-i18n="upload_genre_label">Tür</span><input id="up-genre" type="text" maxlength="60" data-i18n-placeholder="upload_genre_ph" placeholder="Kısa Film"></label>
+                <label><span data-i18n="upload_genre_label">Tür</span>
+                    <select id="up-genre">
+                        <option value="Shorts (Kısa Film)">Shorts (Kısa Film)</option>
+                        <option value="Aksiyon">Aksiyon</option>
+                        <option value="Macera">Macera</option>
+                        <option value="Komedi">Komedi</option>
+                        <option value="Dram">Dram</option>
+                        <option value="Korku">Korku</option>
+                        <option value="Gerilim">Gerilim</option>
+                        <option value="Bilim Kurgu">Bilim Kurgu</option>
+                        <option value="Fantastik">Fantastik</option>
+                        <option value="Romantik">Romantik</option>
+                        <option value="Suç">Suç</option>
+                        <option value="Gizem">Gizem</option>
+                        <option value="Belgesel">Belgesel</option>
+                        <option value="Animasyon">Animasyon</option>
+                        <option value="Aile">Aile</option>
+                        <option value="Biyografi">Biyografi</option>
+                        <option value="Tarih">Tarih</option>
+                        <option value="Savaş">Savaş</option>
+                        <option value="Western">Western</option>
+                        <option value="Müzikal">Müzikal</option>
+                        <option value="Spor">Spor</option>
+                    </select>
+                </label>
                 <label><span data-i18n="upload_desc_label">Açıklama</span><textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama"></textarea></label>
                 <label><span data-i18n="upload_year_label">Yıl</span><input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026"></label>
                 <label><span data-i18n="upload_poster_url_label">Poster (isteğe bağlı)</span>
