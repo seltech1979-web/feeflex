@@ -7415,29 +7415,7 @@ async function loadProfile() {
             : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_films")) + '</p>';
 
         const featured = Array.isArray(data.featured) ? data.featured : [];
-        const featuredHtml = featured.length
-            ? '<div class="payments">' +
-                  '<h3>' + escapeHtml(t("my_featured_list")) + '</h3>' +
-                  '<div class="profile-table-scroll">' +
-                  '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("featured_months")) + '</th><th>' + escapeHtml(t("featured_amount")) + '</th><th>' + escapeHtml(t("featured_days_left")) + '</th><th>' + escapeHtml(t("col_status")) + '</th></tr></thead>' +
-                      '<tbody>' +
-                          featured.map(function (item) {
-                              const active = !!item.is_active;
-                              return '<tr>' +
-                                  '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(item.movie_id) + '\')">' + escapeHtml(item.title || item.movie_id) + '</button></td>' +
-                                  '<td>' + escapeHtml(String(item.months || 0)) + '</td>' +
-                                  '<td>' + escapeHtml(formatPiAmount(item.amount_pi)) + ' Pi</td>' +
-                                  '<td>' + escapeHtml(String(item.days_left || 0)) + '</td>' +
-                                  '<td>' + escapeHtml(active ? t("featured_active") : t("featured_expired")) + '</td>' +
-                                  '<td><button type="button" class="btn" style="padding:4px 8px;font-size:11px;background:#ef5350;color:#fff;" onclick="cancelFeatureMovie(\'' + escapeHtml(item.id) + '\')">İptal</button></td>' +
-                              '</tr>';
-                          }).join("") +
-                      '</tbody>' +
-                  '</table>' +
-                  '</div>' +
-              '</div>'
-            : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("my_featured_empty")) + '</p>';
+
 
         const favorites = Array.isArray(data.favorites) ? data.favorites : [];
         const favoriteIds = new Set(favorites.map(function (f) { return String(f.movie_id || f.id || ''); }));
@@ -7551,7 +7529,6 @@ async function loadProfile() {
                 '</div>' +
             '</div>' +
             spendingHtml +
-            featuredHtml +
             '<div class="profile-tabs" style="margin-top:16px;">' +
                 '<button type="button" class="profile-tab active" onclick="showProfileSection(\'films\', this)">' + escapeHtml(t("my_films")) + '</button>' +
                 '<button type="button" class="profile-tab" onclick="showProfileSection(\'watch\', this)">' + escapeHtml(t("watch_history")) + '</button>' +
