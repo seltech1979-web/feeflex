@@ -8432,6 +8432,24 @@ async function refreshCreatorGate() {
         return;
     }
 
+    // Sadece aktif içerik üreticileri film yükleyebilir
+    let creatorActive = false;
+    try {
+        const cres = await fetch(API_BASE + '/api/creator/status', { headers: { 'Authorization': 'Bearer ' + token } });
+        const cdata = await cres.json();
+        creatorActive = Boolean(cres.ok && cdata && cdata.success && cdata.isCreator);
+    } catch (e) {
+        creatorActive = false;
+    }
+
+    if (!creatorActive) {
+        gate.innerHTML = '<p style="margin:0 0 10px;">Film yüklemek için içerik üreticisi olmanız gerekir.</p>' +
+            '<button type="button" class="btn gold" onclick="showView(\'creator-apply\')">İçerik Üretici Olunuz</button>';
+        form.style.display = 'none';
+        if (editBox) editBox.style.display = 'none';
+        return;
+    }
+
     gate.innerHTML = '<p style="margin:0;color:#8fd18f;">' + escapeHtml(t("upload_ready")) + '</p>';
     form.style.display = 'grid';
     if (editBox) editBox.style.display = 'block';
