@@ -8872,8 +8872,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     <div class="modal" id="movie-modal" role="dialog" aria-modal="true" aria-label="Film">
-        <button type="button" id="movie-nav-prev" onclick="navigateMovieModal(-1)" aria-label="Önceki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
-        <button type="button" id="movie-nav-next" onclick="navigateMovieModal(1)" aria-label="Sonraki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="movie-nav-prev" onclick="navigateMovieModal(1)" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="movie-nav-next" onclick="navigateMovieModal(-1)" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <div id="movie-modal-body"></div>
