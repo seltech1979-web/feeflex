@@ -4377,6 +4377,36 @@ async function cancelCreatorUI() {
     }
 }
 
+async function cancelFeatureMovie(movieId) {
+    const token = getSessionToken();
+    if (!token) return;
+    if (!confirm(t("creator_cancel_feature_confirm") || "Bu filmi öne çıkarmadan çıkarmak istediğinize emin misiniz?")) return;
+    const msgEl = document.getElementById('creator-apply-msg');
+    try {
+        const res = await fetch(API_BASE + '/api/creator/cancel-feature', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ movie_id: movieId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            const err = (data && data.error) ? data.error : 'Öne çıkarma iptal edilemedi.';
+            if (msgEl) { msgEl.textContent = err; msgEl.style.color = '#ef5350'; }
+            else alert(err);
+            return;
+        }
+        if (msgEl) { msgEl.textContent = t("creator_cancel_feature_done") || "Öne çıkarma iptal edildi."; msgEl.style.color = '#6ee7a0'; }
+        else alert(t("creator_cancel_feature_done") || "Öne çıkarma iptal edildi.");
+        try { loadCreatorApply(); } catch (_) {}
+        try { loadProfile(); } catch (_) {}
+    } catch (e) {
+        console.error('cancelFeatureMovie error:', e);
+        const err = 'İptal işlemi başarısız.';
+        if (msgEl) { msgEl.textContent = err; msgEl.style.color = '#ef5350'; }
+        else alert(err);
+    }
+}
+
 function toggleRewatchWatched() {
     const toggle = document.getElementById('rewatch-toggle');
     if (!toggle) return;
@@ -7400,6 +7430,7 @@ async function loadProfile() {
                                   '<td>' + escapeHtml(formatPiAmount(item.amount_pi)) + ' Pi</td>' +
                                   '<td>' + escapeHtml(String(item.days_left || 0)) + '</td>' +
                                   '<td>' + escapeHtml(active ? t("featured_active") : t("featured_expired")) + '</td>' +
+                                  '<td><button type="button" class="btn" style="padding:4px 8px;font-size:11px;background:#ef5350;color:#fff;" onclick="cancelFeatureMovie(\'' + escapeHtml(item.id) + '\')">İptal</button></td>' +
                               '</tr>';
                           }).join("") +
                       '</tbody>' +
