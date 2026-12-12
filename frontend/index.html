@@ -6072,14 +6072,16 @@ async function loadAdminCreatorApplicationsUI() {
         apps.forEach(function (app) {
             const statusColor = app.status === 'pending' ? '#e0b97e' : (app.status === 'approved' ? '#6ee7a0' : '#ef5350');
             html += '<tr>' +
-                '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + escapeHtml(app.username) + ' (' + escapeHtml(app.pi_uid) + ')</td>' +
+                '<td style="padding:8px;border-bottom:1px solid #2e2440;">' + escapeHtml(app.username) + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;color:' + statusColor + ';font-weight:bold;">' + escapeHtml(app.status) + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;font-size:12px;">' + escapeHtml(app.created_at ? app.created_at.slice(0,16) : '') + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(app.message || '-') + '</td>' +
                 '<td style="padding:8px;border-bottom:1px solid #2e2440;">';
             if (app.status === 'pending') {
-                html += '<button class="btn" style="padding:4px 8px;font-size:12px;margin-right:4px;background:#7ee0a0;color:#000;" onclick="adminCreatorApprove(' + app.id + ')">Onayla</button>' +
-                    '<button class="btn" style="padding:4px 8px;font-size:12px;background:#ef5350;color:#fff;" onclick="adminCreatorReject(' + app.id + ')">Reddet</button>';
+                html += '<div style="display:flex;gap:6px;flex-wrap:nowrap;">' +
+                    '<button class="btn" style="flex:1;padding:4px 8px;font-size:12px;background:#7ee0a0;color:#000;" onclick="adminCreatorApprove(' + app.id + ')">Onayla</button>' +
+                    '<button class="btn" style="flex:1;padding:4px 8px;font-size:12px;background:#ef5350;color:#fff;" onclick="adminCreatorReject(' + app.id + ')">Reddet</button>' +
+                    '</div>';
             } else {
                 html += '<span style="font-size:12px;color:#9c91aa;">' + escapeHtml(app.status) + '</span>';
                 if (app.admin_note) html += '<br><span style="font-size:11px;color:#666;">Not: ' + escapeHtml(app.admin_note) + '</span>';
