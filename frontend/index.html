@@ -4275,7 +4275,7 @@ async function applyToCreator() {
     const user = profileData.user || {};
     const subscription = profileData.subscription || {};
     const isSubscribed = subscription && subscription.active === true;
-    const payoutWallet = user.payout_wallet || '';
+    const payoutWallet = user.payoutWallet || user.payout_wallet || '';
     
     // Abonelik kontrolü
     if (!isSubscribed) {
