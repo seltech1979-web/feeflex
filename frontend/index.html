@@ -5594,9 +5594,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
             const media = yt
                 ? '<div class="player-wrap" style="position:relative;">' +
-                      '<iframe id="movie-yt-player" class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1&enablejsapi=1&autoplay=1&mute=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="' + frameStyle + '"></iframe>' +
+                      '<iframe id="movie-yt-player" class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1&enablejsapi=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="' + frameStyle + '"></iframe>' +
                   '</div>'
-                : '<video id="movie-main-video" class="player" controls autoplay muted preload="metadata" playsinline' + posterAttr + '>' +
+                : '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
                       '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
                   '</video>';
             return '<div class="player-block">' +
