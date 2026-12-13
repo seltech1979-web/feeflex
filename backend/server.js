@@ -3314,7 +3314,7 @@ app.get("/api/follows", async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: "Giriş gerekli." });
         const { rows } = await pool.query(
             `select followed_creator, avatar_url, created_at from user_follows where follower_id = $1 order by created_at desc`,
-            [user.id]
+            [user.uid]
         );
         return res.json({ success: true, follows: rows || [] });
     } catch (error) {
@@ -3330,7 +3330,7 @@ app.post("/api/follows", async (req, res) => {
         if (!followed_creator) return res.status(400).json({ success: false, error: "followed_creator gerekli." });
         await pool.query(
             `insert into user_follows (follower_id, followed_creator, avatar_url) values ($1, $2, $3) on conflict (follower_id, followed_creator) do nothing`,
-            [user.id, followed_creator, avatar_url || null]
+            [user.uid, followed_creator, avatar_url || null]
         );
         return res.json({ success: true });
     } catch (error) {
@@ -3346,7 +3346,7 @@ app.delete("/api/follows", async (req, res) => {
         if (!followed_creator) return res.status(400).json({ success: false, error: "followed_creator gerekli." });
         await pool.query(
             `delete from user_follows where follower_id = $1 and followed_creator = $2`,
-            [user.id, followed_creator]
+            [user.uid, followed_creator]
         );
         return res.json({ success: true });
     } catch (error) {
