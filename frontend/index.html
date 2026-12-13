@@ -7318,8 +7318,12 @@ async function loadAdminUsersUI() {
                     const hours = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
                     lastSeenText = hours + 'sa önce';
                 }
+                var isFollowed = isCreatorFollowed(name);
                 return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">' +
+                    '<div style="cursor:pointer;" onclick="toggleFollowCreator(\'' + name.replace(/'/g, "\\'") + '\', this)" title="Takip Et / Bırak">' +
                     avatar +
+                    '<div style="font-size:10px;margin-top:4px;color:' + (isFollowed ? '#7ee0a0' : '#b8afc8') + ';font-weight:bold;">' + (isFollowed ? 'Takip Ediliyor' : 'Takip Et') + '</div>' +
+                    '</div>' +
                     '<div style="font-size:12px;line-height:1.2;word-break:break-word;max-width:96px;' + nameStyle + '">@' + escapeHtml(name) + '</div>' +
                     '<div style="font-size:8pt;line-height:1.2;color:#b8afc8;">' + escapeHtml(lastSeenText) + '</div>' +
                 '</div>';
