@@ -7637,8 +7637,26 @@ async function deleteMyFilm(movieId, title) {
 }
 
 async function ownerDeleteMovieFromModal(movieId, title) {
+    const ids = (typeof getVisibleMovieIds === 'function') ? getVisibleMovieIds() : [];
+    const idx = ids.indexOf(String(movieId || ''));
     const ok = await hideMyFilm(movieId, title || '');
-    if (ok) closeAllModals();
+    if (!ok) return;
+
+    // Silinen film sonrası modalı kapatma; sıradaki videoya geç
+    const nextIds = (typeof getVisibleMovieIds === 'function') ? getVisibleMovieIds() : [];
+    if (!nextIds.length) {
+        closeAllModals();
+        return;
+    }
+
+    // Aynı indexteki (silinenin yerini alan) videoyu aç; yoksa sondakini aç
+    const nextIndex = Math.min(Math.max(idx, 0), nextIds.length - 1);
+    const nextId = nextIds[nextIndex];
+    if (nextId) {
+        openMovie(nextId);
+    } else {
+        closeAllModals();
+    }
 }
 
 async function hideMyFilm(movieId, title) {
