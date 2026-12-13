@@ -526,7 +526,10 @@ const I18N = {
         "login": "Giriş Yap",
         "delete": "Sil",
         "bn_movies": "Filmler",
-        "settings_avatar_btn": "Ayarlar"
+        "settings_avatar_btn": "Ayarlar",
+        "rank_col_film": "Film",
+        "rank_col_points": "Puan",
+        "rank_col_reward": "Ödül"
     },
     "en": {
         "nav_home": "Home",
@@ -896,7 +899,10 @@ const I18N = {
         "login": "Sign in",
         "delete": "Delete",
         "bn_movies": "Movies",
-        "settings_avatar_btn": "Settings"
+        "settings_avatar_btn": "Settings",
+        "rank_col_film": "Film",
+        "rank_col_points": "Points",
+        "rank_col_reward": "Reward"
     },
     "es": {
         "nav_home": "Inicio",
@@ -1264,7 +1270,10 @@ const I18N = {
         "bn_movies": "Películas",
         "settings_avatar_btn": "Ajustes",
         "creator_cancel_btn": "Cancelar estado de creador de contenido",
-        "creator_active_label": "Tu estado de creador de contenido está activo"
+        "creator_active_label": "Tu estado de creador de contenido está activo",
+        "rank_col_film": "Película",
+        "rank_col_points": "Puntos",
+        "rank_col_reward": "Premio"
     },
     "ar": {
         "nav_home": "الرئيسية",
@@ -1632,7 +1641,10 @@ const I18N = {
         "bn_movies": "الأفلام",
         "settings_avatar_btn": "الإعدادات",
         "creator_cancel_btn": "إلغاء حالة منشئ المحتوى",
-        "creator_active_label": "حالة منشئ المحتوى لديك نشطة"
+        "creator_active_label": "حالة منشئ المحتوى لديك نشطة",
+        "rank_col_film": "الفيلم",
+        "rank_col_points": "النقاط",
+        "rank_col_reward": "المكافأة"
     },
     "zh": {
         "nav_home": "首页",
@@ -2000,7 +2012,10 @@ const I18N = {
         "bn_movies": "电影",
         "settings_avatar_btn": "设置",
         "creator_cancel_btn": "取消内容创作者身份",
-        "creator_active_label": "你的内容创作者身份已激活"
+        "creator_active_label": "你的内容创作者身份已激活",
+        "rank_col_film": "影片",
+        "rank_col_points": "分数",
+        "rank_col_reward": "奖励"
     },
     "ko": {
         "nav_home": "홈",
@@ -2368,7 +2383,10 @@ const I18N = {
         "bn_movies": "영화",
         "settings_avatar_btn": "설정",
         "creator_cancel_btn": "콘텐츠 크리에이터 상태 취소",
-        "creator_active_label": "콘텐츠 크리에이터 상태가 활성화되어 있습니다"
+        "creator_active_label": "콘텐츠 크리에이터 상태가 활성화되어 있습니다",
+        "rank_col_film": "영화",
+        "rank_col_points": "점수",
+        "rank_col_reward": "보상"
     },
     "fr": {
         "nav_home": "Accueil",
@@ -2736,7 +2754,10 @@ const I18N = {
         "bn_movies": "Films",
         "settings_avatar_btn": "Paramètres",
         "creator_cancel_btn": "Annuler le statut de créateur de contenu",
-        "creator_active_label": "Votre statut de créateur de contenu est actif"
+        "creator_active_label": "Votre statut de créateur de contenu est actif",
+        "rank_col_film": "Film",
+        "rank_col_points": "Points",
+        "rank_col_reward": "Récompense"
     },
     "de": {
         "nav_home": "Start",
@@ -3104,7 +3125,10 @@ const I18N = {
         "settings_avatar_btn": "Einstellungen",
         "creator_cancel_btn": "Creator-Status kündigen",
         "creator_active_label": "Dein Creator-Status ist aktiv",
-        "moderation_tab_payouts": "Auszahlungen"
+        "moderation_tab_payouts": "Auszahlungen",
+        "rank_col_film": "Film",
+        "rank_col_points": "Punkte",
+        "rank_col_reward": "Belohnung"
     },
     "ru": {
         "nav_home": "Главная",
@@ -3472,7 +3496,10 @@ const I18N = {
         "bn_movies": "Фильмы",
         "settings_avatar_btn": "Настройки",
         "creator_cancel_btn": "Отменить статус создателя контента",
-        "creator_active_label": "Ваш статус создателя контента активен"
+        "creator_active_label": "Ваш статус создателя контента активен",
+        "rank_col_film": "Фильм",
+        "rank_col_points": "Баллы",
+        "rank_col_reward": "Награда"
     },
     "sv": {
         "nav_home": "Hem",
@@ -3840,7 +3867,10 @@ const I18N = {
         "settings_avatar_btn": "Inställningar",
         "creator_cancel_btn": "Avbryt status som innehållsskapare",
         "creator_active_label": "Din status som innehållsskapare är aktiv",
-        "moderation_tab_payouts": "Utbetalningar"
+        "moderation_tab_payouts": "Utbetalningar",
+        "rank_col_film": "Film",
+        "rank_col_points": "Poäng",
+        "rank_col_reward": "Belöning"
     }
 };
 
@@ -4429,9 +4459,9 @@ function renderPopularity(movies) {
 
         const head = '<div class="rank-head" style="display:flex;align-items:center;gap:6px;padding:0 4px 6px;color:#cbbfde;font-size:12px;">' +
             '<span style="width:20px;text-align:center;">#</span>' +
-            '<span style="flex:1;min-width:0;">Film</span>' +
-            '<span style="min-width:44px;text-align:right;margin-left:auto;">Puan</span>' +
-            (withReward ? '<span style="min-width:72px;text-align:right;">Ödül (Pi)</span>' : '') +
+            '<span style="flex:1;min-width:0;">' + escapeHtml(t("rank_col_film")) + '</span>' +
+            '<span style="min-width:44px;text-align:right;margin-left:auto;">' + escapeHtml(t("rank_col_points")) + '</span>' +
+            (withReward ? '<span style="min-width:72px;text-align:right;">' + escapeHtml(t("rank_col_reward")) + ' (Pi)</span>' : '') +
         '</div>';
 
         return head + '<ol class="rank-list">' + top.map(function (movie, index) {
