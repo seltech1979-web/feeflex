@@ -7323,8 +7323,9 @@ async function loadAdminUsersUI() {
                 }
                 var isFollowed = isCreatorFollowed(name);
                 var nameColor = isFollowed ? (online ? '#00FF00' : '#7ee0a0') : (online ? '#7CFC00' : '#d8d0e6');
+                var userAvatar = u.avatar_url || '';
                 return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">' +
-                    '<div style="cursor:pointer;" onclick="toggleFollowCreator(\'' + name.replace(/'/g, "\\'") + '\', this)" title="Takip Et / Bırak">' +
+                    '<div style="cursor:pointer;" onclick="toggleFollowCreator(\'' + name.replace(/'/g, "\\'") + '\', this, \'' + userAvatar.replace(/'/g, "\\'") + '\')" title="Takip Et / Bırak">' +
                     avatar +
                     '<div style="font-size:10px;margin-top:4px;color:' + nameColor + ';font-weight:bold;">' + (isFollowed ? 'Takip Ediliyor' : 'Takip Et') + '</div>' +
                     '</div>' +
@@ -9287,10 +9288,10 @@ async function getFollowedCreators() {
             if (!user) return getFollowedCreatorsSync();
             const { data, error } = await supabase
                 .from('user_follows')
-                .select('followed_creator')
+                .select('followed_creator, avatar_url')
                 .eq('follower_id', user.id);
             if (error) throw error;
-            return (data || []).map(function(f) { return f.followed_creator; });
+            return (data || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || '' }; });
         } catch (e) {
             // fallback to localStorage
         }
@@ -9299,21 +9300,27 @@ async function getFollowedCreators() {
 }
 
 function getFollowedCreatorsSync() {
-    try { return JSON.parse(localStorage.getItem('feeflix_followed') || '[]'); } catch (e) { return []; }
+    try {
+        var raw = JSON.parse(localStorage.getItem('feeflix_followed') || '[]');
+        if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'string') {
+            return raw.map(function(name) { return { n: name, a: '' }; });
+        }
+        return raw;
+    } catch (e) { return []; }
 }
 function saveFollowedCreatorsSync(arr) {
     localStorage.setItem('feeflix_followed', JSON.stringify(arr));
 }
 function isCreatorFollowed(name) {
-    return getFollowedCreatorsSync().includes(name);
+    return getFollowedCreatorsSync().some(function(f) { return f.n === name; });
 }
-async function saveFollowedCreator(name, add) {
+async function saveFollowedCreator(name, add, avatar) {
     if (typeof supabase !== 'undefined' && supabase) {
         try {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
             if (add) {
-                await supabase.from('user_follows').insert({ follower_id: user.id, followed_creator: name });
+                await supabase.from('user_follows').insert({ follower_id: user.id, followed_creator: name, avatar_url: avatar || null });
             } else {
                 await supabase.from('user_follows').delete().eq('follower_id', user.id).eq('followed_creator', name);
             }
@@ -9323,13 +9330,16 @@ async function saveFollowedCreator(name, add) {
         }
     }
     var arr = getFollowedCreatorsSync();
-    if (add && !arr.includes(name)) arr.push(name);
-    if (!add) arr = arr.filter(function(n) { return n !== name; });
+    if (add) {
+        if (!arr.some(function(f) { return f.n === name; })) arr.push({ n: name, a: avatar || '' });
+    } else {
+        arr = arr.filter(function(f) { return f.n !== name; });
+    }
     saveFollowedCreatorsSync(arr);
 }
-async function toggleFollowCreator(name, el) {
+async function toggleFollowCreator(name, el, avatar) {
     var currently = isCreatorFollowed(name);
-    await saveFollowedCreator(name, !currently);
+    await saveFollowedCreator(name, !currently, avatar);
     if (el) el.classList.toggle('followed', !currently);
     var nameSpan = el ? el.querySelector('.creator-name') : null;
     if (nameSpan) {
@@ -9347,11 +9357,16 @@ async function renderFollowedBar() {
         return;
     }
     bar.style.display = 'block';
-    items.innerHTML = followed.map(function (name) {
-        var initial = (name || '?').charAt(0).toUpperCase();
+    items.innerHTML = followed.map(function (f) {
+        var name = f.n || '?';
+        var avatar = f.a || '';
+        var initial = name.charAt(0).toUpperCase();
         var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var avatarHtml = avatar
+            ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
+            : initial;
         return '<div class="followed-item" title="' + safeName + '">' +
-            '<div class="followed-avatar">' + initial + '</div>' +
+            '<div class="followed-avatar">' + avatarHtml + '</div>' +
             '<div class="followed-name">' + safeName + '</div>' +
             '</div>';
     }).join('');
