@@ -8573,7 +8573,7 @@ function buildCommentHtml(comment, depth, options) {
     const replyInputId = inputPrefix + comment.id;
     const replySendFn = replyFn + "(document.getElementById('" + replyInputId + "').value, " + comment.id + ")";
     const replyBtn = '<button type="button" class="comment-reply-send" onclick="' + replySendFn + '">' + escapeHtml(t("comment_post")) + '</button>';
-    const replyBox = activeReplyTo === comment.id
+    const replyBox = String(activeReplyTo) === String(comment.id)
         ? '<div class="comment-reply-box">' +
               '<input type="text" id="' + replyInputId + '" placeholder="' + escapeHtml(t("comment_write")) + '" />' +
               replyBtn +
@@ -8687,8 +8687,12 @@ async function sendComment(content, parentId) {
 }
 
 function startCommentReply(commentId) {
-    commentReplyTo = commentId;
+    commentReplyTo = (String(commentReplyTo) === String(commentId)) ? null : commentId;
     renderComments();
+    if (commentReplyTo) {
+        const inp = document.getElementById('comment-reply-input-' + commentReplyTo);
+        if (inp) { inp.focus(); try { inp.scrollIntoView({block:'nearest'}); } catch(_){} }
+    }
 }
 
 function focusInlineComments() {
@@ -8743,8 +8747,12 @@ function renderInlineComments() {
 }
 
 function startInlineReply(commentId) {
-    inlineReplyTo = commentId;
+    inlineReplyTo = (String(inlineReplyTo) === String(commentId)) ? null : commentId;
     renderInlineComments();
+    if (inlineReplyTo) {
+        const inp = document.getElementById('inline-reply-input-' + inlineReplyTo);
+        if (inp) { inp.focus(); try { inp.scrollIntoView({block:'nearest'}); } catch(_){} }
+    }
 }
 
 async function sendInlineComment(content, parentId) {
@@ -10138,7 +10146,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 87146e4</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 6848438</span>
             </div>
         </div>
     </header>
