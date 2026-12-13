@@ -10037,9 +10037,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span id="notif-badge" class="notif-badge" style="display:none;">0</span>
                 </button>
             </div>
-            <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
+                <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 36a9272</span>
+            </div>
         </div>
     </header>
 
