@@ -5124,6 +5124,31 @@ function renderHomeMovies() {
     }).join("");
 }
 
+function syncHomeSearchGenreLock() {
+    const locked = (homeSort === "monthly" || homeSort === "all");
+    const searchEl = document.getElementById("movie-search");
+    const genreEl = document.getElementById("genre-filter");
+    const clearBtn = document.getElementById("movie-search-clear");
+
+    if (locked) {
+        movieSearch = "";
+        if (searchEl) {
+            searchEl.value = "";
+            searchEl.disabled = true;
+        }
+        if (clearBtn) clearBtn.style.display = "none";
+        if (genreEl) {
+            genreEl.selectedIndex = 0;
+            genreEl.value = "";
+            genreEl.disabled = true;
+        }
+    } else {
+        if (searchEl) searchEl.disabled = false;
+        if (genreEl) genreEl.disabled = false;
+        syncMovieSearchClear();
+    }
+}
+
 function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
 
@@ -5134,6 +5159,7 @@ function setHomeSort(sort) {
         button.classList.toggle("active", button.getAttribute("data-sort") === sort);
     });
 
+    syncHomeSearchGenreLock();
     loadMovies();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
