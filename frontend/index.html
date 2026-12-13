@@ -4099,6 +4099,8 @@ function logoutFromFeeFlix() {
     renderNotifications();
     refreshCreatorGate();
     updateAdminUi();
+    // rewatch-toggle ayarı korunur (localStorage); UI senkron kalsın
+    const _rewatch = document.getElementById('rewatch-toggle'); if (_rewatch) _rewatch.checked = !!rewatchWatchedEnabled;
     // Giriş yapılmamışken referans dil İngilizce
     applyLanguage("en");
 
@@ -7654,8 +7656,8 @@ async function ownerDeleteMovieFromModal(movieId, title) {
     const ok = await hideMyFilm(movieId, resolvedTitle);
     if (!ok) return;
 
-    // Silinen film sonrası modalı kapatma; sıradaki videoya geç
-    const nextIds = (typeof getVisibleMovieIds === 'function') ? getVisibleMovieIds() : [];
+    // Silinen film sonrası modalı kapatma; sıradaki videoya geç (silinen id'yi stale listeden de çıkar)
+    const nextIds = ((typeof getVisibleMovieIds === 'function') ? getVisibleMovieIds() : []).filter(function(id){ return id !== String(movieId || ''); });
     if (!nextIds.length) {
         closeMovie();
         return;
