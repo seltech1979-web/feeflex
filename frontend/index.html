@@ -7618,6 +7618,10 @@ function resizeImageToDataUrl(file, maxW, maxH, quality) {
     });
 }
 
+async function deleteMyFilm(movieId, title) {
+    return hideMyFilm(movieId, title);
+}
+
 async function hideMyFilm(movieId, title) {
     const token = getSessionToken();
     if (!token) { alert(t('alert_login_required')); return; }
