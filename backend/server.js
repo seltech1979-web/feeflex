@@ -632,7 +632,18 @@ app.get("/api/movies", async (req, res) => {
         } else if (sort === 'all') {
             publicMovies.sort((a, b) => (b.view_count - a.view_count) || (b.this_month_view_count - a.this_month_view_count) || (new Date(b.created_at) - new Date(a.created_at)));
         } else if (sort === 'newest') {
-            publicMovies.sort((a, b) => (new Date(b.created_at) - new Date(a.created_at)));
+            // Ana Sayfa Liste (Çarpım Sıralaması) ile aynı: aktif öne çıkarma tutarı > sıralama skoru > en yeni
+            publicMovies.sort((a, b) => {
+                const aAmt = Number(a.featured_amount || 0);
+                const bAmt = Number(b.featured_amount || 0);
+                if (bAmt !== aAmt) return bAmt - aAmt;
+                const aScore = Number(a.feature_score || 0);
+                const bScore = Number(b.feature_score || 0);
+                const aRank = (aAmt + 1) * (aScore + 1);
+                const bRank = (bAmt + 1) * (bScore + 1);
+                if (bRank !== aRank) return bRank - aRank;
+                return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+            });
         } else {
             // featured/default
             publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
