@@ -1203,6 +1203,7 @@ app.get("/api/movies/:id", async (req, res) => {
                 ...movieOut,
                 liked_by_me: likedByMe,
                 favorited_by_me: favoritedByMe,
+                is_owner: Boolean(user && movie.creator_pi_uid === user.uid),
                 video_url: canWatchFull ? movie.video_url : null
             };
         if (!admin) delete detailMovie.creator_pi_uid;
