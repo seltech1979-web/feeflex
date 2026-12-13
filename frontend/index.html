@@ -32,6 +32,28 @@
 let currentFeatureFee = 0.1;
         let piInitPromise = null;
 
+        let piAuthedPromise = null;
+
+        async function ensurePiPaymentAuth() {
+            if (!window.Pi) return false;
+            if (!piReady) {
+                await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]);
+            }
+            if (!window.Pi || !piReady) return false;
+            if (piAuthedPromise) return piAuthedPromise;
+            piAuthedPromise = (async function () {
+                try {
+                    await Pi.authenticate(["username", "payments"], handleIncompletePayment);
+        piAuthedPromise = Promise.resolve(true);
+                    return true;
+                } catch (e) {
+                    piAuthedPromise = null;
+                    throw e;
+                }
+            })();
+            return piAuthedPromise;
+        }
+
         function loadPiSdk() {
             if (window.Pi) return Promise.resolve();
 
@@ -4342,6 +4364,13 @@ async function startSubscription() {
         return;
     }
 
+    try {
+        await ensurePiPaymentAuth();
+    } catch (e) {
+        alert(t("alert_payment_error"));
+        return;
+    }
+
     Pi.createPayment(
         {
             amount: config.price,
@@ -5758,6 +5787,15 @@ async function startUploadPayment() {
     // Not: loadConfig burada await edilmez; config init/admin-save sırasında güncellenir.
     const fee = getUploadFee();
     if (status) status.textContent = t('upload_payment_waiting');
+
+    try {
+        await ensurePiPaymentAuth();
+    } catch (e) {
+        alert(t("alert_payment_error"));
+        if (status) status.textContent = '';
+        if (payBtn) payBtn.disabled = false;
+        return;
+    }
 
     Pi.createPayment(
         {
@@ -7846,6 +7884,14 @@ async function payForFeature(movieId) {
         return;
     }
     if (btn) btn.disabled = true;
+
+    try {
+        await ensurePiPaymentAuth();
+    } catch (e) {
+        alert(t("alert_payment_error"));
+        if (btn) btn.disabled = false;
+        return;
+    }
 
     Pi.createPayment(
         {
@@ -10041,7 +10087,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 0e03423</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 3711b8e</span>
             </div>
         </div>
     </header>
