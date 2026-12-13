@@ -5023,7 +5023,7 @@ function renderHomeMovies() {
 
     const start = moviePage * MOVIE_PAGE_SIZE;
     const end = start + MOVIE_PAGE_SIZE;
-    const visible = filtered; // server zaten sayfayı verdi
+    let visible = filtered; // server zaten sayfayı verdi
 
     const loadMoreBtn = document.getElementById("load-more-btn");
     const loadPrevBtn = document.getElementById("load-prev-btn");
@@ -5047,18 +5047,33 @@ function renderHomeMovies() {
         return;
     }
 
-    // Aylık/Genel popülerlik seçiliyken Keşfet'teki ilk 10 listesini göster (tüm türler)
+    // Aylık/Genel popülerlik seçiliyken Keşfet'teki ilk 10'unu kart olarak göster (tüm türler)
     if (homeSort === "monthly" || homeSort === "all") {
-        const source = (Array.isArray(discoverMovies) && discoverMovies.length) ? discoverMovies : filtered;
+        const source = (Array.isArray(discoverMovies) && discoverMovies.length) ? discoverMovies : homeMovies.slice();
         const isMonthly = homeSort === "monthly";
-        container.innerHTML =
-            '<div class="explore-grid" style="grid-template-columns:1fr;">' +
-                '<div class="rank-card">' +
-                    '<h3>' + escapeHtml(isMonthly ? t("pop_monthly") : t("pop_all")) + '</h3>' +
-                    buildRankingList(source, { reward: isMonthly, mode: isMonthly ? 'monthly' : 'all' }) +
-                '</div>' +
-            '</div>';
-        return;
+        let ranked;
+        if (isMonthly) {
+            ranked = source
+                .filter(function (m) { return Number(m.this_month_view_count || 0) > 0; })
+                .sort(function (a, b) {
+                    const diff = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+                    if (diff !== 0) return diff;
+                    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+                });
+        } else {
+            ranked = source
+                .filter(function (m) { return Number(m.feature_score || 0) > 0; })
+                .sort(function (a, b) {
+                    const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+                    if (diff !== 0) return diff;
+                    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+                });
+        }
+        visible = ranked.slice(0, 10);
+        if (!visible.length) {
+            container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_empty")) + '</p>';
+            return;
+        }
     }
 
     const monthlyRank = {};
