@@ -4140,6 +4140,7 @@ function logoutFromFeeFlix() {
     renderNotifications();
     refreshCreatorGate();
     updateAdminUi();
+    renderFollowedBar();
     // rewatch-toggle ayarı korunur (localStorage); UI senkron kalsın
     const _rewatch = document.getElementById('rewatch-toggle'); if (_rewatch) _rewatch.checked = !!rewatchWatchedEnabled;
     // Giriş yapılmamışken referans dil İngilizce
