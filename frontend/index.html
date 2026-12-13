@@ -5859,6 +5859,22 @@ function refreshMoviesSoon(delayMs) {
 
 let homeTotal = 0;
 
+let discoverMovies = [];
+
+async function fetchDiscoverMovies(headers) {
+    const params = new URLSearchParams();
+    params.set('lang', currentLang || 'tr');
+    params.set('sort', 'featured');
+    params.set('page', '0');
+    params.set('limit', '50');
+    const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
+    const result = await response.json();
+    if (!response.ok || !result.success || !Array.isArray(result.movies)) {
+        throw new Error("movies_load_failed");
+    }
+    return result.movies;
+}
+
 async function loadMovies() {
     const container = document.getElementById("movies");
 
@@ -5894,7 +5910,24 @@ async function loadMovies() {
             }
         });
 
-        renderPopularity(homeMovies);
+        // Keşfet listeleri tür/arama filtresinden etkilenmemeli (tüm türler)
+        if (movieGenre || movieSearch) {
+            try {
+                discoverMovies = await fetchDiscoverMovies(headers);
+            } catch (_) {
+                if (!discoverMovies.length) discoverMovies = homeMovies.slice();
+            }
+        } else if (homeSort === 'monthly' || homeSort === 'all') {
+            // popüler modlarda filtre zaten kapalı; gelen geniş listeyi kullan
+            discoverMovies = homeMovies.slice();
+        } else {
+            // newest sayfalı olabilir; keşfet için geniş listeyi koru/güncelle (sayfa 0'da tazele)
+            if (!discoverMovies.length || moviePage === 0) {
+                try { discoverMovies = await fetchDiscoverMovies(headers); } catch (_) { if (!discoverMovies.length) discoverMovies = homeMovies.slice(); }
+            }
+        }
+
+        renderPopularity(discoverMovies);
         renderHomeMovies();
 
     } catch (error) {
