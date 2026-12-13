@@ -1714,53 +1714,58 @@ app.get("/api/profile", async (req, res) => {
             });
         }
 
-        const subscription = await getSubscription(user.uid);
-        const payments = await listUserPayments(user.uid, 500);
-        const language = await getUserLanguage(user.uid);
-        const watchHistory = await listUserWatchHistory(user.uid, 50);
-        const favorites = await listUserFavorites(user.uid, 50);
-        const avatarUrl = await getUserAvatar(user.uid);
-        const payoutWallet = await getUserPayoutWallet(user.uid);
-        let featured = [];
-        try { featured = await listUserFeaturedMovies(user.uid); } catch (e) { console.error('featured list error:', e.message); }
+        const [
+            subscription,
+            payments,
+            language,
+            watchHistory,
+            favorites,
+            avatarUrl,
+            payoutWallet,
+            featuredResult
+        ] = await Promise.all([
+            getSubscription(user.uid),
+            listUserPayments(user.uid, 500),
+            getUserLanguage(user.uid),
+            listUserWatchHistory(user.uid, 50),
+            listUserFavorites(user.uid, 50),
+            getUserAvatar(user.uid),
+            getUserPayoutWallet(user.uid),
+            listUserFeaturedMovies(user.uid).catch((e) => { console.error('featured list error:', e.message); return []; })
+        ]);
+        let featured = Array.isArray(featuredResult) ? featuredResult : [];
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
-        const creatorFilms = await listMoviesByCreator(user.uid);
-        const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
+        // Üreticinin filmleri + gelir verileri (paralel)
+        const [creatorFilms, snapshot, poolEntries, pricing, revenueSplit] = await Promise.all([
+            listMoviesByCreator(user.uid),
+            getRevenueSnapshot(REVENUE_PERIOD_DAYS),
+            listMonthlyPools(),
+            getPricingConfig(),
+            getRevenueSplit()
+        ]);
         const monthTotalViews = snapshot.views.reduce(
             (sum, row) => sum + Number(row.views),
             0
         );
         const creatorsPool =
-            Number(snapshot.paymentPool || 0) * (await getRevenueSplit()).creators;
+            Number(snapshot.paymentPool || 0) * (Number(revenueSplit.creators || 0));
 
         // Geçmiş ayların havuzları ve film izlenmeleri
         const currentMonth = new Date().toISOString().slice(0, 7);
-        const poolEntries = await listMonthlyPools();
-        const pricing = await getPricingConfig();
-        const revenueSplit = await getRevenueSplit();
         const creatorsShare = Number(pricing.creatorShare || 0) / 100;
 
-        const pastMonths = [];
-
-        for (const entry of poolEntries) {
-            if (entry.month === currentMonth) continue;
-
+        const pastMonthEntries = (poolEntries || []).filter((entry) => entry.month !== currentMonth);
+        const pastMonths = (await Promise.all(pastMonthEntries.map(async (entry) => {
             const monthRows = await getMonthViewRows(entry.month, null);
-            const monthViews = monthRows.reduce(
-                (sum, row) => sum + Number(row.views),
-                0
-            );
-
-            pastMonths.push({
+            const monthViews = monthRows.reduce((sum, row) => sum + Number(row.views), 0);
+            return {
                 month: entry.month,
                 creatorsPool: Number(entry.pool_pi) * creatorsShare,
                 totalViews: monthViews,
-                byMovie: new Map(
-                    monthRows.map((row) => [row.movie_id, Number(row.views)])
-                )
-            });
-        }
+                byMovie: new Map(monthRows.map((row) => [row.movie_id, Number(row.views)]))
+            };
+        })));
 
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
