@@ -6650,9 +6650,16 @@ async function loadAdminUsersUI() {
                     : '<div style="width:66px;height:66px;border-radius:50%;background:linear-gradient(135deg,#6a4fb0,#2f2347);border:2px solid #5a4a72;display:flex;align-items:center;justify-content:center;color:#d9c8ff;font-weight:700;font-size:22px;">' + initial + '</div>';
                 const online = !!u.is_online;
                 const nameStyle = online ? 'color:#7CFC00;' : 'color:#d8d0e6;';
+                let lastSeenText = '-';
+                if (u.last_seen_at) {
+                    const diffMs = Date.now() - new Date(u.last_seen_at).getTime();
+                    const hours = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
+                    lastSeenText = hours + 'sa önce';
+                }
                 return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">' +
                     avatar +
                     '<div style="font-size:12px;line-height:1.2;word-break:break-word;max-width:96px;' + nameStyle + '">@' + escapeHtml(name) + '</div>' +
+                    '<div style="font-size:6pt;line-height:1.2;color:#b8afc8;">' + escapeHtml(lastSeenText) + '</div>' +
                 '</div>';
             }).join('') +
             '</div>';
