@@ -6259,7 +6259,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             const safeId = escapeHtml(movie.id);
             action = showTrailer
                 ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', false)">' + escapeHtml(t("watch_full")) + '</button>'
-                : '');
+                : '';
         } else {
             action = '<div class="locked">' +
                          '<p class="warn">' + escapeHtml(t("lock_note", { price: sub.price })) + '</p>' +
@@ -10117,7 +10117,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 6b40fa4</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: b850aa1</span>
             </div>
         </div>
     </header>
