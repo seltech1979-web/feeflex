@@ -512,7 +512,7 @@ const I18N = {
         "genre_scifi": "Bilim Kurgu",
         "genre_fantasy": "Fantastik",
         "genre_romance": "Romantik",
-        "genre_crime": "Suç",
+        "genre_crime": "Crime",
         "genre_mystery": "Gizem",
         "genre_documentary": "Belgesel",
         "genre_animation": "Animasyon",
@@ -9789,9 +9789,9 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>
                         <form id="upload-form" class="upload-form" onsubmit="handleUploadSubmit(event)" style="display:none;">
                 <label><span data-i18n="upload_title_label">Film ad?</span><input id="up-title" type="text" maxlength="120" required></label>
-                <label><span data-i18n="upload_genre_label">Tür</span>
+                                <label><span data-i18n="upload_genre_label">Tür</span>
                     <select id="up-genre">
-                        <option value="Shorts (Kısa Film)">Shorts (Kısa Film)</option>
+                        <option value="Shorts (Kısa Film)" data-i18n="genre_shorts">Kısa Film</option>
                         <option value="Aksiyon" data-i18n="genre_action">Aksiyon</option>
                         <option value="Macera" data-i18n="genre_adventure">Macera</option>
                         <option value="Komedi" data-i18n="genre_comedy">Komedi</option>
@@ -9801,16 +9801,16 @@ document.addEventListener("DOMContentLoaded", function () {
                         <option value="Bilim Kurgu" data-i18n="genre_scifi">Bilim Kurgu</option>
                         <option value="Fantastik" data-i18n="genre_fantasy">Fantastik</option>
                         <option value="Romantik" data-i18n="genre_romance">Romantik</option>
-                        <option value="Suç">Suç</option>
+                        <option value="Suç" data-i18n="genre_crime">Suç</option>
                         <option value="Gizem" data-i18n="genre_mystery">Gizem</option>
                         <option value="Belgesel" data-i18n="genre_documentary">Belgesel</option>
                         <option value="Animasyon" data-i18n="genre_animation">Animasyon</option>
                         <option value="Aile" data-i18n="genre_family">Aile</option>
                         <option value="Biyografi" data-i18n="genre_biography">Biyografi</option>
                         <option value="Tarih" data-i18n="genre_history">Tarih</option>
-                        <option value="Savaş">Savaş</option>
+                        <option value="Savaş" data-i18n="genre_war">Savaş</option>
                         <option value="Western" data-i18n="genre_western">Western</option>
-                        <option value="Müzikal">Müzikal</option>
+                        <option value="Müzikal" data-i18n="genre_musical">Müzikal</option>
                         <option value="Spor" data-i18n="genre_sports">Spor</option>
                     </select>
                 </label>
