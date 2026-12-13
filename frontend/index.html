@@ -9283,19 +9283,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
 var followedAvatarCache = {};
 async function getFollowedCreators() {
-    if (typeof supabase !== 'undefined' && supabase) {
-        try {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return getFollowedCreatorsSync();
-            const { data, error } = await supabase
-                .from('user_follows')
-                .select('followed_creator, avatar_url')
-                .eq('follower_id', user.id);
-            if (error) throw error;
-            return (data || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
-        } catch (e) {
-            // fallback to localStorage
+    try {
+        var token = getSessionToken();
+        if (!token) return getFollowedCreatorsSync();
+        var res = await fetch(API_BASE + "/api/follows", { headers: { "Authorization": "Bearer " + token } });
+        var data = await res.json();
+        if (data.success) {
+            return (data.follows || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
         }
+    } catch (e) {
+        // fallback to localStorage
     }
     return getFollowedCreatorsSync();
 }
@@ -9317,19 +9314,25 @@ function isCreatorFollowed(name) {
 }
 async function saveFollowedCreator(name, add, avatar) {
     if (avatar) followedAvatarCache[name] = avatar;
-    if (typeof supabase !== 'undefined' && supabase) {
-        try {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
+    try {
+        var token = getSessionToken();
+        if (token) {
             if (add) {
-                await supabase.from('user_follows').insert({ follower_id: user.id, followed_creator: name, avatar_url: avatar || null });
+                await fetch(API_BASE + "/api/follows", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+                    body: JSON.stringify({ followed_creator: name, avatar_url: avatar || null })
+                });
             } else {
-                await supabase.from('user_follows').delete().eq('follower_id', user.id).eq('followed_creator', name);
+                await fetch(API_BASE + "/api/follows", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+                    body: JSON.stringify({ followed_creator: name })
+                });
             }
-            return;
-        } catch (e) {
-            // fallback to localStorage
         }
+    } catch (e) {
+        // fallback to localStorage
     }
     var arr = getFollowedCreatorsSync();
     if (add) {
