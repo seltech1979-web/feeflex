@@ -9272,37 +9272,68 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 
-function getFollowedCreators() {
+async function getFollowedCreators() {
+    if (typeof supabase !== 'undefined' && supabase) {
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return getFollowedCreatorsSync();
+            const { data, error } = await supabase
+                .from('user_follows')
+                .select('followed_creator')
+                .eq('follower_id', user.id);
+            if (error) throw error;
+            return (data || []).map(function(f) { return f.followed_creator; });
+        } catch (e) {
+            // fallback to localStorage
+        }
+    }
+    return getFollowedCreatorsSync();
+}
+
+function getFollowedCreatorsSync() {
     try { return JSON.parse(localStorage.getItem('feeflix_followed') || '[]'); } catch (e) { return []; }
 }
-function saveFollowedCreators(arr) {
+function saveFollowedCreatorsSync(arr) {
     localStorage.setItem('feeflix_followed', JSON.stringify(arr));
 }
 function isCreatorFollowed(name) {
-    return getFollowedCreators().includes(name);
+    return getFollowedCreatorsSync().includes(name);
 }
-function toggleFollowCreator(name, el) {
-    var arr = getFollowedCreators();
-    var idx = arr.indexOf(name);
-    if (idx >= 0) {
-        arr.splice(idx, 1);
-        if (el) el.classList.remove('followed');
-    } else {
-        arr.push(name);
-        if (el) el.classList.add('followed');
+async function saveFollowedCreator(name, add) {
+    if (typeof supabase !== 'undefined' && supabase) {
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return;
+            if (add) {
+                await supabase.from('user_follows').insert({ follower_id: user.id, followed_creator: name });
+            } else {
+                await supabase.from('user_follows').delete().eq('follower_id', user.id).eq('followed_creator', name);
+            }
+            return;
+        } catch (e) {
+            // fallback to localStorage
+        }
     }
-    saveFollowedCreators(arr);
+    var arr = getFollowedCreatorsSync();
+    if (add && !arr.includes(name)) arr.push(name);
+    if (!add) arr = arr.filter(function(n) { return n !== name; });
+    saveFollowedCreatorsSync(arr);
+}
+async function toggleFollowCreator(name, el) {
+    var currently = isCreatorFollowed(name);
+    await saveFollowedCreator(name, !currently);
+    if (el) el.classList.toggle('followed', !currently);
     var nameSpan = el ? el.querySelector('.creator-name') : null;
     if (nameSpan) {
-        nameSpan.style.color = isCreatorFollowed(name) ? '#7ee0a0' : '';
+        nameSpan.style.color = !currently ? '#7ee0a0' : '';
     }
-    renderFollowedBar();
+    await renderFollowedBar();
 }
-function renderFollowedBar() {
+async function renderFollowedBar() {
     var bar = document.getElementById('followed-bar');
     var items = document.getElementById('followed-items');
     if (!bar || !items) return;
-    var followed = getFollowedCreators();
+    var followed = await getFollowedCreators();
     if (followed.length === 0) {
         bar.style.display = 'none';
         return;
@@ -10609,6 +10640,12 @@ renderFollowedBar();
             <div id="notif-list" class="notif-list"><p class="muted" style="padding:12px 0;">Bildirim yok.</p></div>
         </div>
     </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = ''; // <-- Supabase Project URL'inizi buraya girin
+  const SUPABASE_ANON_KEY = ''; // <-- Supabase Anon Key'inizi buraya girin
+  const supabase = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabaseClient) ? window.supabaseClient.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+</script>
 </body>
 </html>
            </div>
