@@ -3974,14 +3974,8 @@ function applyLanguage(lang, skipRender) {
     if (searchEl) searchEl.placeholder = t("search_placeholder");
     const loadMoreBtn = document.getElementById("load-more-btn");
     if (loadMoreBtn) loadMoreBtn.textContent = t("load_more");
-    if (homeMovies && homeMovies.length) {
-        refreshGenreFilter();
-    } else {
-        const genreEl = document.getElementById("genre-filter");
-        if (genreEl && genreEl.options.length <= 1) {
-            genreEl.innerHTML = '<option value="">' + escapeHtml(t("all_genres")) + '</option>';
-        }
-    }
+    // Tür listesi sabit; dil değişince her zaman yenile
+    refreshGenreFilter();
 
     updateLoginButton();
 
