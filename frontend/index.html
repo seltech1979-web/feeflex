@@ -6222,7 +6222,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                       '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
                   '</video>';
             return '<div class="player-block">' +
-                       '<p class="player-label">' + label + '</p>' +
+                       (label ? '<p class="player-label">' + label + '</p>' : '') +
                        media +
                    '</div>';
         }
@@ -6237,7 +6237,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         } else if (result.canWatchFull) {
             mainPlayer = movie.video_url
                 ? playerBlock(
-                      escapeHtml(t("full_movie")) + ' <span class="free">' + escapeHtml(t("sub_active")) + '</span>',
+                       '',
                       movie.video_url
                   )
                 : '<p class="muted">' + escapeHtml(t("full_missing")) + '</p>';
@@ -6249,9 +6249,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             const safeId = escapeHtml(movie.id);
             action = showTrailer
                 ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', false)">' + escapeHtml(t("watch_full")) + '</button>'
-                : (hasTrailer
-                    ? '<button class="btn ghost" onclick="openMovie(\'' + safeId + '\', true)">' + escapeHtml(t("watch_trailer")) + '</button>'
-                    : '');
+                : '');
         } else {
             action = '<div class="locked">' +
                          '<p class="warn">' + escapeHtml(t("lock_note", { price: sub.price })) + '</p>' +
