@@ -3283,6 +3283,18 @@ app.get("/api/users/lookup", async (req, res) => {
     }
 });
 
+app.get("/api/users/lookup-by-pi-uid", async (req, res) => {
+    try {
+        const piUid = String(req.query.pi_uid || '').trim();
+        if (!piUid) return res.status(400).json({ success: false, error: "pi_uid gerekli." });
+        const found = await getUserByPiUid(piUid);
+        if (!found) return res.json({ success: true, user: null });
+        return res.json({ success: true, user: { username: found.username || '', avatar_url: found.avatar_url || '' } });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: "Kullanıcı bulunamadı." });
+    }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
