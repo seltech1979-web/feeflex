@@ -6340,13 +6340,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:nowrap;align-items:center;overflow-x:auto;">'
                     + (function(){
                         var d = getFeaturedDaysLeftForMovie(movie.id);
-                        var dayText = d > 0 ? String(d) : '+';
                         var title = escapeHtml((d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn")));
-                        return '<button type="button" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" aria-label="' + title + '" title="' + title + '" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')" style="position:relative;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;color:#f2d57e;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
-                          + '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true" style="position:absolute;inset:0;">'
-                          + '<path d="M12 2.8l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 17.87 6.1 20.98l1.13-6.58L2.45 9.74l6.6-.96L12 2.8z"></path>'
-                          + '</svg>'
-                          + '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;line-height:1;color:#2a1a00;padding-top:2px;">' + escapeHtml(dayText) + '</span>'
+                        return '<button type="button" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" aria-label="' + title + '" title="' + title + '" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')" style="position:relative;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
+                          + ownerFeatureIconInnerHTML(movie.id)
                           + '</button>';
                       })()
                     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">'
@@ -7795,20 +7791,23 @@ function featurePlanPrice(months) {
     return Math.round(base * (1 - discount) * 1000000) / 1000000;
 }
 
+function ownerFeatureIconInnerHTML(movieId) {
+    const days = getFeaturedDaysLeftForMovie(movieId);
+    const dayText = days > 0 ? String(days) : '+';
+    return '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;color:#f2c45a;">&#9733;</span>'
+      + '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;line-height:1;color:#2a1a00;padding-top:2px;">' + escapeHtml(dayText) + '</span>';
+}
+
 function refreshOwnerFeatureButton(movieId) {
     const btn = document.getElementById('modal-owner-feature-btn');
     if (!btn) return;
     const id = movieId || btn.getAttribute('data-movie-id');
     if (!id) return;
     const days = getFeaturedDaysLeftForMovie(id);
-    const dayText = days > 0 ? String(days) : '+';
     const title = (days > 0 ? (t('feature_btn') + ' (' + days + ')') : t('feature_btn'));
     btn.setAttribute('aria-label', title);
     btn.setAttribute('title', title);
-    btn.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="position:absolute;inset:0;">'
-      + '<polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,16.8 5.5,21 7.5,14 2,9 9,9"></polygon>'
-      + '</svg>'
-      + '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;line-height:1;color:#f2d57e;text-shadow:0 0 2px #1b1428,0 0 2px #1b1428;">' + escapeHtml(dayText) + '</span>';
+    btn.innerHTML = ownerFeatureIconInnerHTML(id);
 }
 
 function closeFeatureModal() {
@@ -10139,7 +10138,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 30579d8</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 949e1a6</span>
             </div>
         </div>
     </header>
