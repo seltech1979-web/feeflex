@@ -6274,7 +6274,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             ratingHtml +
             ((movie && movie.is_owner)
                 ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:wrap;">'
-                    + '<button type="button" class="btn" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(t("feature_btn")) + '</button>'
+                    + '<button type="button" class="btn" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml((function(){ var d=getFeaturedDaysLeftForMovie(movie.id); return d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn"); })()) + '</button>'
                     + '<button type="button" class="btn" style="background:#7a2e2e;color:#fff;border:1px solid #a44;" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\',\'' + escapeHtml(String(movie.title || '')).replace(/'/g, "\\'") + '\')">' + escapeHtml(t("delete")) + '</button>'
                   + '</div>'
                 : '') +
@@ -7670,10 +7670,20 @@ function featurePlanPrice(months) {
     return Math.round(base * (1 - discount) * 1000000) / 1000000;
 }
 
+function refreshOwnerFeatureButton(movieId) {
+    const btn = document.getElementById('modal-owner-feature-btn');
+    if (!btn) return;
+    const id = movieId || btn.getAttribute('data-movie-id');
+    if (!id) return;
+    const days = getFeaturedDaysLeftForMovie(id);
+    btn.textContent = days > 0 ? (t('feature_btn') + ' (' + days + ')') : t('feature_btn');
+}
+
 function closeFeatureModal() {
     const el = document.getElementById('feature-modal');
     if (el) el.remove();
     syncBodyScrollLock();
+    try { refreshOwnerFeatureButton(); } catch (_) {}
 }
 
 function getFeaturedDaysLeftForMovie(movieId) {
