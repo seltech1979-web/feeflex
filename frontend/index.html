@@ -4532,6 +4532,7 @@ function renderPopularity(movies) {
 
 // Ana sayfa film sıralaması: newest | monthly | all
 let homeMovies = [];
+let homeVisibleMovieIds = [];
 let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
 let homeSort = "newest";
@@ -5074,6 +5075,7 @@ function renderHomeMovies() {
     }
 
     if (!filtered.length) {
+        homeVisibleMovieIds = [];
         container.innerHTML = '<p class="muted">' + escapeHtml((homeMovies && homeMovies.length) ? t("no_results") : t("movies_empty")) + '</p>';
         return;
     }
@@ -5106,6 +5108,9 @@ function renderHomeMovies() {
             return;
         }
     }
+
+    // Modal gezinmesi için ekranda görünen listeyi kaydet
+    homeVisibleMovieIds = visible.map(function(m){ return String(m && m.id || ''); }).filter(Boolean);
 
     const monthlyRank = {};
     (Array.isArray(homeMovies) ? homeMovies.slice() : [])
@@ -6432,13 +6437,16 @@ let _movieSwipeY = 0;
 let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
-    // Ana sayfada o anda görünen sıralama/filtre ile aynı liste
+    // Ana sayfada o anda görünen listeyle birebir aynı sıra
+    if (Array.isArray(homeVisibleMovieIds) && homeVisibleMovieIds.length) {
+        return homeVisibleMovieIds.slice();
+    }
     try {
         const list = getFilteredHomeMovies();
         const ids = Array.isArray(list) ? list.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
         if (ids.length) return ids;
     } catch (_) {}
-    const cards = Array.from(document.querySelectorAll('#movie-list .movie[data-id]'));
+    const cards = Array.from(document.querySelectorAll('#movies .movie[data-id]'));
     return cards.map(function (el) { return String(el.getAttribute('data-id') || ''); }).filter(Boolean);
 }
 
