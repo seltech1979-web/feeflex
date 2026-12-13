@@ -4722,27 +4722,44 @@ function getFilteredHomeMovies() {
     });
 }
 
+const FIXED_GENRES = [
+    { value: "Shorts (Kısa Film)", key: "genre_shorts" },
+    { value: "Aksiyon", key: "genre_action" },
+    { value: "Macera", key: "genre_adventure" },
+    { value: "Komedi", key: "genre_comedy" },
+    { value: "Dram", key: "genre_drama" },
+    { value: "Korku", key: "genre_horror" },
+    { value: "Gerilim", key: "genre_thriller" },
+    { value: "Bilim Kurgu", key: "genre_scifi" },
+    { value: "Fantastik", key: "genre_fantasy" },
+    { value: "Romantik", key: "genre_romance" },
+    { value: "Suç", key: "genre_crime" },
+    { value: "Gizem", key: "genre_mystery" },
+    { value: "Belgesel", key: "genre_documentary" },
+    { value: "Animasyon", key: "genre_animation" },
+    { value: "Aile", key: "genre_family" },
+    { value: "Biyografi", key: "genre_biography" },
+    { value: "Tarih", key: "genre_history" },
+    { value: "Savaş", key: "genre_war" },
+    { value: "Western", key: "genre_western" },
+    { value: "Müzikal", key: "genre_musical" },
+    { value: "Spor", key: "genre_sports" }
+];
+
 function refreshGenreFilter() {
     const select = document.getElementById("genre-filter");
     if (!select) return;
 
-    const genres = (Array.isArray(homeGenres) && homeGenres.length ? homeGenres.slice() : []);
-    if (!genres.length) {
-        (homeMovies || []).forEach(function (movie) {
-            const g = String(movie.genre || "").trim();
-            if (g && genres.indexOf(g) === -1) genres.push(g);
-        });
-    }
-    genres.sort(function (a, b) { return a.localeCompare(b, currentLocale()); });
-
+    const genres = FIXED_GENRES.slice();
     const current = movieGenre;
     select.innerHTML = '<option value="">' + escapeHtml(t("all_genres")) + '</option>' +
         genres.map(function (g) {
-            const sel = g.toLowerCase() === current.toLowerCase() ? ' selected' : '';
-            return '<option value="' + escapeHtml(g) + '"' + sel + '>' + escapeHtml(g) + '</option>';
+            const label = t(g.key) || g.value;
+            const sel = g.value.toLowerCase() === String(current || '').toLowerCase() ? ' selected' : '';
+            return '<option value="' + escapeHtml(g.value) + '"' + sel + '>' + escapeHtml(label) + '</option>';
         }).join("");
 
-    if (current && !genres.some(function (g) { return g.toLowerCase() === current.toLowerCase(); })) {
+    if (current && !genres.some(function (g) { return g.value.toLowerCase() === String(current).toLowerCase(); })) {
         movieGenre = "";
         select.value = "";
     }
