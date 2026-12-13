@@ -604,7 +604,7 @@ app.get("/api/movies", async (req, res) => {
 
         // Güvenlik: liste uç noktası tam video linkini asla döndürmemeli.
         // Abonelik kontrolü yalnızca /api/movies/:id detayında yapılır.
-        const publicMovies = enriched.map((movie) => {
+        let publicMovies = enriched.map((movie) => {
             const safe = { ...movie };
             safe.video_available = Boolean(safe.video_url);
             delete safe.video_url;
@@ -614,16 +614,17 @@ app.get("/api/movies", async (req, res) => {
 
         const sort = String(req.query.sort || 'featured').toLowerCase();
         const search = String(req.query.search || '').trim().toLowerCase();
-        const genre = String(req.query.genre || '').trim().toLowerCase();
+        const genreRaw = String(req.query.genre || '').trim();
+        const genre = normalizeGenre(genreRaw).toLowerCase();
 
         if (search) {
             publicMovies = publicMovies.filter((m) => {
-                const hay = `${m.title || ''} ${m.creator_username || ''} ${m.genre || ''}`.toLowerCase();
+                const hay = `${m.title || ''} ${m.creator_username || ''} ${normalizeGenre(m.genre) || ''}`.toLowerCase();
                 return hay.includes(search);
             });
         }
         if (genre && genre !== 'all') {
-            publicMovies = publicMovies.filter((m) => String(m.genre || '').trim().toLowerCase() === genre);
+            publicMovies = publicMovies.filter((m) => normalizeGenre(m.genre).toLowerCase() === genre);
         }
 
         if (sort === 'monthly') {
