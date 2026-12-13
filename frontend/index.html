@@ -6336,9 +6336,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             actionsHtml +
             ratingHtml +
             ((movie && movie.is_owner)
-                ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:wrap;align-items:center;">'
-                    + '<button type="button" class="btn" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml((function(){ var d=getFeaturedDaysLeftForMovie(movie.id); return d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn"); })()) + '</button>'
-                    + '<div style="display:flex;gap:10px;align-items:center;flex-wrap:nowrap;">'
+                ? '<div class="modal-owner-actions" style="display:flex;gap:8px;margin:10px 0 6px;flex-wrap:nowrap;align-items:center;overflow-x:auto;">'
+                    + '<button type="button" class="btn" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;white-space:nowrap;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml((function(){ var d=getFeaturedDaysLeftForMovie(movie.id); return d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn"); })()) + '</button>'
+                    + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">'
                       + '<button type="button" class="btn" style="background:#7a2e2e;color:#fff;border:1px solid #a44;" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(t("delete")) + '</button>'
                       + (function(){
                           var fsx = (window.lastProfileData && Array.isArray(window.lastProfileData.films)) ? window.lastProfileData.films : [];
@@ -10117,7 +10117,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: ce21fd3</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 79f6560</span>
             </div>
         </div>
     </header>
