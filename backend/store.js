@@ -263,12 +263,14 @@ async function clearMovieLocalMediaUrls(movieId, fields) {
         if (!m) return null;
         if (fields && fields.poster_url === null) m.poster_url = null;
         if (fields && fields.trailer_url === null) m.trailer_url = null;
+        if (fields && fields.video_url === null) m.video_url = null;
         return m;
     }
     const sets = [];
     const values = [movieId];
-    if (fields && fields.poster_url === null) { values.push(null); sets.push(`poster_url = $${values.length}`); }
-    if (fields && fields.trailer_url === null) { values.push(null); sets.push(`trailer_url = $${values.length}`); }
+    if (fields && fields.poster_url === null) { values.push(null); sets.push(`poster_url = ${values.length}`); }
+    if (fields && fields.trailer_url === null) { values.push(null); sets.push(`trailer_url = ${values.length}`); }
+    if (fields && fields.video_url === null) { values.push(null); sets.push(`video_url = ${values.length}`); }
     if (!sets.length) return null;
     const { rows } = await pool.query(
         `update movies set ${sets.join(', ')} where id = $1 returning *`,
@@ -1297,29 +1299,42 @@ async function setUserPayoutWallet(piUid, wallet) {
 
 async function getMovieTranslation(movieId, lang) {
     if (!hasDb || !movieId || !lang) return null;
-    const { rows } = await pool.query(
-        'select movie_id, lang, title, description, genre from movie_translations where movie_id = $1 and lang = $2 limit 1',
-        [movieId, lang]
-    );
-    return rows[0] || null;
+    try {
+        const { rows } = await pool.query(
+            'select movie_id, lang, title, description, genre from movie_translations where movie_id = $1 and lang = $2 limit 1',
+            [movieId, lang]
+        );
+        return rows[0] || null;
+    } catch (e) {
+        // tablo yoksa veya DB hatasında çeviri önbelleğini atla, film listesi çalışsın
+        return null;
+    }
 }
 
 async function saveMovieTranslation(movieId, lang, fields) {
     if (!hasDb || !movieId || !lang) return;
-    await pool.query(
-        `insert into movie_translations (movie_id, lang, title, description, genre)
-         values ($1,$2,$3,$4,$5)
-         on conflict (movie_id, lang) do update set
-           title = excluded.title,
-           description = excluded.description,
-           genre = excluded.genre`,
-        [movieId, lang, fields.title || null, fields.description || null, fields.genre || null]
-    );
+    try {
+        await pool.query(
+            `insert into movie_translations (movie_id, lang, title, description, genre)
+             values ($1,$2,$3,$4,$5)
+             on conflict (movie_id, lang) do update set
+               title = excluded.title,
+               description = excluded.description,
+               genre = excluded.genre`,
+            [movieId, lang, fields.title || null, fields.description || null, fields.genre || null]
+        );
+    } catch (e) {
+        // çeviri önbelleği kaydedilemezse sessiz geç
+    }
 }
 
 async function clearMovieTranslations(movieId) {
     if (!hasDb || !movieId) return;
-    await pool.query('delete from movie_translations where movie_id = $1', [movieId]);
+    try {
+        await pool.query('delete from movie_translations where movie_id = $1', [movieId]);
+    } catch (e) {
+        // sessiz geç
+    }
 }
 
 async function listUserFavorites(piUid, limit = 50) {
@@ -1462,6 +1477,8 @@ async function listUserWatchHistory(piUid, limit = 50) {
          from views v
          left join movies m on m.id = v.movie_id
          where v.pi_uid = $1
+           and v.created_at >= date_trunc('month', now() at time zone 'UTC')
+           and v.created_at < date_trunc('month', now() at time zone 'UTC') + interval '1 month'
          group by v.movie_id, m.title, m.poster_url
          order by max(v.created_at) desc
          limit $2`,

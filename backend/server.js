@@ -123,6 +123,42 @@ const UPLOAD_FEE = Number(process.env.UPLOAD_FEE || 0.25);
 // Arayüzde desteklenen diller (frontend/index.html ile aynı)
 const SUPPORTED_LANGUAGES = ["tr", "en", "es", "ar", "zh", "ko", "fr", "de", "ru", "sv"];
 
+const CANONICAL_GENRES = [
+  { en: "Shorts", aliases: ["shorts","shorts (kısa film)","shorts (kisa film)","kısa film","kisa film","kisafilm","cortos","أفلام قصيرة","短片","단편","courts métrages","kurzfilme","короткометражки","kortfilmer"] },
+  { en: "Action", aliases: ["action","aksiyon","acción","أكشن","动作","액션"] },
+  { en: "Adventure", aliases: ["adventure","macera","aventura","مغامرة","冒险","모험"] },
+  { en: "Comedy", aliases: ["comedy","komedi","comedia","كوميديا","喜剧","코미디","comédie","komödie","комедия"] },
+  { en: "Drama", aliases: ["drama","dram","دراما","剧情","드라마","драма"] },
+  { en: "Horror", aliases: ["horror","korku","terror","رعب","恐怖","공포","horreur","ужасы","skräck"] },
+  { en: "Thriller", aliases: ["thriller","gerilim","suspenso","إثارة","惊悚","스릴러","триллер"] },
+  { en: "Science Fiction", aliases: ["science fiction","sci-fi","bilim kurgu","ciencia ficción","خيال علمي","科幻","sf","science-fiction","научная фантастика"] },
+  { en: "Fantasy", aliases: ["fantasy","fantastik","fantasía","فانتازيا","奇幻","판타지","fantastique","фэнтези"] },
+  { en: "Romance", aliases: ["romance","romantik","رومانسي","爱情","로맨스","romanze","романтика"] },
+  { en: "Crime", aliases: ["crime","suç","suc","crimen","جريمة","犯罪","범죄","krimi","криминал","kriminal"] },
+  { en: "Mystery", aliases: ["mystery","gizem","misterio","غموض","悬疑","미스터리","mystère","детектив","mysterium"] },
+  { en: "Documentary", aliases: ["documentary","belgesel","documental","وثائقي","纪录片","다큐멘터리","documentaire","dokumentation","документальный","dokumentär"] },
+  { en: "Animation", aliases: ["animation","animasyon","animación","رسوم متحركة","动画","애니메이션","анимация"] },
+  { en: "Family", aliases: ["family","aile","familiar","عائلي","家庭","가족","famille","familie","семейный","familj"] },
+  { en: "Biography", aliases: ["biography","biyografi","biografía","سيرة ذاتية","传记","전기","biographie","biografie","биография","biografi"] },
+  { en: "History", aliases: ["history","tarih","historia","تاريخ","历史","역사","histoire","geschichte","история"] },
+  { en: "War", aliases: ["war","savaş","savas","guerra","حرب","战争","전쟁","guerre","krieg","военный","krig"] },
+  { en: "Western", aliases: ["western","غربي","西部","서부","вестерн"] },
+  { en: "Musical", aliases: ["musical","müzikal","muzikal","موسيقي","موسيقى","音乐","뮤지컬","мюзикл","musikal"] },
+  { en: "Sports", aliases: ["sports","sport","spor","deportes","رياضة","体育","스포츠","спорт"] }
+];
+
+function normalizeGenre(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  const lc = raw.toLowerCase();
+  for (const g of CANONICAL_GENRES) {
+    if (g.en.toLowerCase() === lc) return g.en;
+    if ((g.aliases || []).some(a => String(a).toLowerCase() === lc)) return g.en;
+  }
+  return raw;
+}
+
+
 // Pi Server API Key: önce ortam değişkeni, yoksa veritabanı ayarı (settings)
 let piApiKeyCache = { value: process.env.PI_API_KEY || "", at: 0 };
 
@@ -280,7 +316,7 @@ async function translateText(text, targetLang, sourceLang) {
     }
 }
 
-async function getOrTranslateMovie(movie, lang) {
+async function getOrTranslateMovie(movie, lang, opts = {}) {
     if (!movie || !lang || lang === 'tr') return movie;
     const safeLang = String(lang).slice(0,5).toLowerCase();
     const supported = ['en','es','ar','zh','ko','fr','de','ru','sv','tr'];
@@ -290,6 +326,9 @@ async function getOrTranslateMovie(movie, lang) {
     if (cached) {
         return { ...movie, title: cached.title || movie.title, description: cached.description || movie.description, genre: cached.genre || movie.genre, contentLang: safeLang, translated: true };
     }
+
+    // Liste endpoint'inde canlı çeviri yapma (çok yavaşlar). Sadece cache kullan.
+    if (opts.cacheOnly) return movie;
 
     try {
         const [title, description, genre] = await Promise.all([
@@ -565,7 +604,7 @@ app.get("/api/movies", async (req, res) => {
 
         // Güvenlik: liste uç noktası tam video linkini asla döndürmemeli.
         // Abonelik kontrolü yalnızca /api/movies/:id detayında yapılır.
-        const publicMovies = enriched.map((movie) => {
+        let publicMovies = enriched.map((movie) => {
             const safe = { ...movie };
             safe.video_available = Boolean(safe.video_url);
             delete safe.video_url;
@@ -573,12 +612,83 @@ app.get("/api/movies", async (req, res) => {
             return safe;
         });
 
-        const lang = String(req.query.lang || '').toLowerCase().slice(0,5);
-        if (lang && lang !== 'tr') {
-            const translated = await Promise.all(publicMovies.map((m) => getOrTranslateMovie(m, lang)));
-            return res.json({ success: true, movies: translated, top10RewardPoolPi });
+        const sort = String(req.query.sort || 'featured').toLowerCase();
+        const search = String(req.query.search || '').trim().toLowerCase();
+        const genreRaw = String(req.query.genre || '').trim();
+        const genre = normalizeGenre(genreRaw).toLowerCase();
+
+        if (search) {
+            publicMovies = publicMovies.filter((m) => {
+                const hay = `${m.title || ''} ${m.creator_username || ''} ${normalizeGenre(m.genre) || ''}`.toLowerCase();
+                return hay.includes(search);
+            });
         }
-        return res.json({ success: true, movies: publicMovies, top10RewardPoolPi });
+        if (genre && genre !== 'all') {
+            publicMovies = publicMovies.filter((m) => normalizeGenre(m.genre).toLowerCase() === genre);
+        }
+
+        if (sort === 'monthly') {
+            publicMovies.sort((a, b) => (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+        } else if (sort === 'all') {
+            publicMovies.sort((a, b) => (b.view_count - a.view_count) || (b.this_month_view_count - a.this_month_view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+        } else if (sort === 'newest') {
+            // Ana Sayfa Liste (Çarpım Sıralaması) ile aynı: aktif öne çıkarma tutarı > sıralama skoru > en yeni
+            publicMovies.sort((a, b) => {
+                const aAmt = Number(a.featured_amount || 0);
+                const bAmt = Number(b.featured_amount || 0);
+                if (bAmt !== aAmt) return bAmt - aAmt;
+                const aScore = Number(a.feature_score || 0);
+                const bScore = Number(b.feature_score || 0);
+                const aRank = (aAmt + 1) * (aScore + 1);
+                const bRank = (bAmt + 1) * (bScore + 1);
+                if (bRank !== aRank) return bRank - aRank;
+                return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+            });
+        } else {
+            // featured/default
+            publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+        }
+
+        const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && Boolean(m.video_url)).map((m) => normalizeGenre(m.genre)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'en'));
+
+        const total = publicMovies.length;
+        const pageRaw = parseInt(req.query.page || '0', 10);
+        const limitRaw = parseInt(req.query.limit || '0', 10);
+        const hasPaging = Number.isFinite(limitRaw) && limitRaw > 0;
+        const page = Number.isFinite(pageRaw) && pageRaw >= 0 ? pageRaw : 0;
+        const limit = hasPaging ? Math.min(limitRaw, 500) : total;
+        const start = hasPaging ? page * limit : 0;
+        const items = hasPaging ? publicMovies.slice(start, start + limit) : publicMovies;
+
+        // Payload hafifletme: listede ağır/gereksiz alanları gönderme
+        const liteMovies = items.map((m) => ({
+            id: m.id,
+            title: m.title,
+            genre: normalizeGenre(m.genre),
+            poster_url: m.poster_url,
+            duration_seconds: m.duration_seconds,
+            release_year: m.release_year,
+            status: m.status,
+            created_at: m.created_at,
+            creator_username: m.creator_username,
+            view_count: m.view_count,
+            this_month_view_count: m.this_month_view_count,
+            like_count: m.like_count,
+            comment_count: m.comment_count,
+            favorite_count: m.favorite_count,
+            avg_rating: m.avg_rating,
+            rating_count: m.rating_count,
+            month_popularity: m.month_popularity,
+            total_popularity: m.total_popularity,
+            liked_by_me: m.liked_by_me,
+            favorited_by_me: m.favorited_by_me,
+            featured_active: m.featured_active,
+            featured_amount: m.featured_amount,
+            feature_score: m.feature_score,
+            video_available: m.video_available
+        }));
+
+        return res.json({ success: true, movies: liteMovies, total, page: hasPaging ? page : 0, limit: hasPaging ? limit : total, genres, top10RewardPoolPi });
     } catch (error) {
         console.error("Film listesi hatası:", error);
         return res.status(500).json({
@@ -676,7 +786,7 @@ app.put("/api/movies/:id", async (req, res) => {
         }
 
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
-        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const genre = normalizeGenre(String((req.body && req.body.genre) || '').trim()).slice(0, 60);
         const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
         const video_url = String((req.body && req.body.video_url) || '').trim();
         const poster_url = String((req.body && req.body.poster_url) || '').trim();
@@ -830,7 +940,7 @@ app.post("/api/movies", async (req, res) => {
         }
 
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
-        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const genre = normalizeGenre(String((req.body && req.body.genre) || '').trim()).slice(0, 60);
         const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
         const video_url = String((req.body && req.body.video_url) || '').trim();
         const poster_url = String((req.body && req.body.poster_url) || '').trim();
@@ -1044,13 +1154,15 @@ app.post("/api/movies/:id/hide", async (req, res) => {
             return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
 
-        // Gizlenen filmin Supabase posterini sil (best-effort)
-        const posterPath = supabasePosterPath(movie.poster_url || '');
-        if (posterPath) {
-            deleteSupabaseObject(posterPath).catch((e) => console.warn('Gizlenen film posteri silinemedi:', e.message));
-            // poster_url'yi de temizle
-            clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
+        // Gizlenen filmin poster/video dosyalarını sil (Supabase veya local, best-effort) + medya linklerini temizle
+        if (movie.poster_url) {
+            deletePosterFileIfAny(movie.poster_url).catch((e) => console.warn('Gizlenen film posteri silinemedi:', e.message));
         }
+        const videoPath = supabasePosterPath(movie.video_url || '');
+        if (videoPath) {
+            deleteSupabaseObject(videoPath).catch((e) => console.warn('Gizlenen film videosu silinemedi:', e.message));
+        }
+        clearMovieLocalMediaUrls(movie.id, { poster_url: null, video_url: null }).catch(() => {});
         return res.json({ success: true });
     } catch (error) {
         console.error("Film gizleme hatası:", error);
@@ -1091,6 +1203,7 @@ app.get("/api/movies/:id", async (req, res) => {
                 ...movieOut,
                 liked_by_me: likedByMe,
                 favorited_by_me: favoritedByMe,
+                is_owner: Boolean(user && movie.creator_pi_uid === user.uid),
                 video_url: canWatchFull ? movie.video_url : null
             };
         if (!admin) delete detailMovie.creator_pi_uid;
@@ -1652,53 +1765,58 @@ app.get("/api/profile", async (req, res) => {
             });
         }
 
-        const subscription = await getSubscription(user.uid);
-        const payments = await listUserPayments(user.uid, 500);
-        const language = await getUserLanguage(user.uid);
-        const watchHistory = await listUserWatchHistory(user.uid, 50);
-        const favorites = await listUserFavorites(user.uid, 50);
-        const avatarUrl = await getUserAvatar(user.uid);
-        const payoutWallet = await getUserPayoutWallet(user.uid);
-        let featured = [];
-        try { featured = await listUserFeaturedMovies(user.uid); } catch (e) { console.error('featured list error:', e.message); }
+        const [
+            subscription,
+            payments,
+            language,
+            watchHistory,
+            favorites,
+            avatarUrl,
+            payoutWallet,
+            featuredResult
+        ] = await Promise.all([
+            getSubscription(user.uid),
+            listUserPayments(user.uid, 500),
+            getUserLanguage(user.uid),
+            listUserWatchHistory(user.uid, 50),
+            listUserFavorites(user.uid, 50),
+            getUserAvatar(user.uid),
+            getUserPayoutWallet(user.uid),
+            listUserFeaturedMovies(user.uid).catch((e) => { console.error('featured list error:', e.message); return []; })
+        ]);
+        let featured = Array.isArray(featuredResult) ? featuredResult : [];
 
         // Üreticinin filmleri: bu ayki ve toplam izlenme + üretici kazançları
-        const creatorFilms = await listMoviesByCreator(user.uid);
-        const snapshot = await getRevenueSnapshot(REVENUE_PERIOD_DAYS);
+        // Üreticinin filmleri + gelir verileri (paralel)
+        const [creatorFilms, snapshot, poolEntries, pricing, revenueSplit] = await Promise.all([
+            listMoviesByCreator(user.uid),
+            getRevenueSnapshot(REVENUE_PERIOD_DAYS),
+            listMonthlyPools(),
+            getPricingConfig(),
+            getRevenueSplit()
+        ]);
         const monthTotalViews = snapshot.views.reduce(
             (sum, row) => sum + Number(row.views),
             0
         );
         const creatorsPool =
-            Number(snapshot.paymentPool || 0) * (await getRevenueSplit()).creators;
+            Number(snapshot.paymentPool || 0) * (Number(revenueSplit.creators || 0));
 
         // Geçmiş ayların havuzları ve film izlenmeleri
         const currentMonth = new Date().toISOString().slice(0, 7);
-        const poolEntries = await listMonthlyPools();
-        const pricing = await getPricingConfig();
-        const revenueSplit = await getRevenueSplit();
         const creatorsShare = Number(pricing.creatorShare || 0) / 100;
 
-        const pastMonths = [];
-
-        for (const entry of poolEntries) {
-            if (entry.month === currentMonth) continue;
-
+        const pastMonthEntries = (poolEntries || []).filter((entry) => entry.month !== currentMonth);
+        const pastMonths = (await Promise.all(pastMonthEntries.map(async (entry) => {
             const monthRows = await getMonthViewRows(entry.month, null);
-            const monthViews = monthRows.reduce(
-                (sum, row) => sum + Number(row.views),
-                0
-            );
-
-            pastMonths.push({
+            const monthViews = monthRows.reduce((sum, row) => sum + Number(row.views), 0);
+            return {
                 month: entry.month,
                 creatorsPool: Number(entry.pool_pi) * creatorsShare,
                 totalViews: monthViews,
-                byMovie: new Map(
-                    monthRows.map((row) => [row.movie_id, Number(row.views)])
-                )
-            });
-        }
+                byMovie: new Map(monthRows.map((row) => [row.movie_id, Number(row.views)]))
+            };
+        })));
 
         const films = creatorFilms.map((film) => {
             const monthViews = Number(film.this_month_view_count) || 0;
@@ -2526,6 +2644,27 @@ function supabasePosterPath(posterUrl) {
 
 
 // Yerel poster kaydı (Supabase yoksa fallback): frontend/assets/posters altına yazar
+
+function localPosterPath(posterUrl) {
+    const p = String(posterUrl || '').trim();
+    if (!p.startsWith('/assets/posters/')) return null;
+    const name = path.basename(p);
+    if (!name) return null;
+    return path.join(__dirname, '..', 'frontend', 'assets', 'posters', name);
+}
+
+async function deletePosterFileIfAny(posterUrl) {
+    const posterPath = supabasePosterPath(posterUrl || '');
+    if (posterPath) {
+        await deleteSupabaseObject(posterPath).catch((e) => console.warn('Poster silinemedi (supabase):', e.message));
+        return;
+    }
+    const localPath = localPosterPath(posterUrl || '');
+    if (localPath) {
+        try { await fs.promises.unlink(localPath); } catch (e) { if (e && e.code !== 'ENOENT') console.warn('Poster silinemedi (local):', e.message); }
+    }
+}
+
 app.post('/api/uploads/poster-file', async (req, res) => {
     try {
         const user = await getAuthUser(req);
