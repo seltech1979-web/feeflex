@@ -5716,22 +5716,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 '</div>' +
             '</div>';
 
-        // Autoplay denemesi (tarayıcı izin verirse)
-        try {
-            const autoVideo = body.querySelector('video.player');
-            if (autoVideo) {
-                autoVideo.muted = true;
-                const p = autoVideo.play();
-                if (p && typeof p.catch === 'function') p.catch(function(){});
-            }
-            const ytFrameAuto = body.querySelector('iframe#movie-yt-player');
-            if (ytFrameAuto && ytFrameAuto.contentWindow) {
-                // YouTube iframe API play komutu (autoplay parametre yetmezse)
-                ytFrameAuto.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-                ytFrameAuto.contentWindow.postMessage('{"event":"command","func":"mute","args":""}', '*');
-            }
-        } catch (_) {}
-
         loadInlineComments(movie.id).then(function () {
             if (focusComments) focusInlineComments();
         });
