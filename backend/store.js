@@ -263,12 +263,14 @@ async function clearMovieLocalMediaUrls(movieId, fields) {
         if (!m) return null;
         if (fields && fields.poster_url === null) m.poster_url = null;
         if (fields && fields.trailer_url === null) m.trailer_url = null;
+        if (fields && fields.video_url === null) m.video_url = null;
         return m;
     }
     const sets = [];
     const values = [movieId];
-    if (fields && fields.poster_url === null) { values.push(null); sets.push(`poster_url = $${values.length}`); }
-    if (fields && fields.trailer_url === null) { values.push(null); sets.push(`trailer_url = $${values.length}`); }
+    if (fields && fields.poster_url === null) { values.push(null); sets.push(`poster_url = ${values.length}`); }
+    if (fields && fields.trailer_url === null) { values.push(null); sets.push(`trailer_url = ${values.length}`); }
+    if (fields && fields.video_url === null) { values.push(null); sets.push(`video_url = ${values.length}`); }
     if (!sets.length) return null;
     const { rows } = await pool.query(
         `update movies set ${sets.join(', ')} where id = $1 returning *`,
