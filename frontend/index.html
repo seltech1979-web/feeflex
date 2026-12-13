@@ -5404,7 +5404,7 @@ async function loadMovies() {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error(result.error || t("movies_error", { error: "" }));
+            throw new Error("movies_load_failed");
         }
 
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
@@ -5425,7 +5425,9 @@ async function loadMovies() {
     } catch (error) {
         homeMovies = [];
         homeTotal = 0;
-        container.innerHTML = '<p class="muted">' + escapeHtml(t("movies_error", { error: error.message })) + '</p>';
+        const detail = (error && error.message === 'movies_load_failed') ? '' : ((error && error.message) || '');
+        const text = detail ? t("movies_error", { error: detail }) : t("movies_error", { error: '' }).replace(/[:：]\s*$/, '').trim();
+        container.innerHTML = '<p class="muted">' + escapeHtml(text) + '</p>';
     }
 }
 
