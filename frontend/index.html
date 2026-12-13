@@ -6336,10 +6336,24 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             actionsHtml +
             ratingHtml +
             ((movie && movie.is_owner)
-                ? '<div class="modal-owner-actions" style="display:flex;gap:8px;margin:10px 0 6px;flex-wrap:nowrap;align-items:center;overflow-x:auto;">'
-                    + '<button type="button" class="btn" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;white-space:nowrap;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml((function(){ var d=getFeaturedDaysLeftForMovie(movie.id); return d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn"); })()) + '</button>'
+                ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:nowrap;align-items:center;overflow-x:auto;">'
+                    + (function(){
+                        var d = getFeaturedDaysLeftForMovie(movie.id);
+                        var dayText = d > 0 ? String(d) : '+';
+                        var title = escapeHtml((d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn")));
+                        return '<button type="button" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" aria-label="' + title + '" title="' + title + '" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')" style="position:relative;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;color:#f2d57e;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
+                          + '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="position:absolute;inset:0;">'
+                          + '<polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,16.8 5.5,21 7.5,14 2,9 9,9"></polygon>'
+                          + '</svg>'
+                          + '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;line-height:1;color:#f2d57e;text-shadow:0 0 2px #1b1428,0 0 2px #1b1428;">' + escapeHtml(dayText) + '</span>'
+                          + '</button>';
+                      })()
                     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">'
-                      + '<button type="button" class="btn" style="background:#7a2e2e;color:#fff;border:1px solid #a44;" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(t("delete")) + '</button>'
+                      + '<button type="button" aria-label="' + escapeHtml(t("delete")) + '" title="' + escapeHtml(t("delete")) + '" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')" style="width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;color:#ff7b7b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
+                        + '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
+                        + '<path d="M4 7h16"></path><path d="M9 7V5h6v2"></path><path d="M7 7l1 12h8l1-12"></path><path d="M10 11v5M14 11v5"></path>'
+                        + '</svg>'
+                      + '</button>'
                       + (function(){
                           var fsx = (window.lastProfileData && Array.isArray(window.lastProfileData.films)) ? window.lastProfileData.films : [];
                           var st = fsx.find(function(x){ return String(x && x.id) === String(movie.id); });
@@ -10117,7 +10131,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 1474203</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 239173e</span>
             </div>
         </div>
     </header>
