@@ -1154,11 +1154,15 @@ app.post("/api/movies/:id/hide", async (req, res) => {
             return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
 
-        // Gizlenen filmin poster dosyasını sil (Supabase veya local, best-effort)
+        // Gizlenen filmin poster/video dosyalarını sil (Supabase veya local, best-effort) + medya linklerini temizle
         if (movie.poster_url) {
             deletePosterFileIfAny(movie.poster_url).catch((e) => console.warn('Gizlenen film posteri silinemedi:', e.message));
-            clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
         }
+        const videoPath = supabasePosterPath(movie.video_url || '');
+        if (videoPath) {
+            deleteSupabaseObject(videoPath).catch((e) => console.warn('Gizlenen film videosu silinemedi:', e.message));
+        }
+        clearMovieLocalMediaUrls(movie.id, { poster_url: null, video_url: null }).catch(() => {});
         return res.json({ success: true });
     } catch (error) {
         console.error("Film gizleme hatası:", error);
