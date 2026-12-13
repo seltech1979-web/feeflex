@@ -6280,7 +6280,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             ((movie && movie.is_owner)
                 ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:wrap;">'
                     + '<button type="button" class="btn" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml((function(){ var d=getFeaturedDaysLeftForMovie(movie.id); return d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn"); })()) + '</button>'
-                    + '<button type="button" class="btn" style="background:#7a2e2e;color:#fff;border:1px solid #a44;" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\',\'' + escapeHtml(String(movie.title || '')).replace(/'/g, "\\'") + '\')">' + escapeHtml(t("delete")) + '</button>'
+                    + '<button type="button" class="btn" style="background:#7a2e2e;color:#fff;border:1px solid #a44;" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(t("delete")) + '</button>'
                   + '</div>'
                 : '') +
             '<div class="modal-actions">' + action + '</div>' +
@@ -7639,7 +7639,19 @@ async function deleteMyFilm(movieId, title) {
 async function ownerDeleteMovieFromModal(movieId, title) {
     const ids = (typeof getVisibleMovieIds === 'function') ? getVisibleMovieIds() : [];
     const idx = ids.indexOf(String(movieId || ''));
-    const ok = await hideMyFilm(movieId, title || '');
+    let resolvedTitle = title || '';
+    if (!resolvedTitle) {
+        const all = []
+            .concat(Array.isArray(homeMovies) ? homeMovies : [])
+            .concat(Array.isArray(discoverMovies) ? discoverMovies : []);
+        const found = all.find(function(m){ return String(m && m.id) === String(movieId); });
+        if (found && found.title) resolvedTitle = found.title;
+    }
+    if (!resolvedTitle) {
+        const h2 = document.querySelector('#movie-modal-body h2');
+        if (h2 && h2.textContent) resolvedTitle = h2.textContent.trim();
+    }
+    const ok = await hideMyFilm(movieId, resolvedTitle);
     if (!ok) return;
 
     // Silinen film sonrası modalı kapatma; sıradaki videoya geç
