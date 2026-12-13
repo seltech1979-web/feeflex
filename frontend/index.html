@@ -6303,8 +6303,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const safeTitle = escapeHtml(movie.title).replace(/'/g, "\\'");
         const creatorIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
         const creatorName = movie.creator_username ? escapeHtml(movie.creator_username) : '';
+        const creatorAvatar = movie.creator_avatar || '';
         const creatorHtml = creatorName
-            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorName.replace(/'/g, "\\'") + '\', this)">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorName) ? ' followed' : '') + '">' + creatorName + '</span></span>'
+            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorName.replace(/'/g, "\\'") + '\', this, \'' + creatorAvatar.replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorName) ? ' followed' : '') + '">' + creatorName + '</span></span>'
             : '';
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
