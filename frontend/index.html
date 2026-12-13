@@ -9282,68 +9282,40 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 var followedAvatarCache = {};
+var followedAvatarCache = {};
 async function getFollowedCreators() {
-    try {
-        var token = getSessionToken();
-        if (!token) return getFollowedCreatorsSync();
-        var res = await fetch(API_BASE + "/api/follows", { headers: { "Authorization": "Bearer " + token } });
-        var data = await res.json();
-        if (data.success) {
-            return (data.follows || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
-        }
-    } catch (e) {
-        // fallback to localStorage
-    }
-    return getFollowedCreatorsSync();
-}
-
-function getFollowedCreatorsSync() {
-    try {
-        var raw = JSON.parse(localStorage.getItem('feeflix_followed') || '[]');
-        if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'string') {
-            return raw.map(function(name) { return { n: name, a: followedAvatarCache[name] || '' }; });
-        }
-        return raw;
-    } catch (e) { return []; }
-}
-function saveFollowedCreatorsSync(arr) {
-    localStorage.setItem('feeflix_followed', JSON.stringify(arr));
+    var token = getSessionToken();
+    if (!token) return [];
+    var res = await fetch(API_BASE + "/api/follows", { headers: { "Authorization": "Bearer " + token } });
+    var data = await res.json();
+    if (!data.success) return [];
+    return (data.follows || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
 }
 function isCreatorFollowed(name) {
-    return getFollowedCreatorsSync().some(function(f) { return f.n === name; });
+    // Bu fonksiyon sadece render sırasında kullanılır; gerçek kontrol API üzerinden
+    return false;
 }
 async function saveFollowedCreator(name, add, avatar) {
     if (avatar) followedAvatarCache[name] = avatar;
-    try {
-        var token = getSessionToken();
-        if (token) {
-            if (add) {
-                await fetch(API_BASE + "/api/follows", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-                    body: JSON.stringify({ followed_creator: name, avatar_url: avatar || null })
-                });
-            } else {
-                await fetch(API_BASE + "/api/follows", {
-                    method: "DELETE",
-                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-                    body: JSON.stringify({ followed_creator: name })
-                });
-            }
-        }
-    } catch (e) {
-        // fallback to localStorage
-    }
-    var arr = getFollowedCreatorsSync();
+    var token = getSessionToken();
+    if (!token) return;
     if (add) {
-        if (!arr.some(function(f) { return f.n === name; })) arr.push({ n: name, a: avatar || '' });
+        await fetch(API_BASE + "/api/follows", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ followed_creator: name, avatar_url: avatar || null })
+        });
     } else {
-        arr = arr.filter(function(f) { return f.n !== name; });
+        await fetch(API_BASE + "/api/follows", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ followed_creator: name })
+        });
     }
-    saveFollowedCreatorsSync(arr);
 }
 async function toggleFollowCreator(name, el, avatar, piUid) {
-    var currently = isCreatorFollowed(name);
+    var currentList = await getFollowedCreators();
+    var currently = currentList.some(function(f) { return f.n === name; });
     if (!currently && (!avatar || avatar === '') && piUid) {
         try {
             var res = await fetch(API_BASE + "/api/users/lookup-by-pi-uid?pi_uid=" + encodeURIComponent(piUid));
