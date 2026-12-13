@@ -1211,7 +1211,7 @@ async function getUserByUsername(username) {
         return null;
     }
     const { rows } = await pool.query(
-        `select pi_uid, username, created_at from users where username = $1 limit 1`,
+        `select pi_uid, username, created_at, avatar_url from users where username = $1 limit 1`,
         [username]
     );
     return rows[0] || null;

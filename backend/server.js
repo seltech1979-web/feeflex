@@ -3271,6 +3271,18 @@ app.post("/api/admin/migrate-posters", async (req, res) => {
         return res.status(500).json({ success: false, error: error.message || "Migration başarısız." });
     }
 });
+app.get("/api/users/lookup", async (req, res) => {
+    try {
+        const username = String(req.query.username || '').trim();
+        if (!username) return res.status(400).json({ success: false, error: "username gerekli." });
+        const found = await getUserByUsername(username);
+        if (!found) return res.json({ success: true, user: null });
+        return res.json({ success: true, user: { username: found.username, avatar_url: found.avatar_url || '' } });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: "Kullanıcı bulunamadı." });
+    }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);

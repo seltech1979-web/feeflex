@@ -9343,6 +9343,15 @@ async function saveFollowedCreator(name, add, avatar) {
 }
 async function toggleFollowCreator(name, el, avatar) {
     var currently = isCreatorFollowed(name);
+    if (!currently && (!avatar || avatar === '')) {
+        try {
+            var res = await fetch(API_BASE + "/api/users/lookup?username=" + encodeURIComponent(name));
+            var data = await res.json();
+            if (data.success && data.user && data.user.avatar_url) {
+                avatar = data.user.avatar_url;
+            }
+        } catch (e) { /* ignore */ }
+    }
     await saveFollowedCreator(name, !currently, avatar);
     if (el) el.classList.toggle('followed', !currently);
     var nameSpan = el ? el.querySelector('.creator-name') : null;
