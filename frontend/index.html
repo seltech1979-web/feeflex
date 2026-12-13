@@ -7303,6 +7303,7 @@ async function loadAdminUsersUI() {
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Kullanıcılar alınamadı.');
         const rows = data.items || [];
+        rows.forEach(function(u){ if (u.username && u.avatar_url) followedAvatarCache[u.username] = u.avatar_url; });
         const onlineCount = Number(data.onlineCount || 0);
         if (badge) badge.textContent = onlineCount ? ('(' + onlineCount + ')') : '(0)';
         if (!rows.length) { box.innerHTML = '<p class="muted">Kullanıcı yok.</p>'; return; }
@@ -9282,6 +9283,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 
+var followedAvatarCache = {};
 async function getFollowedCreators() {
     if (typeof supabase !== 'undefined' && supabase) {
         try {
@@ -9292,7 +9294,7 @@ async function getFollowedCreators() {
                 .select('followed_creator, avatar_url')
                 .eq('follower_id', user.id);
             if (error) throw error;
-            return (data || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || '' }; });
+            return (data || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
         } catch (e) {
             // fallback to localStorage
         }
@@ -9304,7 +9306,7 @@ function getFollowedCreatorsSync() {
     try {
         var raw = JSON.parse(localStorage.getItem('feeflix_followed') || '[]');
         if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'string') {
-            return raw.map(function(name) { return { n: name, a: '' }; });
+            return raw.map(function(name) { return { n: name, a: followedAvatarCache[name] || '' }; });
         }
         return raw;
     } catch (e) { return []; }
@@ -9316,6 +9318,7 @@ function isCreatorFollowed(name) {
     return getFollowedCreatorsSync().some(function(f) { return f.n === name; });
 }
 async function saveFollowedCreator(name, add, avatar) {
+    if (avatar) followedAvatarCache[name] = avatar;
     if (typeof supabase !== 'undefined' && supabase) {
         try {
             const { data: { user } } = await supabase.auth.getUser();
