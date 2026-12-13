@@ -7800,7 +7800,14 @@ function refreshOwnerFeatureButton(movieId) {
     const id = movieId || btn.getAttribute('data-movie-id');
     if (!id) return;
     const days = getFeaturedDaysLeftForMovie(id);
-    btn.textContent = days > 0 ? (t('feature_btn') + ' (' + days + ')') : t('feature_btn');
+    const dayText = days > 0 ? String(days) : '+';
+    const title = (days > 0 ? (t('feature_btn') + ' (' + days + ')') : t('feature_btn'));
+    btn.setAttribute('aria-label', title);
+    btn.setAttribute('title', title);
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="position:absolute;inset:0;">'
+      + '<polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,16.8 5.5,21 7.5,14 2,9 9,9"></polygon>'
+      + '</svg>'
+      + '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;line-height:1;color:#f2d57e;text-shadow:0 0 2px #1b1428,0 0 2px #1b1428;">' + escapeHtml(dayText) + '</span>';
 }
 
 function closeFeatureModal() {
@@ -10131,7 +10138,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: d9f365a</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 6575837</span>
             </div>
         </div>
     </header>
