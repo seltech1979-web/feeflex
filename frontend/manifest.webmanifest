@@ -10,7 +10,7 @@
   "lang": "tr",
   "icons": [
     {
-      "src": "/assets/FeeFlix_new_ico.jpg",
+      "src": "/assets/FeeFlix_new_ico.jpg?v=2",
       "sizes": "1024x1024",
       "type": "image/jpeg",
       "purpose": "any maskable"
