@@ -7,3 +7,4 @@ backend/.env
 Thumbs.db
 chatgpt sohbeti.txt
 frontend/index_yedek.html
+frontend/config.js
