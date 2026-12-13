@@ -638,7 +638,7 @@ app.get("/api/movies", async (req, res) => {
             publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
         }
 
-        const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && m.video_available).map((m) => normalizeGenre(m.genre)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'en'));
+        const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && Boolean(m.video_url)).map((m) => normalizeGenre(m.genre)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'en'));
 
         const total = publicMovies.length;
         const pageRaw = parseInt(req.query.page || '0', 10);
