@@ -7645,7 +7645,7 @@ async function ownerDeleteMovieFromModal(movieId, title) {
     // Silinen film sonrası modalı kapatma; sıradaki videoya geç
     const nextIds = (typeof getVisibleMovieIds === 'function') ? getVisibleMovieIds() : [];
     if (!nextIds.length) {
-        closeAllModals();
+        closeMovie();
         return;
     }
 
@@ -7655,7 +7655,7 @@ async function ownerDeleteMovieFromModal(movieId, title) {
     if (nextId) {
         openMovie(nextId);
     } else {
-        closeAllModals();
+        closeMovie();
     }
 }
 
