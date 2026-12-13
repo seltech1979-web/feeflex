@@ -6301,7 +6301,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const creatorIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
         const creatorName = movie.creator_username ? escapeHtml(movie.creator_username) : '';
         const creatorHtml = creatorName
-            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '">' + creatorIcon + '<span class="action-count creator-name">' + creatorName + '</span></span>'
+            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorName.replace(/'/g, "\\'") + '\', this)">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorName) ? ' followed' : '') + '">' + creatorName + '</span></span>'
             : '';
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
@@ -9272,6 +9272,54 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 
+function getFollowedCreators() {
+    try { return JSON.parse(localStorage.getItem('feeflix_followed') || '[]'); } catch (e) { return []; }
+}
+function saveFollowedCreators(arr) {
+    localStorage.setItem('feeflix_followed', JSON.stringify(arr));
+}
+function isCreatorFollowed(name) {
+    return getFollowedCreators().includes(name);
+}
+function toggleFollowCreator(name, el) {
+    var arr = getFollowedCreators();
+    var idx = arr.indexOf(name);
+    if (idx >= 0) {
+        arr.splice(idx, 1);
+        if (el) el.classList.remove('followed');
+    } else {
+        arr.push(name);
+        if (el) el.classList.add('followed');
+    }
+    saveFollowedCreators(arr);
+    var nameSpan = el ? el.querySelector('.creator-name') : null;
+    if (nameSpan) {
+        nameSpan.style.color = isCreatorFollowed(name) ? '#7ee0a0' : '';
+    }
+    renderFollowedBar();
+}
+function renderFollowedBar() {
+    var bar = document.getElementById('followed-bar');
+    var items = document.getElementById('followed-items');
+    if (!bar || !items) return;
+    var followed = getFollowedCreators();
+    if (followed.length === 0) {
+        bar.style.display = 'none';
+        return;
+    }
+    bar.style.display = 'block';
+    items.innerHTML = followed.map(function (name) {
+        var initial = (name || '?').charAt(0).toUpperCase();
+        var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return '<div class="followed-item" title="' + safeName + '">' +
+            '<div class="followed-avatar">' + initial + '</div>' +
+            '<div class="followed-name">' + safeName + '</div>' +
+            '</div>';
+    }).join('');
+}
+
+renderFollowedBar();
+
 </script>
 	
     <title>FeeFlix - Watch. Create. Earn.</title>
@@ -10122,6 +10170,14 @@ document.addEventListener("DOMContentLoaded", function () {
         html[dir="rtl"] .film-link { text-align: right; }
         html[dir="rtl"] .hero h1 { direction: ltr; }
         .movie > p, .modal-card p, .license { unicode-bidi: plaintext; }
+        .followed-bar { padding: 8px 0; background: #160f20; overflow-x: auto; scrollbar-width: none; }
+        .followed-bar::-webkit-scrollbar { display: none; }
+        .followed-items { display: flex; gap: 12px; padding: 0 16px; }
+        .followed-item { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+        .followed-avatar { width: 48px; height: 48px; border-radius: 50%; background: #d9a441; color: #160f20; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; margin-bottom: 4px; overflow: hidden; border: 2px solid #f0c060; }
+        .followed-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .followed-name { font-size: 11px; color: #c9bfd8; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; line-height: 1.3; }
+        .creator-name.followed { color: #7ee0a0; }
     </style>
 </head>
 <body>
@@ -10166,6 +10222,9 @@ document.addEventListener("DOMContentLoaded", function () {
             <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
         </section>
 
+        <div class="followed-bar" id="followed-bar" role="region" aria-label="Takip edilenler" style="display:none;">
+            <div class="followed-items" id="followed-items"></div>
+        </div>
         <div class="sort-bar hero-sort-bar" role="group" aria-label="Film sıralaması">
             <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
             <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
