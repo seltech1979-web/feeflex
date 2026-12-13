@@ -1154,11 +1154,9 @@ app.post("/api/movies/:id/hide", async (req, res) => {
             return res.status(404).json({ success: false, error: "Film bulunamadı." });
         }
 
-        // Gizlenen filmin Supabase posterini sil (best-effort)
-        const posterPath = supabasePosterPath(movie.poster_url || '');
-        if (posterPath) {
-            deleteSupabaseObject(posterPath).catch((e) => console.warn('Gizlenen film posteri silinemedi:', e.message));
-            // poster_url'yi de temizle
+        // Gizlenen filmin poster dosyasını sil (Supabase veya local, best-effort)
+        if (movie.poster_url) {
+            deletePosterFileIfAny(movie.poster_url).catch((e) => console.warn('Gizlenen film posteri silinemedi:', e.message));
             clearMovieLocalMediaUrls(movie.id, { poster_url: null }).catch(() => {});
         }
         return res.json({ success: true });
@@ -2641,6 +2639,27 @@ function supabasePosterPath(posterUrl) {
 
 
 // Yerel poster kaydı (Supabase yoksa fallback): frontend/assets/posters altına yazar
+
+function localPosterPath(posterUrl) {
+    const p = String(posterUrl || '').trim();
+    if (!p.startsWith('/assets/posters/')) return null;
+    const name = path.basename(p);
+    if (!name) return null;
+    return path.join(__dirname, '..', 'frontend', 'assets', 'posters', name);
+}
+
+async function deletePosterFileIfAny(posterUrl) {
+    const posterPath = supabasePosterPath(posterUrl || '');
+    if (posterPath) {
+        await deleteSupabaseObject(posterPath).catch((e) => console.warn('Poster silinemedi (supabase):', e.message));
+        return;
+    }
+    const localPath = localPosterPath(posterUrl || '');
+    if (localPath) {
+        try { await fs.promises.unlink(localPath); } catch (e) { if (e && e.code !== 'ENOENT') console.warn('Poster silinemedi (local):', e.message); }
+    }
+}
+
 app.post('/api/uploads/poster-file', async (req, res) => {
     try {
         const user = await getAuthUser(req);
