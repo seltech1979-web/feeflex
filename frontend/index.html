@@ -7661,7 +7661,7 @@ async function ownerDeleteMovieFromModal(movieId, title) {
 
 async function hideMyFilm(movieId, title) {
     const token = getSessionToken();
-    if (!token) { alert(t('alert_login_required')); return; }
+    if (!token) { alert(t('alert_login_required')); return false; }
     const name = title || '';
     const msg = t('confirm_remove_film').replace('{title}', name);
     if (!confirm(msg)) return false;
@@ -7673,10 +7673,12 @@ async function hideMyFilm(movieId, title) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) throw new Error(data.error || t('alert_movie_remove_failed'));
         await loadProfile();
-        loadMovies();
+        await loadMovies();
+        return true;
     } catch (err) {
         console.error(err);
         alert((err && err.message) ? err.message : t('alert_movie_remove_failed'));
+        return false;
     }
 }
 
