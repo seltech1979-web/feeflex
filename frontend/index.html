@@ -7319,12 +7319,13 @@ async function loadAdminUsersUI() {
                     lastSeenText = hours + 'sa önce';
                 }
                 var isFollowed = isCreatorFollowed(name);
+                var nameColor = isFollowed ? (online ? '#00FF00' : '#7ee0a0') : (online ? '#7CFC00' : '#d8d0e6');
                 return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">' +
                     '<div style="cursor:pointer;" onclick="toggleFollowCreator(\'' + name.replace(/'/g, "\\'") + '\', this)" title="Takip Et / Bırak">' +
                     avatar +
-                    '<div style="font-size:10px;margin-top:4px;color:' + (isFollowed ? '#7ee0a0' : '#b8afc8') + ';font-weight:bold;">' + (isFollowed ? 'Takip Ediliyor' : 'Takip Et') + '</div>' +
+                    '<div style="font-size:10px;margin-top:4px;color:' + nameColor + ';font-weight:bold;">' + (isFollowed ? 'Takip Ediliyor' : 'Takip Et') + '</div>' +
                     '</div>' +
-                    '<div style="font-size:12px;line-height:1.2;word-break:break-word;max-width:96px;' + nameStyle + '">@' + escapeHtml(name) + '</div>' +
+                    '<div style="font-size:12px;line-height:1.2;word-break:break-word;max-width:96px;color:' + nameColor + '">@' + escapeHtml(name) + '</div>' +
                     '<div style="font-size:8pt;line-height:1.2;color:#b8afc8;">' + escapeHtml(lastSeenText) + '</div>' +
                 '</div>';
             }).join('') +
