@@ -333,7 +333,7 @@ const I18N = {
         "my_share": "Senin Payın",
         "my_earnings": "Senin Kazancın",
         "my_earnings_viewer": "İzleme kazancı",
-        "my_earnings_creator": "Yükleyici kazancı",
+        "my_earnings_creator": "Üretici kazancı",
         "my_earnings_popularity": "Popülerlik kazancı",
         "my_earnings_total": "Toplam kazanç",
         "revenue_empty": "Henüz izlenme verisi yok. Aboneler film izledikçe burada birikir.",
@@ -6328,9 +6328,19 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             actionsHtml +
             ratingHtml +
             ((movie && movie.is_owner)
-                ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:wrap;">'
+                ? '<div class="modal-owner-actions" style="display:flex;gap:10px;margin:10px 0 6px;flex-wrap:wrap;align-items:center;">'
                     + '<button type="button" class="btn" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" style="background:#3b2a10;color:#f2d57e;border:1px solid #8a6a2a;" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml((function(){ var d=getFeaturedDaysLeftForMovie(movie.id); return d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn"); })()) + '</button>'
                     + '<button type="button" class="btn" style="background:#7a2e2e;color:#fff;border:1px solid #a44;" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')">' + escapeHtml(t("delete")) + '</button>'
+                    + (function(){
+                        var fsx = (window.lastProfileData && Array.isArray(window.lastProfileData.films)) ? window.lastProfileData.films : [];
+                        var st = fsx.find(function(x){ return String(x && x.id) === String(movie.id); });
+                        var last = st ? Number(st.lastMonthPi || 0) : 0;
+                        var total = st ? Number(st.allTimePi || 0) : 0;
+                        return '<div style="display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:12px;color:#f3ecdf;min-width:110px;">'
+                          + '<div>' + escapeHtml(formatPiExact(last)) + ' Pi</div>'
+                          + '<div>' + escapeHtml(formatPiExact(total)) + ' Pi</div>'
+                          + '</div>';
+                      })()
                   + '</div>'
                 : '') +
             '<div class="modal-actions">' + action + '</div>' +
@@ -10096,7 +10106,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 47da392</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: 85f07e3</span>
             </div>
         </div>
     </header>
