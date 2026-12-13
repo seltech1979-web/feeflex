@@ -10682,11 +10682,9 @@ async function renderFollowedBar() {
         </div>
     </div>
 <script src="./config.js"></script>
-</body>
-</html>
-           </div>
-            <div id="notif-list" class="notif-list"><p class="muted" style="padding:12px 0;">Bildirim yok.</p></div>
-        </div>
-    </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const supabase = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+</script>
 </body>
 </html>
