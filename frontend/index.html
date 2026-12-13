@@ -259,6 +259,7 @@ const I18N = {
         "rate_login": "Puan vermek için giriş yap.",
         "comment_delete": "Sil",
         "comment_report": "Bildir",
+        "comment_report_reason": "Bildir - neden? (isteğe bağlı)",
         "comment_reported": "Rapor gönderildi.",
         "comment_delete_confirm": "Yorum silinsin mi?",
         "status_completed": "Tamamlandı",
@@ -635,6 +636,7 @@ const I18N = {
         "rate_login": "Sign in to rate.",
         "comment_delete": "Delete",
         "comment_report": "Report",
+        "comment_report_reason": "Report - reason? (optional)",
         "comment_reported": "Report sent.",
         "comment_delete_confirm": "Delete this comment?",
         "status_completed": "Completed",
@@ -1132,6 +1134,7 @@ const I18N = {
         "rate_login": "Inicia sesión para calificar.",
         "comment_delete": "Eliminar",
         "comment_report": "Reportar",
+        "comment_report_reason": "Reportar - ¿motivo? (opcional)",
         "comment_reported": "Reporte enviado.",
         "comment_delete_confirm": "¿Eliminar este comentario?",
         "upload_avatar": "Subir avatar",
@@ -1508,6 +1511,7 @@ const I18N = {
         "rate_login": "سجّل الدخول للتقييم.",
         "comment_delete": "حذف",
         "comment_report": "إبلاغ",
+        "comment_report_reason": "إبلاغ - السبب؟ (اختياري)",
         "comment_reported": "تم إرسال البلاغ.",
         "comment_delete_confirm": "هل تريد حذف هذا التعليق؟",
         "upload_avatar": "رفع صورة",
@@ -1884,6 +1888,7 @@ const I18N = {
         "rate_login": "登录后即可评分。",
         "comment_delete": "删除",
         "comment_report": "举报",
+        "comment_report_reason": "举报 - 原因？（可选）",
         "comment_reported": "举报已发送。",
         "comment_delete_confirm": "删除这条评论？",
         "upload_avatar": "上传头像",
@@ -2260,6 +2265,7 @@ const I18N = {
         "rate_login": "평가하려면 로그인하세요.",
         "comment_delete": "삭제",
         "comment_report": "신고",
+        "comment_report_reason": "신고 - 사유? (선택 사항)",
         "comment_reported": "신고가 전송되었습니다.",
         "comment_delete_confirm": "이 댓글을 삭제할까요?",
         "upload_avatar": "아바타 업로드",
@@ -2636,6 +2642,7 @@ const I18N = {
         "rate_login": "Connectez-vous pour noter.",
         "comment_delete": "Supprimer",
         "comment_report": "Signaler",
+        "comment_report_reason": "Signaler - raison ? (facultatif)",
         "comment_reported": "Signalement envoyé.",
         "comment_delete_confirm": "Supprimer ce commentaire ?",
         "upload_avatar": "Téléverser un avatar",
@@ -3011,6 +3018,7 @@ const I18N = {
         "rate_login": "Melde dich an, um zu bewerten.",
         "comment_delete": "Löschen",
         "comment_report": "Melden",
+        "comment_report_reason": "Melden - Grund? (optional)",
         "comment_reported": "Meldung gesendet.",
         "comment_delete_confirm": "Diesen Kommentar löschen?",
         "upload_avatar": "Avatar hochladen",
@@ -3388,6 +3396,7 @@ const I18N = {
         "rate_login": "Войдите, чтобы оценить.",
         "comment_delete": "Удалить",
         "comment_report": "Пожаловаться",
+        "comment_report_reason": "Пожаловаться - причина? (необязательно)",
         "comment_reported": "Жалоба отправлена.",
         "comment_delete_confirm": "Удалить этот комментарий?",
         "upload_avatar": "Загрузить аватар",
@@ -3721,6 +3730,7 @@ const I18N = {
         "rate_login": "Logga in för att betygsätta.",
         "comment_delete": "Ta bort",
         "comment_report": "Anmäl",
+        "comment_report_reason": "Anmäl - orsak? (valfritt)",
         "comment_reported": "Rapport skickad.",
         "comment_delete_confirm": "Ta bort den här kommentaren?",
         "upload_avatar": "Ladda upp avatar",
@@ -8610,9 +8620,10 @@ async function deleteOwnComment(commentId) {
 
 async function reportCommentAction(commentId) {
     if (!getSessionToken()) { alert(t("comment_login")); return; }
-    const reason = prompt(t("comment_report") + " (neden?)") || "";
+    const reason = prompt(t("comment_report_reason") || t("comment_report"));
+    if (reason === null) return; // Cancel: rapor gönderme
     try {
-        await apiPost("/api/comments/" + encodeURIComponent(commentId) + "/report", { reason: reason });
+        await apiPost("/api/comments/" + encodeURIComponent(commentId) + "/report", { reason: String(reason || "").trim() });
         alert(t("comment_reported"));
     } catch (error) {
         console.error("Rapor gönderilemedi:", error);
@@ -10106,7 +10117,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: f4d1752</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">deploy: c5e5ffd</span>
             </div>
         </div>
     </header>
