@@ -4590,6 +4590,7 @@ let homeMovies = [];
 let homeVisibleMovieIds = [];
 let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
+let followedCreatorFilter = '';
 let homeSort = "newest";
 let movieSearch = "";
 let movieGenre = "";
@@ -5075,13 +5076,13 @@ function onMovieFilterChange() {
 function loadPrevMovies() {
     if (moviePage <= 0) return;
     moviePage--;
-    loadMovies();
+    if (followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadMoreMovies() {
     moviePage++;
-    loadMovies();
+    if (followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -5092,12 +5093,33 @@ function renderHomeMovies() {
 
     refreshGenreFilter();
 
-    // Server-side paging/filtre/sort kullanılıyor; homeMovies zaten mevcut sayfa.
+    const inFollowedMode = !!followedCreatorFilter;
+
+    // Server-side paging/filtre/sort kullaniliyor; homeMovies zaten mevcut sayfa.
     let filtered = Array.isArray(homeMovies) ? homeMovies.slice() : [];
 
-    // Ayar etkinse ve Son Eklenenler seçiliyse: bu ay izlenenleri en alta al
-    // Aylık/Genel Popülerlikte bu ayar yok sayılır
-    if (rewatchWatchedEnabled && homeSort === "newest") {
+    if (inFollowedMode) {
+        const fc = followedCreatorFilter.toLowerCase();
+        filtered = filtered.filter(function (m) {
+            return String(m.creator_username || '').toLowerCase() === fc;
+        });
+        filtered.sort(function (a, b) {
+            const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+            if (diff !== 0) return diff;
+            return Number(b.view_count || 0) - Number(a.view_count || 0);
+        });
+        if (rewatchWatchedEnabled) {
+            const unwatched = [];
+            const watched = [];
+            filtered.forEach(function (m) {
+                if (isWatchedThisMonth(m.id)) watched.push(m);
+                else unwatched.push(m);
+            });
+            filtered = unwatched.concat(watched);
+        }
+    } else if (rewatchWatchedEnabled && homeSort === "newest") {
+        // Ayar etkinse ve Son Eklenenler seciliyse: bu ay izlenenleri en alta al
+        // Aylik/Genel Populerlikte bu ayar yok sayilir
         const unwatched = [];
         const watched = [];
         filtered.forEach(function (m) {
@@ -5109,17 +5131,18 @@ function renderHomeMovies() {
 
     const start = moviePage * MOVIE_PAGE_SIZE;
     const end = start + MOVIE_PAGE_SIZE;
-    let visible = filtered; // server zaten sayfayı verdi
+    const inFollowedModePaging = !!followedCreatorFilter;
+    let visible = inFollowedModePaging ? filtered.slice(start, end) : filtered; // server zaten sayfayi verdi (normal mod)
 
     const loadMoreBtn = document.getElementById("load-more-btn");
     const loadPrevBtn = document.getElementById("load-prev-btn");
-    const total = Number(homeTotal || filtered.length || 0);
-    const useRewatchGrouping = (homeSort === "newest" && rewatchWatchedEnabled);
-    if (homeSort === "monthly" || homeSort === "all" || useRewatchGrouping) {
+    const total = inFollowedModePaging ? filtered.length : Number(homeTotal || filtered.length || 0);
+    const useRewatchGrouping = (!inFollowedModePaging && homeSort === "newest" && rewatchWatchedEnabled);
+    if (!inFollowedModePaging && (homeSort === "monthly" || homeSort === "all" || useRewatchGrouping)) {
         if (loadMoreBtn) loadMoreBtn.style.display = "none";
         if (loadPrevBtn) loadPrevBtn.style.display = "none";
     } else {
-        // Son Eklenenler: iki buton da görünür
+        // Son Eklenenler veya takip edilen üretici modu: iki buton da görünür
         if (loadMoreBtn) {
             loadMoreBtn.style.display = (total > 0 && end < total ? "inline-block" : "none");
             loadMoreBtn.textContent = t("load_more");
@@ -5266,8 +5289,43 @@ function syncHomeSearchGenreLock() {
     }
 }
 
+function syncFollowedFilterUi() {
+    document.querySelectorAll(".sort-btn").forEach(function (button) {
+        const isNewest = button.getAttribute("data-sort") === "newest";
+        const dim = !!followedCreatorFilter && isNewest;
+        button.classList.toggle("is-filter-passive", dim);
+        button.style.opacity = dim ? "0.45" : "";
+    });
+}
+
+function selectFollowedCreator(name) {
+    const next = String(name || '').trim();
+    if (!next) return;
+    if (followedCreatorFilter && followedCreatorFilter.toLowerCase() === next.toLowerCase()) {
+        followedCreatorFilter = '';
+    } else {
+        followedCreatorFilter = next;
+        moviePage = 0;
+        // Seçili üretici modunda normal sort butonları pasif görünür
+    }
+    renderFollowedBar();
+    document.querySelectorAll(".sort-btn").forEach(function (button) {
+        button.classList.toggle("active", !followedCreatorFilter && button.getAttribute("data-sort") === homeSort);
+    });
+    syncFollowedFilterUi();
+    syncHomeSearchGenreLock();
+    loadMovies();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
+
+    // Takip filtresi aktifken herhangi bir sort butonu filtreyi kaldırır ve normal moda döner
+    if (followedCreatorFilter) {
+        followedCreatorFilter = '';
+        renderFollowedBar();
+    }
 
     homeSort = sort;
     moviePage = 0;
@@ -5276,6 +5334,7 @@ function setHomeSort(sort) {
         button.classList.toggle("active", button.getAttribute("data-sort") === sort);
     });
 
+    syncFollowedFilterUi();
     syncHomeSearchGenreLock();
     loadMovies();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -6011,12 +6070,13 @@ async function loadMovies() {
         const lang = encodeURIComponent(currentLang || 'tr');
         const params = new URLSearchParams();
         params.set('lang', currentLang || 'tr');
-        const useRewatchGrouping = (homeSort === 'newest' && rewatchWatchedEnabled);
-        params.set('sort', homeSort || 'newest');
-        params.set('page', String(useRewatchGrouping ? 0 : (moviePage || 0)));
-        params.set('limit', (homeSort === 'monthly' || homeSort === 'all') ? '50' : (useRewatchGrouping ? '500' : String(MOVIE_PAGE_SIZE)));
-        if (movieSearch) params.set('search', movieSearch);
-        if (movieGenre) params.set('genre', movieGenre);
+        const useFollowedCreatorMode = !!followedCreatorFilter;
+        const useRewatchGrouping = (!useFollowedCreatorMode && homeSort === 'newest' && rewatchWatchedEnabled);
+        params.set('sort', useFollowedCreatorMode ? 'all' : (homeSort || 'newest'));
+        params.set('page', String((useFollowedCreatorMode || useRewatchGrouping) ? 0 : (moviePage || 0)));
+        params.set('limit', (useFollowedCreatorMode || homeSort === 'monthly' || homeSort === 'all') ? '500' : (useRewatchGrouping ? '500' : String(MOVIE_PAGE_SIZE)));
+        if (!useFollowedCreatorMode && movieSearch) params.set('search', movieSearch);
+        if (!useFollowedCreatorMode && movieGenre) params.set('genre', movieGenre);
         const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
         const result = await response.json();
 
@@ -9353,16 +9413,17 @@ async function renderFollowedBar() {
     }
     bar.style.display = 'block';
     items.innerHTML = followed.map(function (f) {
-        var name = f.n || '?';
-        var avatar = f.a || '';
+        var name = (typeof f === 'object' && f) ? (f.n || '?') : (f || '?');
+        var avatar = (typeof f === 'object' && f) ? (f.a || '') : '';
         var initial = name.charAt(0).toUpperCase();
-        var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var isSel = followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase();
         var avatarHtml = avatar
             ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
             : initial;
-        return '<div class="followed-item" title="' + safeName + '">' +
-            '<div class="followed-avatar">' + avatarHtml + '</div>' +
-            '<div class="followed-name">' + safeName + '</div>' +
+        return '<div class="followed-item' + (isSel ? ' selected' : '') + '" title="' + safeName + '" onclick="selectFollowedCreator(this.dataset.name)" data-name="' + safeName + '" style="cursor:pointer;' + (isSel ? 'outline:2px solid #e3b341;border-radius:10px;' : '') + '">' +
+            '<div class="followed-avatar" style="' + (isSel ? 'border:2px solid #e3b341;' : '') + '">' + avatarHtml + '</div>' +
+            '<div class="followed-name" style="' + (isSel ? 'color:#e3b341;font-weight:700;' : '') + '">' + safeName + '</div>';
             '</div>';
     }).join('');
 }
@@ -10249,7 +10310,7 @@ async function renderFollowedBar() {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 63d8873</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: c7aaa02</span>
             </div>
         </div>
     </header>
