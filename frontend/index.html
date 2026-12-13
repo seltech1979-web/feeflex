@@ -247,9 +247,9 @@ const I18N = {
         "upload_avatar": "Avatar yükle",
         "settings": "Ayarlar",
         "settings_rewatch": "Bu ay izlenenleri en alta al",
-        "hand_preference": "El tercihi",
-        "hand_left": "Sol el",
-        "hand_right": "Sağ el",
+        "hand_preference": "Sonraki Filme Kaydırma Seçimi",
+        "hand_left": "Sol el-Sol Kenar",
+        "hand_right": "Sağ el-Sağ-Kenar",
         "nav_next": "Sonraki",
         "nav_prev": "Önceki",
         "creator_apply": "İçerik Üreticisi Olma Başvurusu",
@@ -10037,15 +10037,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 </label>
                 <p class="muted" style="font-size:13px;margin-top:8px;">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
                 <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;margin-top:16px;">
-                    <span style="font-weight:bold;">El tercihi:</span>
+                    <span style="font-weight:bold;">Sonraki Filme Kaydırma Seçimi:</span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:20px;">
                     <input type="radio" name="hand-pref" id="hand-left" value="left" onchange="saveHandPreference('left')" />
-                    <span>Sol el</span>
+                    <span>Sol el-Sol Kenar</span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:20px;">
                     <input type="radio" name="hand-pref" id="hand-right" value="right" onchange="saveHandPreference('right')" />
-                    <span>Sağ el</span>
+                    <span>Sağ el-Sağ-Kenar</span>
                 </label>
                 <p class="muted" style="font-size:13px;margin-top:8px;margin-left:20px;">Sol el: sol buton → sonraki film · sağ buton → önceki film. Sağ el: ters.</p>
             </div>
