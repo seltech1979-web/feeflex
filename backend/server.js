@@ -656,7 +656,7 @@ app.get("/api/movies", async (req, res) => {
         const limitRaw = parseInt(req.query.limit || '0', 10);
         const hasPaging = Number.isFinite(limitRaw) && limitRaw > 0;
         const page = Number.isFinite(pageRaw) && pageRaw >= 0 ? pageRaw : 0;
-        const limit = hasPaging ? Math.min(limitRaw, 50) : total;
+        const limit = hasPaging ? Math.min(limitRaw, 500) : total;
         const start = hasPaging ? page * limit : 0;
         const items = hasPaging ? publicMovies.slice(start, start + limit) : publicMovies;
 

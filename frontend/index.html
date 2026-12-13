@@ -5058,7 +5058,8 @@ function renderHomeMovies() {
     const loadMoreBtn = document.getElementById("load-more-btn");
     const loadPrevBtn = document.getElementById("load-prev-btn");
     const total = Number(homeTotal || filtered.length || 0);
-    if (homeSort === "monthly" || homeSort === "all") {
+    const useRewatchGrouping = (homeSort === "newest" && rewatchWatchedEnabled);
+    if (homeSort === "monthly" || homeSort === "all" || useRewatchGrouping) {
         if (loadMoreBtn) loadMoreBtn.style.display = "none";
         if (loadPrevBtn) loadPrevBtn.style.display = "none";
     } else {
@@ -5941,9 +5942,10 @@ async function loadMovies() {
         const lang = encodeURIComponent(currentLang || 'tr');
         const params = new URLSearchParams();
         params.set('lang', currentLang || 'tr');
+        const useRewatchGrouping = (homeSort === 'newest' && rewatchWatchedEnabled);
         params.set('sort', homeSort || 'newest');
-        params.set('page', String(moviePage || 0));
-        params.set('limit', (homeSort === 'monthly' || homeSort === 'all') ? '50' : String(MOVIE_PAGE_SIZE));
+        params.set('page', String(useRewatchGrouping ? 0 : (moviePage || 0)));
+        params.set('limit', (homeSort === 'monthly' || homeSort === 'all') ? '50' : (useRewatchGrouping ? '500' : String(MOVIE_PAGE_SIZE)));
         if (movieSearch) params.set('search', movieSearch);
         if (movieGenre) params.set('genre', movieGenre);
         const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
