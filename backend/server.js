@@ -123,6 +123,42 @@ const UPLOAD_FEE = Number(process.env.UPLOAD_FEE || 0.25);
 // Arayüzde desteklenen diller (frontend/index.html ile aynı)
 const SUPPORTED_LANGUAGES = ["tr", "en", "es", "ar", "zh", "ko", "fr", "de", "ru", "sv"];
 
+const CANONICAL_GENRES = [
+  { en: "Shorts", aliases: ["shorts","shorts (kısa film)","shorts (kisa film)","kısa film","kisa film","kisafilm","cortos","أفلام قصيرة","短片","단편","courts métrages","kurzfilme","короткометражки","kortfilmer"] },
+  { en: "Action", aliases: ["action","aksiyon","acción","أكشن","动作","액션"] },
+  { en: "Adventure", aliases: ["adventure","macera","aventura","مغامرة","冒险","모험"] },
+  { en: "Comedy", aliases: ["comedy","komedi","comedia","كوميديا","喜剧","코미디","comédie","komödie","комедия"] },
+  { en: "Drama", aliases: ["drama","dram","دراما","剧情","드라마","драма"] },
+  { en: "Horror", aliases: ["horror","korku","terror","رعب","恐怖","공포","horreur","ужасы","skräck"] },
+  { en: "Thriller", aliases: ["thriller","gerilim","suspenso","إثارة","惊悚","스릴러","триллер"] },
+  { en: "Science Fiction", aliases: ["science fiction","sci-fi","bilim kurgu","ciencia ficción","خيال علمي","科幻","sf","science-fiction","научная фантастика"] },
+  { en: "Fantasy", aliases: ["fantasy","fantastik","fantasía","فانتازيا","奇幻","판타지","fantastique","фэнтези"] },
+  { en: "Romance", aliases: ["romance","romantik","رومانسي","爱情","로맨스","romanze","романтика"] },
+  { en: "Crime", aliases: ["crime","suç","suc","crimen","جريمة","犯罪","범죄","krimi","криминал","kriminal"] },
+  { en: "Mystery", aliases: ["mystery","gizem","misterio","غموض","悬疑","미스터리","mystère","детектив","mysterium"] },
+  { en: "Documentary", aliases: ["documentary","belgesel","documental","وثائقي","纪录片","다큐멘터리","documentaire","dokumentation","документальный","dokumentär"] },
+  { en: "Animation", aliases: ["animation","animasyon","animación","رسوم متحركة","动画","애니메이션","анимация"] },
+  { en: "Family", aliases: ["family","aile","familiar","عائلي","家庭","가족","famille","familie","семейный","familj"] },
+  { en: "Biography", aliases: ["biography","biyografi","biografía","سيرة ذاتية","传记","전기","biographie","biografie","биография","biografi"] },
+  { en: "History", aliases: ["history","tarih","historia","تاريخ","历史","역사","histoire","geschichte","история"] },
+  { en: "War", aliases: ["war","savaş","savas","guerra","حرب","战争","전쟁","guerre","krieg","военный","krig"] },
+  { en: "Western", aliases: ["western","غربي","西部","서부","вестерн"] },
+  { en: "Musical", aliases: ["musical","müzikal","muzikal","موسيقي","موسيقى","音乐","뮤지컬","мюзикл","musikal"] },
+  { en: "Sports", aliases: ["sports","sport","spor","deportes","رياضة","体育","스포츠","спорт"] }
+];
+
+function normalizeGenre(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  const lc = raw.toLowerCase();
+  for (const g of CANONICAL_GENRES) {
+    if (g.en.toLowerCase() === lc) return g.en;
+    if ((g.aliases || []).some(a => String(a).toLowerCase() === lc)) return g.en;
+  }
+  return raw;
+}
+
+
 // Pi Server API Key: önce ortam değişkeni, yoksa veritabanı ayarı (settings)
 let piApiKeyCache = { value: process.env.PI_API_KEY || "", at: 0 };
 
@@ -601,7 +637,7 @@ app.get("/api/movies", async (req, res) => {
             publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
         }
 
-        const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && m.video_available).map((m) => String(m.genre || '').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'tr'));
+        const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && m.video_available).map((m) => normalizeGenre(m.genre)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'en'));
 
         const total = publicMovies.length;
         const pageRaw = parseInt(req.query.page || '0', 10);
@@ -616,7 +652,7 @@ app.get("/api/movies", async (req, res) => {
         const liteMovies = items.map((m) => ({
             id: m.id,
             title: m.title,
-            genre: m.genre,
+            genre: normalizeGenre(m.genre),
             poster_url: m.poster_url,
             duration_seconds: m.duration_seconds,
             release_year: m.release_year,
@@ -738,7 +774,7 @@ app.put("/api/movies/:id", async (req, res) => {
         }
 
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
-        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const genre = normalizeGenre(String((req.body && req.body.genre) || '').trim()).slice(0, 60);
         const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
         const video_url = String((req.body && req.body.video_url) || '').trim();
         const poster_url = String((req.body && req.body.poster_url) || '').trim();
@@ -892,7 +928,7 @@ app.post("/api/movies", async (req, res) => {
         }
 
         const title = String((req.body && req.body.title) || '').trim().slice(0, 120);
-        const genre = String((req.body && req.body.genre) || '').trim().slice(0, 60);
+        const genre = normalizeGenre(String((req.body && req.body.genre) || '').trim()).slice(0, 60);
         const description = String((req.body && req.body.description) || '').trim().slice(0, 2000);
         const video_url = String((req.body && req.body.video_url) || '').trim();
         const poster_url = String((req.body && req.body.poster_url) || '').trim();

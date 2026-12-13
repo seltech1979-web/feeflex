@@ -4812,13 +4812,13 @@ function getFilteredHomeMovies() {
     const genre = movieGenre.trim().toLowerCase();
 
     return sortedHomeMovies().filter(function (movie) {
-        if (genre && String(movie.genre || "").toLowerCase() !== genre) return false;
+        if (genre && normalizeGenreValue(movie.genre).toLowerCase() !== normalizeGenreValue(genre).toLowerCase()) return false;
         if (!q) return true;
 
         const hay = [
             movie.title || "",
             movie.description || "",
-            movie.genre || "",
+            genreLabel(movie.genre),
             movie.creator_username || ""
         ].join(" ").toLowerCase();
 
@@ -4826,28 +4826,126 @@ function getFilteredHomeMovies() {
     });
 }
 
+
+function normalizeGenreValue(input){
+  const raw = String(input||'').trim(); if(!raw) return '';
+  const lc = raw.toLowerCase();
+  for (const g of FIXED_GENRES) if (String(g.value).toLowerCase()===lc) return g.value;
+  const legacy = {
+    'shorts (kısa film)':'Shorts','shorts (kisa film)':'Shorts','kısa film':'Shorts','kisa film':'Shorts','kisafilm':'Shorts','cortos':'Shorts','短片':'Shorts','단편':'Shorts','kurzfilme':'Shorts','короткометражки':'Shorts','kortfilmer':'Shorts','courts métrages':'Shorts',
+    'aksiyon':'Action','acción':'Action','أكشن':'Action','动作':'Action','액션':'Action',
+    'macera':'Adventure','aventura':'Adventure','مغامرة':'Adventure','冒险':'Adventure','모험':'Adventure',
+    'komedi':'Comedy','comedia':'Comedy','كوميديا':'Comedy','喜剧':'Comedy','코미디':'Comedy','comédie':'Comedy','komödie':'Comedy','комедия':'Comedy',
+    'dram':'Drama','دراما':'Drama','剧情':'Drama','드라마':'Drama','драма':'Drama',
+    'korku':'Horror','terror':'Horror','رعب':'Horror','恐怖':'Horror','공포':'Horror','horreur':'Horror','ужасы':'Horror','skräck':'Horror',
+    'gerilim':'Thriller','suspenso':'Thriller','إثارة':'Thriller','惊悚':'Thriller','스릴러':'Thriller','триллер':'Thriller',
+    'bilim kurgu':'Science Fiction','ciencia ficción':'Science Fiction','خيال علمي':'Science Fiction','科幻':'Science Fiction','sf':'Science Fiction','научная фантастика':'Science Fiction','science-fiction':'Science Fiction',
+    'fantastik':'Fantasy','fantasía':'Fantasy','فانتازيا':'Fantasy','奇幻':'Fantasy','판타지':'Fantasy','fantastique':'Fantasy','фэнтези':'Fantasy',
+    'romantik':'Romance','رومانسي':'Romance','爱情':'Romance','로맨스':'Romance','romanze':'Romance','романтика':'Romance',
+    'suç':'Crime','suc':'Crime','crimen':'Crime','جريمة':'Crime','犯罪':'Crime','범죄':'Crime','krimi':'Crime','криминал':'Crime','kriminal':'Crime',
+    'gizem':'Mystery','misterio':'Mystery','غموض':'Mystery','悬疑':'Mystery','미스터리':'Mystery','mystère':'Mystery','детектив':'Mystery','mysterium':'Mystery',
+    'belgesel':'Documentary','documental':'Documentary','وثائقي':'Documentary','纪录片':'Documentary','다큐멘터리':'Documentary','documentaire':'Documentary','dokumentation':'Documentary','документальный':'Documentary','dokumentär':'Documentary',
+    'animasyon':'Animation','animación':'Animation','رسوم متحركة':'Animation','动画':'Animation','애니메이션':'Animation','анимация':'Animation',
+    'aile':'Family','familiar':'Family','عائلي':'Family','家庭':'Family','가족':'Family','famille':'Family','familie':'Family','семейный':'Family','familj':'Family',
+    'biyografi':'Biography','biografía':'Biography','سيرة ذاتية':'Biography','传记':'Biography','전기':'Biography','biographie':'Biography','biografie':'Biography','биография':'Biography','biografi':'Biography',
+    'tarih':'History','historia':'History','تاريخ':'History','历史':'History','역사':'History','histoire':'History','geschichte':'History','история':'History',
+    'savaş':'War','savas':'War','guerra':'War','حرب':'War','战争':'War','전쟁':'War','guerre':'War','krieg':'War','военный':'War','krig':'War',
+    'western':'Western','غربي':'Western','西部':'Western','서부':'Western','вестерн':'Western',
+    'müzikal':'Musical','muzikal':'Musical','موسيقي':'Musical','音乐':'Musical','뮤지컬':'Musical','мюзикл':'Musical','musikal':'Musical',
+    'spor':'Sports','sport':'Sports','deportes':'Sports','رياضة':'Sports','体育':'Sports','스포츠':'Sports','спорт':'Sports'
+  };
+  return legacy[lc] || raw;
+}
+function genreLabel(input){
+  const canon = normalizeGenreValue(input);
+  const g = FIXED_GENRES.find(x=>String(x.value).toLowerCase()===String(canon).toLowerCase());
+  return g ? (t(g.key) || g.value) : (String(input||'').trim());
+}
 const FIXED_GENRES = [
-    { value: "Shorts (Kısa Film)", key: "genre_shorts" },
-    { value: "Aksiyon", key: "genre_action" },
-    { value: "Macera", key: "genre_adventure" },
-    { value: "Komedi", key: "genre_comedy" },
-    { value: "Dram", key: "genre_drama" },
-    { value: "Korku", key: "genre_horror" },
-    { value: "Gerilim", key: "genre_thriller" },
-    { value: "Bilim Kurgu", key: "genre_scifi" },
-    { value: "Fantastik", key: "genre_fantasy" },
-    { value: "Romantik", key: "genre_romance" },
-    { value: "Suç", key: "genre_crime" },
-    { value: "Gizem", key: "genre_mystery" },
-    { value: "Belgesel", key: "genre_documentary" },
-    { value: "Animasyon", key: "genre_animation" },
-    { value: "Aile", key: "genre_family" },
-    { value: "Biyografi", key: "genre_biography" },
-    { value: "Tarih", key: "genre_history" },
-    { value: "Savaş", key: "genre_war" },
-    { value: "Western", key: "genre_western" },
-    { value: "Müzikal", key: "genre_musical" },
-    { value: "Spor", key: "genre_sports" }
+    {
+        "value": "Shorts",
+        "key": "genre_shorts"
+    },
+    {
+        "value": "Action",
+        "key": "genre_action"
+    },
+    {
+        "value": "Adventure",
+        "key": "genre_adventure"
+    },
+    {
+        "value": "Comedy",
+        "key": "genre_comedy"
+    },
+    {
+        "value": "Drama",
+        "key": "genre_drama"
+    },
+    {
+        "value": "Horror",
+        "key": "genre_horror"
+    },
+    {
+        "value": "Thriller",
+        "key": "genre_thriller"
+    },
+    {
+        "value": "Science Fiction",
+        "key": "genre_scifi"
+    },
+    {
+        "value": "Fantasy",
+        "key": "genre_fantasy"
+    },
+    {
+        "value": "Romance",
+        "key": "genre_romance"
+    },
+    {
+        "value": "Crime",
+        "key": "genre_crime"
+    },
+    {
+        "value": "Mystery",
+        "key": "genre_mystery"
+    },
+    {
+        "value": "Documentary",
+        "key": "genre_documentary"
+    },
+    {
+        "value": "Animation",
+        "key": "genre_animation"
+    },
+    {
+        "value": "Family",
+        "key": "genre_family"
+    },
+    {
+        "value": "Biography",
+        "key": "genre_biography"
+    },
+    {
+        "value": "History",
+        "key": "genre_history"
+    },
+    {
+        "value": "War",
+        "key": "genre_war"
+    },
+    {
+        "value": "Western",
+        "key": "genre_western"
+    },
+    {
+        "value": "Musical",
+        "key": "genre_musical"
+    },
+    {
+        "value": "Sports",
+        "key": "genre_sports"
+    }
 ];
 
 function refreshGenreFilter() {
@@ -4986,7 +5084,7 @@ function renderHomeMovies() {
             : '';
 
         const metaParts = [
-            movie.genre || t("movie_word"),
+            genreLabel(movie.genre) || t("movie_word"),
             movie.release_year ? String(movie.release_year) : "",
             formatDuration(movie.duration_seconds)
         ].filter(Boolean);
@@ -5929,7 +6027,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const showTrailer = hasTrailer && (!result.canWatchFull || trailerOnly === true);
 
         const meta = [
-            movie.genre || t("movie_word"),
+            genreLabel(movie.genre) || t("movie_word"),
             movie.release_year ? String(movie.release_year) : "",
             formatDuration(movie.duration_seconds)
         ].filter(Boolean).join(" · ");
@@ -7478,7 +7576,7 @@ function openFeatureModal(movieId) {
     const film = films.find(function(f){ return f.id === movieId; }) || { id: movieId, title: movieId };
     const movie = (homeMovies || []).find(function(m){ return m.id === movieId; }) || {};
     const poster = movie.poster_url || '';
-    const meta = [movie.genre, movie.release_year].filter(Boolean).join(' ? ');
+    const meta = [genreLabel(movie.genre), movie.release_year].filter(Boolean).join(' ? ');
     const likeCount = Number(movie.like_count || 0);
     const commentCount = Number(movie.comment_count || 0);
     const favCount = Number(movie.favorite_count || 0);
@@ -8743,7 +8841,7 @@ function onMyMovieSelectChange() {
     }
     document.getElementById('up-title').value = movie.title || '';
     const upGenre = document.getElementById('up-genre');
-    const gVal = movie.genre || '';
+    const gVal = genreLabel(movie.genre) || '';
     if (upGenre && upGenre.tagName === 'SELECT') {
         const has = Array.from(upGenre.options).some(o => o.value.toLowerCase() === gVal.toLowerCase());
         if (gVal && !has) {
@@ -9895,27 +9993,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 <label><span data-i18n="upload_title_label">Film ad?</span><input id="up-title" type="text" maxlength="120" required></label>
                                 <label><span data-i18n="upload_genre_label">Tür</span>
                     <select id="up-genre">
-                        <option value="Shorts (Kısa Film)" data-i18n="genre_shorts">Kısa Film</option>
-                        <option value="Aksiyon" data-i18n="genre_action">Aksiyon</option>
-                        <option value="Macera" data-i18n="genre_adventure">Macera</option>
-                        <option value="Komedi" data-i18n="genre_comedy">Komedi</option>
-                        <option value="Dram" data-i18n="genre_drama">Dram</option>
-                        <option value="Korku" data-i18n="genre_horror">Korku</option>
-                        <option value="Gerilim" data-i18n="genre_thriller">Gerilim</option>
-                        <option value="Bilim Kurgu" data-i18n="genre_scifi">Bilim Kurgu</option>
-                        <option value="Fantastik" data-i18n="genre_fantasy">Fantastik</option>
-                        <option value="Romantik" data-i18n="genre_romance">Romantik</option>
-                        <option value="Suç" data-i18n="genre_crime">Suç</option>
-                        <option value="Gizem" data-i18n="genre_mystery">Gizem</option>
-                        <option value="Belgesel" data-i18n="genre_documentary">Belgesel</option>
-                        <option value="Animasyon" data-i18n="genre_animation">Animasyon</option>
-                        <option value="Aile" data-i18n="genre_family">Aile</option>
-                        <option value="Biyografi" data-i18n="genre_biography">Biyografi</option>
-                        <option value="Tarih" data-i18n="genre_history">Tarih</option>
-                        <option value="Savaş" data-i18n="genre_war">Savaş</option>
+                        <option value="Shorts" data-i18n="genre_shorts">Shorts</option>
+                        <option value="Action" data-i18n="genre_action">Action</option>
+                        <option value="Adventure" data-i18n="genre_adventure">Adventure</option>
+                        <option value="Comedy" data-i18n="genre_comedy">Comedy</option>
+                        <option value="Drama" data-i18n="genre_drama">Drama</option>
+                        <option value="Horror" data-i18n="genre_horror">Horror</option>
+                        <option value="Thriller" data-i18n="genre_thriller">Thriller</option>
+                        <option value="Science Fiction" data-i18n="genre_scifi">Science Fiction</option>
+                        <option value="Fantasy" data-i18n="genre_fantasy">Fantasy</option>
+                        <option value="Romance" data-i18n="genre_romance">Romance</option>
+                        <option value="Crime" data-i18n="genre_crime">Crime</option>
+                        <option value="Mystery" data-i18n="genre_mystery">Mystery</option>
+                        <option value="Documentary" data-i18n="genre_documentary">Documentary</option>
+                        <option value="Animation" data-i18n="genre_animation">Animation</option>
+                        <option value="Family" data-i18n="genre_family">Family</option>
+                        <option value="Biography" data-i18n="genre_biography">Biography</option>
+                        <option value="History" data-i18n="genre_history">History</option>
+                        <option value="War" data-i18n="genre_war">War</option>
                         <option value="Western" data-i18n="genre_western">Western</option>
-                        <option value="Müzikal" data-i18n="genre_musical">Müzikal</option>
-                        <option value="Spor" data-i18n="genre_sports">Spor</option>
+                        <option value="Musical" data-i18n="genre_musical">Musical</option>
+                        <option value="Sports" data-i18n="genre_sports">Sports</option>
                     </select>
                 </label>
                 <label><span data-i18n="upload_desc_label">Açıklama</span><textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama"></textarea></label>
