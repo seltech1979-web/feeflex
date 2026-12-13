@@ -4044,6 +4044,7 @@ function applyLanguage(lang, skipRender) {
     if (!skipRender) {
         loadMovies();
         if (getSessionToken()) loadNotifications();
+    renderFollowedBar();
         loadProfile();
         loadRevenue();
     }
@@ -9356,8 +9357,6 @@ async function renderFollowedBar() {
     }).join('');
 }
 
-renderFollowedBar();
-
 </script>
 	
     <title>FeeFlix - Watch. Create. Earn.</title>
@@ -10240,7 +10239,7 @@ renderFollowedBar();
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: ff98098</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 1c4f037</span>
             </div>
         </div>
     </header>
