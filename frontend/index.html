@@ -10368,6 +10368,7 @@ async function renderFollowedBar() {
         .movie-search-wrap .movie-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
         .movie-search-wrap .movie-search::-ms-clear { display: none; }
         .movie-search:focus { border-color: #e3b341; }
+        .movie-search:disabled { opacity: .55; cursor: not-allowed; }
         .genre-picker { position: relative; flex: 0 0 auto; }
         .genre-filter-btn {
             display: inline-flex; align-items: center; gap: 6px;
@@ -10375,8 +10376,9 @@ async function renderFollowedBar() {
             border-radius: 10px; padding: 10px 12px; font-size: 13px;
             cursor: pointer; min-height: 42px; white-space: nowrap;
         }
-        .genre-filter-btn:hover, .genre-filter-btn:focus { border-color: #e3b341; outline: none; }
+        .genre-filter-btn:hover:not(:disabled), .genre-filter-btn:focus:not(:disabled) { border-color: #e3b341; outline: none; }
         .genre-filter-btn.active { border-color: #e3b341; color: #ffd766; }
+        .genre-filter-btn:disabled { opacity: .55; cursor: not-allowed; }
         .genre-filter-label { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
         .genre-filter-popup {
             position: fixed; inset: 0; z-index: 1200;
