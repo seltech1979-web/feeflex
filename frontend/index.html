@@ -5083,13 +5083,13 @@ function onMovieFilterChange() {
 function loadPrevMovies() {
     if (moviePage <= 0) return;
     moviePage--;
-    if (followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
+    if (homeSort === 'creator' && followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadMoreMovies() {
     moviePage++;
-    if (followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
+    if (homeSort === 'creator' && followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -5099,7 +5099,7 @@ function renderHomeMovies() {
     if (!container) return;
 
 
-    const inFollowedMode = !!followedCreatorFilter;
+    const inFollowedMode = (homeSort === 'creator' && !!followedCreatorFilter);
 
     // Server-side paging/filtre/sort kullaniliyor; homeMovies zaten mevcut sayfa.
     let filtered = Array.isArray(homeMovies) ? homeMovies.slice() : [];
@@ -5305,29 +5305,38 @@ function syncHomeSearchGenreLock() {
 }
 
 function syncFollowedFilterUi() {
+    const creatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
     document.querySelectorAll(".sort-btn").forEach(function (button) {
-        button.classList.remove("is-filter-passive");
-        button.style.opacity = "";
+        const isNewest = button.getAttribute("data-sort") === "newest";
+        // Üretici modunda Son Eklenenler pasif görünsün
+        const passive = creatorMode && isNewest;
+        button.classList.toggle("is-filter-passive", passive);
+        button.style.opacity = passive ? "0.45" : "";
+        button.style.pointerEvents = "";
+        button.classList.toggle("active", !creatorMode && button.getAttribute("data-sort") === homeSort);
     });
 }
 
 function selectFollowedCreator(name) {
     const next = String(name || '').trim();
     if (!next) return;
-    if (followedCreatorFilter && followedCreatorFilter.toLowerCase() === next.toLowerCase()) {
+    const same = followedCreatorFilter && followedCreatorFilter.toLowerCase() === next.toLowerCase();
+    if (same && homeSort === 'creator') {
+        // Aynı avatara tekrar tıklanınca filtre kalkar, normal moda dön
         followedCreatorFilter = '';
+        homeSort = 'newest';
+        moviePage = 0;
     } else {
         followedCreatorFilter = next;
+        homeSort = 'creator'; // 4. mod: takip edilen üretici
         moviePage = 0;
     }
     // Avatar seçildiğinde arama kutusunu temizle ki eski kelimeyle filtreleme yapmasın
     movieSearch = '';
     const searchEl = document.getElementById('movie-search');
     if (searchEl) searchEl.value = '';
+    syncMovieSearchClear();
     renderFollowedBar();
-    document.querySelectorAll(".sort-btn").forEach(function (button) {
-        button.classList.toggle("active", !followedCreatorFilter && button.getAttribute("data-sort") === homeSort);
-    });
     syncFollowedFilterUi();
     syncHomeSearchGenreLock();
     loadMovies();
@@ -5337,18 +5346,14 @@ function selectFollowedCreator(name) {
 function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
 
-    // Takip filtresi aktifken herhangi bir sort butonu filtreyi kaldırır ve normal moda döner
-    if (followedCreatorFilter) {
+    // Üretici (4. mod) aktifken herhangi bir sort butonu filtreyi kaldırır ve normal moda döner
+    if (homeSort === 'creator' || followedCreatorFilter) {
         followedCreatorFilter = '';
         renderFollowedBar();
     }
 
     homeSort = sort;
     moviePage = 0;
-
-    document.querySelectorAll(".sort-btn").forEach(function (button) {
-        button.classList.toggle("active", button.getAttribute("data-sort") === sort);
-    });
 
     syncFollowedFilterUi();
     syncHomeSearchGenreLock();
@@ -6088,13 +6093,14 @@ async function loadMovies() {
         const lang = encodeURIComponent(currentLang || 'tr');
         const params = new URLSearchParams();
         params.set('lang', currentLang || 'tr');
-        const useFollowedCreatorMode = !!followedCreatorFilter;
-        const useRewatchGrouping = (!useFollowedCreatorMode && homeSort === 'newest' && rewatchWatchedEnabled);
-        params.set('sort', useFollowedCreatorMode ? 'all' : (homeSort || 'newest'));
-        params.set('page', String((useFollowedCreatorMode || useRewatchGrouping) ? 0 : (moviePage || 0)));
-        params.set('limit', (useFollowedCreatorMode || homeSort === 'monthly' || homeSort === 'all') ? '500' : (useRewatchGrouping ? '500' : String(MOVIE_PAGE_SIZE)));
-        if (!useFollowedCreatorMode && movieSearch) params.set('search', movieSearch);
-        if (!useFollowedCreatorMode && movieGenre) params.set('genre', movieGenre);
+        const isCreatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
+        const useRewatchGrouping = (!isCreatorMode && homeSort === 'newest' && rewatchWatchedEnabled);
+        // creator modu: sunucudan geniş liste çek (all), client-side filtre/sırala/sayfala
+        params.set('sort', isCreatorMode ? 'all' : (homeSort || 'newest'));
+        params.set('page', String((isCreatorMode || useRewatchGrouping) ? 0 : (moviePage || 0)));
+        params.set('limit', (isCreatorMode || homeSort === 'monthly' || homeSort === 'all') ? '500' : (useRewatchGrouping ? '500' : String(MOVIE_PAGE_SIZE)));
+        if (!isCreatorMode && movieSearch) params.set('search', movieSearch);
+        if (!isCreatorMode && movieGenre) params.set('genre', movieGenre);
         const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
         const result = await response.json();
 
