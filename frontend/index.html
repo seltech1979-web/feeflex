@@ -4602,14 +4602,16 @@ function renderMonthlyStrip(movies) {
         })
         .slice(0, 10);
 
-    const cards = list.map(function (m) {
+    const cards = list.map(function (m, idx) {
         const title = String(m.title || '');
         const safeTitle = escapeHtml(title);
         const poster = m.poster_url ? escapeHtml(m.poster_url) : '';
         const img = poster
             ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" />'
             : '<div class="monthly-thumb placeholder">▶</div>';
+        const rank = idx + 1;
         return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '">'
+            + '<span class="monthly-rank">' + rank + '</span>'
             + img
             + '<div class="monthly-name">' + safeTitle + '</div>'
             + '</div>';
@@ -10608,6 +10610,28 @@ async function renderFollowedBar() {
             width: 96px;
             cursor: pointer;
             scroll-snap-align: start;
+            position: relative;
+        }
+        .monthly-rank {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 4px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.95);
+            background: transparent;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+            pointer-events: none;
+            z-index: 2;
+            box-sizing: border-box;
         }
         .monthly-thumb {
             width: 96px;
