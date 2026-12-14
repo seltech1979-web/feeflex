@@ -7048,7 +7048,7 @@ async function loadPayoutPeriodsUI() {
         const rows = data.periods || [];
         if (!rows.length) { box.innerHTML = '<p class="muted">Henüz kapatılmış dönem yok.</p>'; return; }
         box.innerHTML = '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Dönem</th><th></th><th>Durum</th><th>Havuz (Pi)</th><th>Popülerlik (Pi)</th><th>İzlenme</th><th>Kapanış</th></tr></thead><tbody>' +
-            rows.map(r => '<tr>' +
+            rows.map(r => '<tr class="payout-period-row" data-month="' + escapeHtml(r.month) + '">' +
                 '<td>' + escapeHtml(r.month) + '</td>' +
                 '<td><button type="button" class="btn ghost" style="padding:4px 8px;font-size:12px;" onclick="loadPayoutLedgerUI(\'' + escapeHtml(r.month) + '\')">Detay</button></td>' +
                 '<td>' + escapeHtml(r.status || '') + '</td>' +
@@ -7077,6 +7077,11 @@ async function loadPayoutLedgerUI(month) {
     const box = document.getElementById('admin-payout-ledger');
     const monthEl = document.getElementById('payout-month');
     if (monthEl) monthEl.value = month;
+    document.querySelectorAll('.payout-period-row').forEach(function (tr) {
+        const selected = tr.getAttribute('data-month') === String(month);
+        tr.style.background = selected ? 'rgba(227,179,65,0.18)' : '';
+        tr.style.outline = selected ? '1px solid rgba(227,179,65,0.45)' : '';
+    });
     if (!token || !box) return;
     box.innerHTML = '<p class="muted">Yükleniyor...</p>';
     openPayoutLedgerModal();
