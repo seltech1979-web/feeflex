@@ -4514,7 +4514,8 @@ async function handleIncompletePayment(payment) {
     }
 }
 
-async function startSubscription() {
+async function startSubscription(btnEl) {
+    const _subBtn = btnEl || (document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null);
     if (!getSessionToken()) {
         alert(t("alert_login_required"));
         return;
@@ -4537,10 +4538,12 @@ async function startSubscription() {
         return;
     }
 
+    if (_subBtn) ffSetButtonLoading(_subBtn, true, t('upload_payment_waiting'));
     try {
         await ensurePiPaymentAuth();
     } catch (e) {
         alert(t("alert_payment_error"));
+        if (_subBtn) ffSetButtonLoading(_subBtn, false);
         return;
     }
 
@@ -4570,14 +4573,18 @@ async function startSubscription() {
                     loadProfile();
                 } catch (error) {
                     alert(t("alert_complete_failed", { error: error.message }));
+                } finally {
+                    if (_subBtn) ffSetButtonLoading(_subBtn, false);
                 }
             },
             onCancel: function (paymentId) {
                 console.log("Ödeme iptal edildi:", paymentId);
+                if (_subBtn) ffSetButtonLoading(_subBtn, false);
             },
             onError: function (error, payment) {
                 console.error("Ödeme hatası:", error, payment);
                 alert(t("alert_payment_error"));
+                if (_subBtn) ffSetButtonLoading(_subBtn, false);
             }
         }
     );
@@ -6068,11 +6075,11 @@ async function handleUploadSubmit(event) {
         if (status) status.textContent = '';
         return;
     }
-    if (status) status.textContent = t('upload_checking_duration');
+    if (status) ffSetStatus(status, t('upload_checking_duration'), 'loading');
     try {
         const durationSec = await getVideoDurationSeconds(videoUrl);
         if (durationSec !== null && Number(durationSec) <= 0) {
-            if (status) status.textContent = t('upload_duration_zero');
+            if (status) ffSetStatus(status, t('upload_duration_zero'), 'error');
             alert(t('upload_duration_zero'));
             return;
         }
@@ -6255,14 +6262,15 @@ async function startUploadPayment() {
 
     // Not: loadConfig burada await edilmez; config init/admin-save sırasında güncellenir.
     const fee = getUploadFee();
-    if (status) status.textContent = t('upload_payment_waiting');
+    if (status) ffSetStatus(status, t('upload_payment_waiting'), 'loading');
+    if (payBtn) ffSetButtonLoading(payBtn, true, t('upload_payment_waiting'));
 
     try {
         await ensurePiPaymentAuth();
     } catch (e) {
         alert(t("alert_payment_error"));
-        if (status) status.textContent = '';
-        if (payBtn) payBtn.disabled = false;
+        if (status) ffSetStatus(status, '', '');
+        if (payBtn) ffSetButtonLoading(payBtn, false);
         return;
     }
 
@@ -6285,27 +6293,67 @@ async function startUploadPayment() {
                     await apiPost('/api/payments/complete', { paymentId, txid });
                 } catch (error) {
                     alert(t('alert_complete_failed', { error: error.message }));
-                    if (payBtn) payBtn.disabled = false;
+                    if (payBtn) ffSetButtonLoading(payBtn, false);
                     return;
                 }
                 closeMovie();
+                if (payBtn) ffSetButtonLoading(payBtn, false);
                 await submitFilmUpload(null, paymentId);
             },
             onCancel: function (paymentId) {
                 console.log('Yukleme odemesi iptal edildi:', paymentId);
-                if (status) status.textContent = t('upload_payment_cancelled');
-                if (payBtn) payBtn.disabled = false;
+                if (status) ffSetStatus(status, t('upload_payment_cancelled'), 'error');
+                if (payBtn) ffSetButtonLoading(payBtn, false);
             },
             onError: function (error, payment) {
                 console.error('Yukleme odemesi hatasi:', error, payment);
                 alert(t('alert_payment_error'));
-                if (payBtn) payBtn.disabled = false;
+                if (status) ffSetStatus(status, t('alert_payment_error'), 'error');
+                if (payBtn) ffSetButtonLoading(payBtn, false);
             }
         }
     );
 }
 
 let _uploadPreviewObjectUrl = null;
+
+function ffSetStatus(elOrId, text, kind) {
+    const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+    if (!el) return;
+    const msg = (text == null) ? '' : String(text);
+    el.classList.remove('ff-pop','ff-shake');
+    if (!msg) { el.innerHTML = ''; el.textContent = ''; return; }
+    const safe = escapeHtml(msg);
+    if (kind === 'loading') {
+        el.innerHTML = '<span class="ff-status"><span class="ff-spinner" aria-hidden="true"></span><span>' + safe + '</span></span>';
+    } else if (kind === 'success') {
+        el.innerHTML = '<span class="ff-status ff-pop"><span class="ff-icon" aria-hidden="true">&#10003;</span><span>' + safe + '</span></span>';
+    } else if (kind === 'error') {
+        el.innerHTML = '<span class="ff-status ff-shake"><span class="ff-icon" aria-hidden="true">!</span><span>' + safe + '</span></span>';
+    } else {
+        el.textContent = msg;
+    }
+}
+
+function ffSetButtonLoading(btn, loading, label) {
+    if (!btn) return;
+    if (loading) {
+        if (!btn.dataset.ffOrigHtml) btn.dataset.ffOrigHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+        const safe = escapeHtml(label == null ? (btn.textContent || '') : String(label));
+        btn.innerHTML = '<span class="ff-spinner" aria-hidden="true"></span><span class="ff-btn-label">' + safe + '</span>';
+    } else {
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
+        if (btn.dataset.ffOrigHtml) {
+            btn.innerHTML = btn.dataset.ffOrigHtml;
+            delete btn.dataset.ffOrigHtml;
+        } else if (label != null) {
+            btn.textContent = String(label);
+        }
+    }
+}
 
 let uploadSubmitLocked = false;
 function setUploadSubmitLocked(locked) {
@@ -6369,12 +6417,13 @@ async function submitFilmUpload(event, paymentId) {
     }
 
     btn.disabled = true;
+    btn.classList.add('is-loading');
     try {
         if (posterFile) {
-            status.textContent = t('upload_poster_uploading');
+            if (status) ffSetStatus(status, t('upload_poster_uploading'), 'loading');
             posterUrl = await uploadPosterToSignedUrl(posterFile, selectedId);
         }
-        status.textContent = isYoutubeLink(videoUrl) ? t('upload_checking_youtube') : t('upload_saving');
+        if (status) ffSetStatus(status, isYoutubeLink(videoUrl) ? t('upload_checking_youtube') : t('upload_saving'), 'loading');
         const isEdit = Boolean(selectedId);
         const url = isEdit ? (API_BASE + '/api/movies/' + encodeURIComponent(selectedId)) : (API_BASE + '/api/movies');
         const method = isEdit ? 'PUT' : 'POST';
@@ -6385,7 +6434,7 @@ async function submitFilmUpload(event, paymentId) {
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('alert_movie_save_failed'));
-        status.textContent = data.pending ? t('upload_pending') : (isEdit ? t('upload_updated') : t('upload_pending'));
+        ffSetStatus(status, data.pending ? t('upload_pending') : (isEdit ? t('upload_updated') : t('upload_pending')), 'success');
         if (!isEdit) {
             document.getElementById('upload-form').reset();
             const pName = document.getElementById('up-poster-file-name');
@@ -6408,13 +6457,14 @@ async function submitFilmUpload(event, paymentId) {
     } catch (err) {
         console.error(err);
         const msg = (err && err.message) ? err.message : t('upload_failed');
-        status.textContent = msg;
+        ffSetStatus(status, msg, 'error');
         alert(msg);
         if (String(msg).includes('daha önce eklenmiş')) {
             const up = document.getElementById('up-video-url');
             if (up) { up.value = ''; showUploadVideoDuration(null); }
         }
     } finally {
+        btn.classList.remove('is-loading');
         if (!uploadSubmitLocked) btn.disabled = false;
     }
 }
@@ -6747,7 +6797,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             action = '<div class="locked">' +
                          '<p class="warn">' + escapeHtml(t("lock_note", { price: sub.price })) + '</p>' +
                          (loggedIn
-                             ? '<button class="btn gold" onclick="startSubscription()">' + escapeHtml(t("pay_with_pi")) + ' (' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' ' + escapeHtml(t("days")) + ')</button>'
+                             ? '<button class="btn gold" onclick="startSubscription(this)">' + escapeHtml(t("pay_with_pi")) + ' (' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' ' + escapeHtml(t("days")) + ')</button>'
                              : '<button class="btn gold" onclick="loginWithPi()">' + escapeHtml(t("login_and_subscribe")) + '</button>') +
                          (sub.paymentsEnabled
                              ? ''
@@ -8473,13 +8523,13 @@ async function payForFeature(movieId) {
         alert(t("alert_payment_not_ready"));
         return;
     }
-    if (btn) btn.disabled = true;
+    if (btn) ffSetButtonLoading(btn, true, t('upload_payment_waiting'));
 
     try {
         await ensurePiPaymentAuth();
     } catch (e) {
         alert(t("alert_payment_error"));
-        if (btn) btn.disabled = false;
+        if (btn) ffSetButtonLoading(btn, false);
         return;
     }
 
@@ -8513,16 +8563,19 @@ async function payForFeature(movieId) {
                 } catch (error) {
                     alert(t("alert_complete_failed", { error: error.message }));
                 } finally {
-                    if (btn) btn.disabled = false;
+                    if (btn) ffSetButtonLoading(btn, false);
+                    try { syncFeaturePayButton(); } catch (_) {}
                 }
             },
             onCancel: function () {
-                if (btn) btn.disabled = false;
+                if (btn) ffSetButtonLoading(btn, false);
+                try { syncFeaturePayButton(); } catch (_) {}
             },
             onError: function (error, payment) {
                 console.error("Öne çıkarma ödeme hatası:", error, payment);
                 alert(t("alert_payment_error"));
-                if (btn) btn.disabled = false;
+                if (btn) ffSetButtonLoading(btn, false);
+                try { syncFeaturePayButton(); } catch (_) {}
             }
         }
     );
@@ -8690,7 +8743,7 @@ async function loadProfile() {
             ? '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
             : '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">-</p>';
 
-        const actionButton = '<button class="btn btn-filterstyle" onclick="startSubscription()" style="width:100%;font-size:16pt;">' +
+        const actionButton = '<button class="btn btn-filterstyle" onclick="startSubscription(this)" style="width:100%;font-size:16pt;">' +
             escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
 
         const spending = data.spending || { monthly: 0, total: 0 };
@@ -9777,7 +9830,7 @@ async function refreshCreatorGate() {
     if (!active) {
         const sub = getSubConfig();
         gate.innerHTML = '<p style="margin:0 0 10px;">' + escapeHtml(t("upload_sub_required")) + '</p>' +
-            '<button type="button" class="btn gold" onclick="startSubscription()">' +
+            '<button type="button" class="btn gold" onclick="startSubscription(this)">' +
             escapeHtml(t("pay_with_pi")) + ' (' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' ' + escapeHtml(t("days")) + ')' +
             '</button>';
         form.style.display = 'none';
@@ -11022,6 +11075,22 @@ async function renderFollowedBar() {
         }
         .monthly-card.buffer { cursor: default; opacity: 0.55; }
         .monthly-card.buffer .monthly-thumb { border-style: dashed; }
+
+        /* FeeFlix micro-animations (CSS-only pilot) */
+        .ff-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(232,213,163,.25);border-top-color:#e8d5a3;border-radius:50%;animation:ff-spin .8s linear infinite;vertical-align:middle;flex:0 0 auto}
+        .ff-status{display:inline-flex;align-items:center;gap:8px}
+        .ff-status .ff-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 auto}
+        .ff-pop{animation:ff-pop .28s ease-out}
+        .ff-shake{animation:ff-shake .28s ease-in-out}
+        .btn.is-loading{position:relative;pointer-events:none;opacity:.88}
+        .btn.is-loading .ff-btn-label{opacity:.85}
+        .btn.is-loading .ff-spinner{margin-right:8px}
+        @keyframes ff-spin{to{transform:rotate(360deg)}}
+        @keyframes ff-pop{0%{transform:scale(.85);opacity:.4}100%{transform:scale(1);opacity:1}}
+        @keyframes ff-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+        @media (prefers-reduced-motion: reduce){
+            .ff-spinner,.ff-pop,.ff-shake{animation:none !important}
+        }
     </style>
 </head>
 <body>
