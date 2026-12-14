@@ -3960,12 +3960,34 @@ async function autoClosePreviousPayoutMonth(reason) {
     }
 }
 
+const { pool } = require('./db');
+
+async function ensureFollowsTable() {
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS user_follows (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                follower_id UUID NOT NULL,
+                followed_creator TEXT NOT NULL,
+                avatar_url TEXT,
+                created_at TIMESTAMPTZ DEFAULT NOW(),
+                UNIQUE(follower_id, followed_creator)
+            )
+        `);
+        console.log('user_follows tablosu hazır.');
+    } catch (e) {
+        console.warn('user_follows tablosu oluşturulamadı:', e.message);
+    }
+}
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
     logSupabaseBucketStatus().catch(() => {});
     migrateLocalPostersToSupabase()
         .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
         .catch((e) => console.warn('Poster migration hatası:', e.message));
+    ensureFollowsTable();
+});
     seedRequestedMovies()
         .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
         .catch((e) => console.warn('Seed film hatası:', e.message));
