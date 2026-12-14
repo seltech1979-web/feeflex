@@ -17,6 +17,9 @@ alter table users add column if not exists token_version integer not null defaul
 alter table users add column if not exists payout_wallet text;
 -- Çevrimiçi durumu (son görülme)
 alter table users add column if not exists last_seen_at timestamptz;
+-- Kullanıcı ayarları (global / SQL)
+alter table users add column if not exists rewatch_watched_this_month boolean not null default false;
+alter table users add column if not exists hand_preference text not null default 'left';
 
 create table if not exists movies (
     id text primary key,

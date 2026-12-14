@@ -1645,6 +1645,62 @@ async function setUserLanguage(piUid, language) {
     memory.languages.set(piUid, language);
 }
 
+async function getUserSettings(piUid) {
+    const defaults = { rewatchWatchedThisMonth: false, handPreference: 'left' };
+    if (!piUid) return defaults;
+    if (hasDb) {
+        try {
+            const { rows } = await pool.query(
+                "select rewatch_watched_this_month, hand_preference from users where pi_uid = $1 limit 1",
+                [piUid]
+            );
+            const r = rows[0] || {};
+            return {
+                rewatchWatchedThisMonth: Boolean(r.rewatch_watched_this_month),
+                handPreference: (r.hand_preference === 'right' ? 'right' : 'left')
+            };
+        } catch (e) {
+            return defaults;
+        }
+    }
+    const m = memory.userSettings && memory.userSettings.get(piUid);
+    return m ? { ...defaults, ...m } : defaults;
+}
+
+async function setUserSettings(piUid, patch) {
+    if (!piUid || !patch || typeof patch !== 'object') return { ok: false };
+    const next = {};
+    if (Object.prototype.hasOwnProperty.call(patch, 'rewatchWatchedThisMonth')) {
+        next.rewatchWatchedThisMonth = Boolean(patch.rewatchWatchedThisMonth);
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'handPreference')) {
+        next.handPreference = patch.handPreference === 'right' ? 'right' : 'left';
+    }
+    if (!Object.keys(next).length) return { ok: true };
+
+    if (hasDb) {
+        const fields = [];
+        const values = [piUid];
+        let i = 2;
+        if (Object.prototype.hasOwnProperty.call(next, 'rewatchWatchedThisMonth')) {
+            fields.push('rewatch_watched_this_month = $' + i++);
+            values.push(next.rewatchWatchedThisMonth);
+        }
+        if (Object.prototype.hasOwnProperty.call(next, 'handPreference')) {
+            fields.push('hand_preference = $' + i++);
+            values.push(next.handPreference);
+        }
+        await pool.query('update users set ' + fields.join(', ') + ' where pi_uid = $1', values);
+        return { ok: true, ...next };
+    }
+
+    if (!memory.userSettings) memory.userSettings = new Map();
+    const prev = memory.userSettings.get(piUid) || { rewatchWatchedThisMonth: false, handPreference: 'left' };
+    const merged = { ...prev, ...next };
+    memory.userSettings.set(piUid, merged);
+    return { ok: true, ...next };
+}
+
 async function touchUserLastSeen(piUid) {
     if (!hasDb || !piUid) return;
     try {
@@ -2428,6 +2484,8 @@ module.exports = {
     upsertUser,
     getUserLanguage,
     setUserLanguage,
+    getUserSettings,
+    setUserSettings,
     touchUserLastSeen,
     listUsersForAdmin,
     getTokenVersion,

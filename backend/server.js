@@ -83,6 +83,8 @@ const {
     upsertUser,
     getUserLanguage,
     setUserLanguage,
+    getUserSettings,
+    setUserSettings,
     touchUserLastSeen,
     listUsersForAdmin,
     getTokenVersion,
@@ -1784,7 +1786,8 @@ app.get("/api/profile", async (req, res) => {
             favorites,
             avatarUrl,
             payoutWallet,
-            featuredResult
+            featuredResult,
+            userSettings
         ] = await Promise.all([
             getSubscription(user.uid),
             listUserPayments(user.uid, 500),
@@ -1793,7 +1796,8 @@ app.get("/api/profile", async (req, res) => {
             listUserFavorites(user.uid, 50),
             getUserAvatar(user.uid),
             getUserPayoutWallet(user.uid),
-            listUserFeaturedMovies(user.uid).catch((e) => { console.error('featured list error:', e.message); return []; })
+            listUserFeaturedMovies(user.uid).catch((e) => { console.error('featured list error:', e.message); return []; }),
+            getUserSettings(user.uid).catch(() => ({ rewatchWatchedThisMonth: false, handPreference: 'left' }))
         ]);
         let featured = Array.isArray(featuredResult) ? featuredResult : [];
 
@@ -1912,7 +1916,7 @@ app.get("/api/profile", async (req, res) => {
 
         return res.json({
             success: true,
-            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, payoutWallet: payoutWallet || '', isAdmin: isAdminUser(user), isCreator: creator },
+            user: { uid: user.uid, username: user.username, language, avatarUrl: avatarUrl || null, payoutWallet: payoutWallet || '', isAdmin: isAdminUser(user), isCreator: creator, rewatchWatchedThisMonth: Boolean(userSettings && userSettings.rewatchWatchedThisMonth), handPreference: (userSettings && userSettings.handPreference === 'right') ? 'right' : 'left' },
             subscription: { ...subscription, remainingDays },
             payments,
             films,
@@ -2000,6 +2004,31 @@ app.post("/api/profile/payout-wallet", async (req, res) => {
     } catch (error) {
         console.error("Payout wallet save error:", error);
         return res.status(500).json({ success: false, error: "Cüzdan adresi kaydedilemedi." });
+    }
+});
+
+app.post("/api/profile/settings", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+
+        const patch = {};
+        if (Object.prototype.hasOwnProperty.call(req.body || {}, 'rewatchWatchedThisMonth')) {
+            patch.rewatchWatchedThisMonth = Boolean(req.body.rewatchWatchedThisMonth);
+        }
+        if (Object.prototype.hasOwnProperty.call(req.body || {}, 'handPreference')) {
+            const hp = req.body.handPreference === 'right' ? 'right' : 'left';
+            patch.handPreference = hp;
+        }
+        if (!Object.keys(patch).length) {
+            return res.status(400).json({ success: false, error: "Ayar değeri gerekli." });
+        }
+        await setUserSettings(user.uid, patch);
+        const saved = await getUserSettings(user.uid);
+        return res.json({ success: true, settings: saved });
+    } catch (error) {
+        console.error("Profile settings update error:", error);
+        return res.status(500).json({ success: false, error: "Ayarlar güncellenemedi." });
     }
 });
 
@@ -4030,6 +4059,17 @@ async function ensureUserOnlineColumns() {
     }
 }
 
+async function ensureUserSettingsColumns() {
+    if (!pool) return;
+    try {
+        await pool.query(`alter table users add column if not exists rewatch_watched_this_month boolean not null default false`);
+        await pool.query(`alter table users add column if not exists hand_preference text not null default 'left'`);
+        console.log('users settings columns hazir.');
+    } catch (e) {
+        console.warn('users settings columns hazirlanamadi:', e.message);
+    }
+}
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
     logSupabaseBucketStatus().catch(() => {});
@@ -4038,6 +4078,7 @@ app.listen(PORT, "0.0.0.0", () => {
         .catch((e) => console.warn('Poster migration hatası:', e.message));
     ensureFollowsTable();
     ensureUserOnlineColumns();
+    ensureUserSettingsColumns();
     seedRequestedMovies()
         .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
         .catch((e) => console.warn('Seed film hatası:', e.message));

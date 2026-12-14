@@ -4703,11 +4703,24 @@ function loadRewatchSetting() {
     }
 }
 
+async function persistUserSettingsToServer(patch) {
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+        await fetch(API_BASE + '/api/profile/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(patch || {})
+        });
+    } catch (e) {
+        console.warn('Ayar sunucuya kaydedilemedi:', e && e.message ? e.message : e);
+    }
+}
+
 function saveRewatchSetting(enabled) {
     rewatchWatchedEnabled = Boolean(enabled);
-    try {
-        try { localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled)); } catch(e) {}
-    } catch (e) {}
+    try { localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled)); } catch(e) {}
+    persistUserSettingsToServer({ rewatchWatchedThisMonth: rewatchWatchedEnabled });
 }
 
 function loadHandPreference() {
@@ -4718,8 +4731,9 @@ function loadHandPreference() {
 }
 
 function saveHandPreference(val) {
-    handPreference = val;
+    handPreference = (val === 'right') ? 'right' : 'left';
     try { localStorage.setItem('feeflix_hand_preference', handPreference); } catch (e) {}
+    persistUserSettingsToServer({ handPreference: handPreference });
 }
 
 function loadSettings() {
@@ -6385,6 +6399,13 @@ async function ensureCurrentPayoutWalletLoaded() {
         const data = await res.json();
         if (res.ok && data && data.success && data.user) {
             currentPayoutWallet = String(data.user.payoutWallet || '').trim().toUpperCase();
+            const srvRewatch = Boolean(data.user.rewatchWatchedThisMonth);
+            const srvHand = (data.user.handPreference === 'right') ? 'right' : 'left';
+            rewatchWatchedEnabled = srvRewatch;
+            handPreference = srvHand;
+            try { localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled)); } catch(e) {}
+            try { localStorage.setItem('feeflix_hand_preference', handPreference); } catch(e) {}
+            loadSettings();
         }
     } catch (_) {}
     return currentPayoutWallet;
@@ -8435,6 +8456,19 @@ async function loadProfile() {
         if (data.user && data.user.uid) currentUserId = data.user.uid;
         const adminFromProfile = Boolean(data.user && data.user.isAdmin);
         if (adminFromProfile) { currentIsAdmin = true; updateAdminUi(); }
+        if (data.user) {
+            const srvRewatch = Boolean(data.user.rewatchWatchedThisMonth);
+            const srvHand = (data.user.handPreference === 'right') ? 'right' : 'left';
+            const changed = (rewatchWatchedEnabled !== srvRewatch) || (handPreference !== srvHand);
+            rewatchWatchedEnabled = srvRewatch;
+            handPreference = srvHand;
+            try { localStorage.setItem('feeflix_rewatch_watched_this_month', String(rewatchWatchedEnabled)); } catch(e) {}
+            try { localStorage.setItem('feeflix_hand_preference', handPreference); } catch(e) {}
+            loadSettings();
+            if (changed && typeof loadMovies === 'function' && (currentView === 'home' || currentView === 'settings')) {
+                loadMovies().catch(() => {});
+            }
+        }
 
         const subscriptionValue = sub.active
             ? '<p class="value ok" style="color:lime;flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(t("active")) + '</p>'
@@ -10921,7 +10955,7 @@ async function renderFollowedBar() {
                     <input type="radio" name="hand-pref" id="hand-left" value="left" style="width:20px;height:20px;min-width:20px;min-height:20px;accent-color:#e3b341;flex:0 0 20px;margin:0;" onchange="saveHandPreference('left')" />
                     <span data-i18n="hand_left">Sol el-Sol Kenar</span>
                 </label>
-                <label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:0;text-align:left;">
+                <label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:0;margin-top:20px;text-align:left;">
                     <input type="radio" name="hand-pref" id="hand-right" value="right" style="width:20px;height:20px;min-width:20px;min-height:20px;accent-color:#e3b341;flex:0 0 20px;margin:0;" onchange="saveHandPreference('right')" />
                     <span data-i18n="hand_right">Sağ el-Sağ-Kenar</span>
                 </label>
