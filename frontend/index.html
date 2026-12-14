@@ -8381,7 +8381,7 @@ async function loadProfile() {
             ? '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">' + escapeHtml(String(sub.remainingDays)) + ' ' + escapeHtml(t("days")) + '</p>'
             : '<p class="value" style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;text-align:center;margin:0;">-</p>';
 
-        const actionButton = '<button class="btn ' + (sub.active ? '' : 'gold') + '" onclick="startSubscription()" style="width:100%;font-size:16pt;">' +
+        const actionButton = '<button class="btn btn-filterstyle" onclick="startSubscription()" style="width:100%;font-size:16pt;">' +
             escapeHtml(t("subscription")) + ' (' + escapeHtml(String(data.price)) + ' Pi / ' + escapeHtml(String(data.days)) + ' ' + escapeHtml(t("days")) + ')</button>';
 
         const spending = data.spending || { monthly: 0, total: 0 };
@@ -8543,12 +8543,12 @@ async function loadProfile() {
                 '<p class="muted" style="margin:0 0 8px 0;font-size:12px;">' + escapeHtml(t("payout_wallet_hint")) + '</p>' +
                 '<div style="display:flex;gap:8px;align-items:stretch;max-width:860px;flex-wrap:nowrap;">' +
                     '<textarea id="profile-payout-wallet" rows="2" maxlength="56" data-wallet-verified="' + (pwInputMasked ? '1' : '0') + '" placeholder="' + escapeHtml(t("payout_wallet_placeholder")) + '" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;text-transform:uppercase;font-family:monospace;font-size:13px;line-height:1.4;letter-spacing:0;resize:none;overflow-y:auto;word-break:break-all;" onfocus="clearMaskedWallet(this)" onclick="clearMaskedWallet(this)" oninput="this.dataset.walletVerified=\'0\';this.value=this.value.toUpperCase().replace(/[^A-Z2-7]/g,\'\').slice(0,56)">' + escapeHtml(pwInputMasked ? '****************************\n****************************' : ((data.user && data.user.payoutWallet) || '')) + '</textarea>' +
-                    '<button type="button" class="btn gold" onclick="savePayoutWalletUI()" style="min-width:96px;padding:10px 14px;font-size:13px;align-self:stretch;flex:0 0 auto;">' + escapeHtml(t("save")) + '</button>' +
+                    '<button type="button" class="btn btn-filterstyle" onclick="savePayoutWalletUI()" style="min-width:96px;padding:10px 14px;font-size:13px;align-self:stretch;flex:0 0 auto;">' + escapeHtml(t("save")) + '</button>' +
                 '</div>' +
                 '<p id="profile-payout-wallet-status" class="muted" style="margin:8px 0 0;font-size:12px;"></p>' +
             '</div>' +
             '<div style="margin:14px 0 10px;width:100%;">' + actionButton + '</div>' +
-            '<button class="btn gold" onclick="showView(\'creator-apply\'); return false;" style="width:100%;font-size:16pt;margin-bottom:8px;">' + escapeHtml((data.user && data.user.isCreator) ? t("creator_active_label") : t("creator_apply")) + '</button>' +
+            '<button class="btn btn-filterstyle" onclick="showView(\'creator-apply\'); return false;" style="width:100%;font-size:16pt;margin-bottom:8px;">' + escapeHtml((data.user && data.user.isCreator) ? t("creator_active_label") : t("creator_apply")) + '</button>' +
             '<div class="profile-grid profile-grid-pair" style="grid-template-columns: repeat(3, minmax(0, 1fr));">' +
                 '<div class="stat" style="display:flex;flex-direction:column;">' +
                     '<p class="label" style="text-align:center;">' + escapeHtml(t("subscription")) + '</p>' +
@@ -10119,6 +10119,15 @@ async function renderFollowedBar() {
             text-align: center;
         }
         .creator-cta .btn:hover {
+            border-color: #e3b341;
+            color: #ffd766;
+        }
+        .btn.btn-filterstyle {
+            background: #241c33;
+            color: #fff;
+            border: 1px solid #3a2d4e;
+        }
+        .btn.btn-filterstyle:hover {
             border-color: #e3b341;
             color: #ffd766;
         }
