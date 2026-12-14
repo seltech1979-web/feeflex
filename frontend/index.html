@@ -5108,6 +5108,15 @@ function renderHomeMovies() {
             if (diff !== 0) return diff;
             return Number(b.view_count || 0) - Number(a.view_count || 0);
         });
+        // Arama: avatar seçiliyken sadece o kişinin filmleri içinde başlık ara
+        if (movieSearch) {
+            const q = String(movieSearch || '').trim().toLowerCase();
+            if (q) {
+                filtered = filtered.filter(function (m) {
+                    return String(m.title || '').toLowerCase().includes(q);
+                });
+            }
+        }
         if (rewatchWatchedEnabled) {
             const unwatched = [];
             const watched = [];
@@ -6103,16 +6112,7 @@ async function loadMovies() {
             });
         }
 
-        // Seçilen avatarın listesi içinde başlık üzerinden ara (üretici araması değil)
-        if (movieSearch) {
-            const q = String(movieSearch || '').trim().toLowerCase();
-            if (q) {
-                homeMovies = homeMovies.filter(function (m) {
-                    return String(m.title || '').toLowerCase().includes(q);
-                });
-            }
-        }
-
+        // Not: arama filtresi renderHomeMovies içinde uygulanır (avatar seçiliyken doğru çalışır)
         homeTotal = homeMovies.length;
         homeTop10RewardPoolPi = Number(result.top10RewardPoolPi || 0);
         if (Array.isArray(result.genres)) homeGenres = result.genres;
