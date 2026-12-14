@@ -9522,6 +9522,11 @@ function onMyMovieSelectChange() {
     document.getElementById('up-desc').value = movie.description || '';
     document.getElementById('up-year').value = movie.release_year || '';
     document.getElementById('up-poster-url').value = movie.poster_url || '';
+    const pFile = document.getElementById('up-poster-file');
+    if (pFile) pFile.value = '';
+    const pName = document.getElementById('up-poster-file-name');
+    if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
+    refreshPosterFormPreview();
     document.getElementById('up-video-url').value = movie.video_url || '';
     const status = document.getElementById('up-status');
     if (status) status.textContent = t('my_movies_edit_hint');
@@ -9539,6 +9544,9 @@ function clearUploadFormForNew() {
     setUploadSubmitMode(false);
     const pName = document.getElementById('up-poster-file-name');
     if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
+    const pFile = document.getElementById('up-poster-file');
+    if (pFile) pFile.value = '';
+    refreshPosterFormPreview();
     showUploadVideoDuration(null);
 }
 
@@ -11003,54 +11011,79 @@ async function renderFollowedBar() {
                 <p class="muted" style="margin:8px 0 0; font-size:12px;" data-i18n="my_movies_edit_note">Listeden bir film seçersen posterini veya bilgilerini güncelleyebilirsin.</p>
             </div>
                         <form id="upload-form" class="upload-form" onsubmit="handleUploadSubmit(event)" style="display:none;">
-                <label><span data-i18n="upload_title_label">Film ad?</span><input id="up-title" type="text" maxlength="120" required></label>
-                                <label><span data-i18n="upload_genre_label">Tür</span>
-                    <select id="up-genre">
-                        <option value="Shorts" data-i18n="genre_shorts">Shorts</option>
-                        <option value="Action" data-i18n="genre_action">Action</option>
-                        <option value="Adventure" data-i18n="genre_adventure">Adventure</option>
-                        <option value="Comedy" data-i18n="genre_comedy">Comedy</option>
-                        <option value="Drama" data-i18n="genre_drama">Drama</option>
-                        <option value="Horror" data-i18n="genre_horror">Horror</option>
-                        <option value="Thriller" data-i18n="genre_thriller">Thriller</option>
-                        <option value="Science Fiction" data-i18n="genre_scifi">Science Fiction</option>
-                        <option value="Fantasy" data-i18n="genre_fantasy">Fantasy</option>
-                        <option value="Romance" data-i18n="genre_romance">Romance</option>
-                        <option value="Crime" data-i18n="genre_crime">Crime</option>
-                        <option value="Mystery" data-i18n="genre_mystery">Mystery</option>
-                        <option value="Documentary" data-i18n="genre_documentary">Documentary</option>
-                        <option value="Animation" data-i18n="genre_animation">Animation</option>
-                        <option value="Family" data-i18n="genre_family">Family</option>
-                        <option value="Biography" data-i18n="genre_biography">Biography</option>
-                        <option value="History" data-i18n="genre_history">History</option>
-                        <option value="War" data-i18n="genre_war">War</option>
-                        <option value="Western" data-i18n="genre_western">Western</option>
-                        <option value="Musical" data-i18n="genre_musical">Musical</option>
-                        <option value="Sports" data-i18n="genre_sports">Sports</option>
-                    </select>
-                </label>
-                <label><span data-i18n="upload_desc_label">Açıklama</span><textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama"></textarea></label>
-                <label><span data-i18n="upload_year_label">Yıl</span><input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026"></label>
-                <label><span data-i18n="upload_poster_url_label">Kapak resmi</span>
-                    <div class="file-picker" style="margin-bottom:8px;">
-                        <input id="up-poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden" onchange="syncFilePicker(this)">
-                        <button type="button" class="btn file-btn btn-filterstyle" onclick="pickPosterFile(this)" data-i18n="choose_file">Dosya seç</button>
-                        <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya seçilmedi</span>
+                <div style="display:grid;gap:14px;">
+                    <div style="border:1px solid #3a2d4e;border-radius:12px;padding:14px;background:#1b1527;">
+                        <h3 style="margin:0 0 12px;font-size:16px;color:#f3ecdf;">Film Bilgileri</h3>
+                        <label style="display:block;margin-bottom:10px;"><span data-i18n="upload_title_label">Film adı</span>
+                            <input id="up-title" type="text" maxlength="120" required style="margin-top:6px;">
+                        </label>
+                        <div style="display:grid;grid-template-columns:1fr 140px;gap:10px;margin-bottom:10px;">
+                            <label style="display:block;"><span data-i18n="upload_genre_label">Tür</span>
+                                <select id="up-genre" style="margin-top:6px;">
+                                    <option value="Shorts" data-i18n="genre_shorts">Shorts</option>
+                                    <option value="Action" data-i18n="genre_action">Action</option>
+                                    <option value="Adventure" data-i18n="genre_adventure">Adventure</option>
+                                    <option value="Comedy" data-i18n="genre_comedy">Comedy</option>
+                                    <option value="Drama" data-i18n="genre_drama">Drama</option>
+                                    <option value="Horror" data-i18n="genre_horror">Horror</option>
+                                    <option value="Thriller" data-i18n="genre_thriller">Thriller</option>
+                                    <option value="Science Fiction" data-i18n="genre_scifi">Science Fiction</option>
+                                    <option value="Fantasy" data-i18n="genre_fantasy">Fantasy</option>
+                                    <option value="Romance" data-i18n="genre_romance">Romance</option>
+                                    <option value="Crime" data-i18n="genre_crime">Crime</option>
+                                    <option value="Mystery" data-i18n="genre_mystery">Mystery</option>
+                                    <option value="Documentary" data-i18n="genre_documentary">Documentary</option>
+                                    <option value="Animation" data-i18n="genre_animation">Animation</option>
+                                    <option value="Family" data-i18n="genre_family">Family</option>
+                                    <option value="Biography" data-i18n="genre_biography">Biography</option>
+                                    <option value="History" data-i18n="genre_history">History</option>
+                                    <option value="War" data-i18n="genre_war">War</option>
+                                    <option value="Western" data-i18n="genre_western">Western</option>
+                                    <option value="Musical" data-i18n="genre_musical">Musical</option>
+                                    <option value="Sports" data-i18n="genre_sports">Sports</option>
+                                </select>
+                            </label>
+                            <label style="display:block;"><span data-i18n="upload_year_label">Yıl</span>
+                                <input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026" style="margin-top:6px;">
+                            </label>
+                        </div>
+                        <label style="display:block;"><span data-i18n="upload_desc_label">Açıklama</span>
+                            <textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama" style="margin-top:6px;"></textarea>
+                        </label>
                     </div>
-                    <div style="position:relative;width:100%;">
-                        <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (poster URL)" style="width:100%;box-sizing:border-box;padding-right:36px;">
-                        <button type="button" id="up-poster-url-clear" onclick="clearPosterUrlInput()" aria-label="Temizle" title="Temizle" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+
+                    <div style="border:1px solid #3a2d4e;border-radius:12px;padding:14px;background:#1b1527;">
+                        <h3 style="margin:0 0 12px;font-size:16px;color:#f3ecdf;">Kapak Resmi</h3>
+                        <div id="up-poster-preview-wrap" style="margin-bottom:10px;border:1px dashed #4a3a62;border-radius:10px;min-height:180px;display:flex;align-items:center;justify-content:center;background:#140f1d;overflow:hidden;position:relative;">
+                            <img id="up-poster-preview" src="" alt="Kapak resmi" style="display:none;width:100%;max-height:320px;object-fit:contain;background:#140f1d;">
+                            <span id="up-poster-preview-empty" class="muted" style="padding:18px;text-align:center;font-size:13px;">Kapak resmi önizlemesi</span>
+                        </div>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                            <input id="up-poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden" onchange="syncFilePicker(this)">
+                            <button type="button" class="btn file-btn btn-filterstyle" onclick="pickPosterFile(this)" data-i18n="choose_file">Dosya seç</button>
+                            <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya seçilmedi</span>
+                            <button type="button" id="up-poster-file-clear" onclick="clearPosterFileInput()" aria-label="Temizle" title="Temizle" style="display:none;background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+                        </div>
+                        <div style="position:relative;width:100%;">
+                            <input id="up-poster-url" type="url" maxlength="500" data-i18n-placeholder="upload_poster_url_ph" placeholder="https://... (kapak resmi URL)" oninput="onPosterUrlInput()" style="width:100%;box-sizing:border-box;padding-right:36px;">
+                            <button type="button" id="up-poster-url-clear" onclick="clearPosterUrlInput()" aria-label="Temizle" title="Temizle" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+                        </div>
+                        <p class="muted" id="up-poster-mode-note" style="margin:8px 0 0;font-size:12px;">Dosya seçebilir veya kapak resmi URL'si yapıştırabilirsiniz.</p>
                     </div>
-                </label>
-                <label><span data-i18n="upload_video_hint">Video / YouTube linki</span>
-                    <div style="position:relative;width:100%;">
-                        <input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..." oninput="onVideoUrlInput()" onchange="onVideoUrlInput()" style="width:100%;box-sizing:border-box;padding-right:36px;">
-                        <button type="button" id="up-video-url-clear" onclick="clearVideoUrlInput()" aria-label="Temizle" title="Temizle" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+
+                    <div style="border:1px solid #3a2d4e;border-radius:12px;padding:14px;background:#1b1527;">
+                        <h3 style="margin:0 0 12px;font-size:16px;color:#f3ecdf;">Video</h3>
+                        <label style="display:block;"><span data-i18n="upload_video_hint">Video / YouTube linki</span>
+                            <div style="position:relative;width:100%;margin-top:6px;">
+                                <input id="up-video-url" type="url" maxlength="500" required data-i18n-placeholder="upload_video_url_ph" placeholder="https://www.youtube.com/watch?v=..." oninput="onVideoUrlInput()" onchange="onVideoUrlInput()" style="width:100%;box-sizing:border-box;padding-right:36px;">
+                                <button type="button" id="up-video-url-clear" onclick="clearVideoUrlInput()" aria-label="Temizle" title="Temizle" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#aaa;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;">&times;</button>
+                            </div>
+                        </label>
+                        <p id="up-video-duration" class="muted" style="margin:8px 0 0; font-size:12px;"></p>
+                        <button id="up-submit" class="btn btn-filterstyle" type="submit" data-i18n="upload_submit" style="width:100%;margin-top:12px;">Filmi yükle</button>
+                        <p id="up-status" class="muted" style="margin-top:10px;"></p>
                     </div>
-                </label>
-                <p id="up-video-duration" class="muted" style="margin:-4px 0 0; font-size:12px;"></p>
-                <button id="up-submit" class="btn btn-filterstyle" type="submit" data-i18n="upload_submit">Filmi yükle</button>
-                <p id="up-status" class="muted" style="margin-top:10px;"></p>
+                </div>
             </form>
         </section>
 
