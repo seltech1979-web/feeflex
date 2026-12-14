@@ -4360,7 +4360,9 @@ async function checkExistingSession() {
     }
 }
 
-async function loginWithPi() {
+async function loginWithPi(btnEl) {
+    const _loginBtn = btnEl || document.getElementById('pi-login-btn') || (document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null);
+    if (_loginBtn) ffSetButtonLoading(_loginBtn, true, t('login_pi'));
     if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
 
     // İlk başlatma zaman aşımına uğradıysa bir kez daha dene
@@ -4438,6 +4440,18 @@ async function loginWithPi() {
         ffDebug("AUTH HATA: " + detail);
         alert(t("alert_login_error", { error: error.message || error }));
         console.error(error);
+    } finally {
+        const loggedIn = !!getSessionToken();
+        if (_loginBtn) {
+            if (!loggedIn) {
+                ffSetButtonLoading(_loginBtn, false);
+            } else {
+                _loginBtn.classList.remove('is-loading');
+                _loginBtn.disabled = false;
+                if (_loginBtn.dataset.ffOrigHtml) delete _loginBtn.dataset.ffOrigHtml;
+            }
+        }
+        try { updateLoginButton(); } catch (_) {}
     }
 }
 
@@ -6798,7 +6812,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                          '<p class="warn">' + escapeHtml(t("lock_note", { price: sub.price })) + '</p>' +
                          (loggedIn
                              ? '<button class="btn gold" onclick="startSubscription(this)">' + escapeHtml(t("pay_with_pi")) + ' (' + escapeHtml(String(sub.price)) + ' Pi / ' + escapeHtml(String(sub.days)) + ' ' + escapeHtml(t("days")) + ')</button>'
-                             : '<button class="btn gold" onclick="loginWithPi()">' + escapeHtml(t("login_and_subscribe")) + '</button>') +
+                             : '<button class="btn gold" onclick="loginWithPi(this)">' + escapeHtml(t("login_and_subscribe")) + '</button>') +
                          (sub.paymentsEnabled
                              ? ''
                              : '<p class="muted small">' + escapeHtml(t("payments_unconfigured")) + '</p>') +
@@ -9801,7 +9815,7 @@ async function refreshCreatorGate() {
     const token = getSessionToken();
     if (!token) {
         gate.innerHTML = '<p style="margin:0 0 10px;">' + escapeHtml(t("upload_gate")) + '</p>' +
-            '<button type="button" class="btn btn-filterstyle" onclick="loginWithPi()" style="width:100%;">' + escapeHtml(t("login")) + '</button>';
+            '<button type="button" class="btn btn-filterstyle" onclick="loginWithPi(this)" style="width:100%;">' + escapeHtml(t("login")) + '</button>';
         form.style.display = 'none';
         if (editBox) editBox.style.display = 'none';
         return;
@@ -9821,7 +9835,7 @@ async function refreshCreatorGate() {
 
     if (sessionExpired) {
         gate.innerHTML = '<p style="margin:0 0 10px;">' + escapeHtml(t("upload_gate")) + '</p>' +
-            '<button type="button" class="btn btn-filterstyle" onclick="loginWithPi()" style="width:100%;">' + escapeHtml(t("login")) + '</button>';
+            '<button type="button" class="btn btn-filterstyle" onclick="loginWithPi(this)" style="width:100%;">' + escapeHtml(t("login")) + '</button>';
         form.style.display = 'none';
         if (editBox) editBox.style.display = 'none';
         return;
@@ -11112,7 +11126,7 @@ async function renderFollowedBar() {
                 </button>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
-                <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
+                <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi(this)">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
             </div>
