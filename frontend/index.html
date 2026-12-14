@@ -4577,6 +4577,44 @@ function buildRankingList(items, opts) {
     }).join("") + '</ol>';
 }
 
+function monthlyScoreOfMovie(movie) {
+    return Number(movie.month_feature_score != null ? movie.month_feature_score : ((Number(movie.this_month_view_count || 0) * 0.40) + (Number(movie.comment_count || 0) * 0.30) + (Number(movie.like_count || 0) * 0.20) + (Number(movie.favorite_count || 0) * 0.10) + (Number(movie.avg_rating || 0) * 0.50)));
+}
+
+function renderMonthlyStrip(movies) {
+    const strip = document.getElementById("monthly-strip");
+    if (!strip) return;
+    const list = (Array.isArray(movies) ? movies.slice() : [])
+        .filter(function (m) { return Number(m.this_month_view_count || 0) > 0 && monthlyScoreOfMovie(m) > 0; })
+        .sort(function (a, b) {
+            const diff = monthlyScoreOfMovie(b) - monthlyScoreOfMovie(a);
+            if (diff !== 0) return diff;
+            return Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+        })
+        .slice(0, 20);
+
+    const cards = list.map(function (m) {
+        const title = String(m.title || '');
+        const safeTitle = escapeHtml(title);
+        const poster = m.poster_url ? escapeHtml(m.poster_url) : '';
+        const img = poster
+            ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" />'
+            : '<div class="monthly-thumb placeholder">▶</div>';
+        return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '">'
+            + img
+            + '<div class="monthly-name">' + safeTitle + '</div>'
+            + '</div>';
+    });
+
+    // 5. sabit buffer (her zaman 5. sırada)
+    while (cards.length < 4) {
+        cards.push('<div class="monthly-card buffer" aria-hidden="true"><div class="monthly-thumb placeholder"></div><div class="monthly-name">&nbsp;</div></div>');
+    }
+    cards.splice(4, 0, '<div class="monthly-card buffer" aria-hidden="true"><div class="monthly-thumb placeholder"></div><div class="monthly-name">&nbsp;</div></div>');
+
+    strip.innerHTML = cards.join('');
+}
+
 function renderPopularity(movies) {
     const container = document.getElementById("explore-lists");
 
@@ -4593,6 +4631,8 @@ function renderPopularity(movies) {
             '<h3>' + escapeHtml(t("pop_all")) + '</h3>' +
             buildRankingList(list, { reward: false, mode: 'all' }) +
         '</div>';
+
+    renderMonthlyStrip(list);
 }
 
 // Ana sayfa film sıralaması: newest | monthly | all
@@ -5037,23 +5077,66 @@ const FIXED_GENRES = [
 ];
 
 function refreshGenreFilter() {
-    const select = document.getElementById("genre-filter");
-    if (!select) return;
+    const hidden = document.getElementById("genre-filter");
+    const popup = document.getElementById("genre-filter-popup");
+    const label = document.getElementById("genre-filter-label");
+    const btn = document.getElementById("genre-filter-btn");
+    if (!hidden) return;
 
     const genres = FIXED_GENRES.slice();
-    const current = movieGenre;
-    select.innerHTML = '<option value="">' + escapeHtml(t("all_genres")) + '</option>' +
-        genres.map(function (g) {
-            const label = t(g.key) || g.value;
-            const sel = g.value.toLowerCase() === String(current || '').toLowerCase() ? ' selected' : '';
-            return '<option value="' + escapeHtml(g.value) + '"' + sel + '>' + escapeHtml(label) + '</option>';
-        }).join("");
+    const current = movieGenre || hidden.value || "";
 
     if (current && !genres.some(function (g) { return g.value.toLowerCase() === String(current).toLowerCase(); })) {
         movieGenre = "";
-        select.value = "";
+        hidden.value = "";
+    } else {
+        hidden.value = current;
+    }
+
+    const selectedVal = hidden.value;
+    const selectedGenre = genres.find(function(g){ return g.value.toLowerCase() === String(selectedVal).toLowerCase(); });
+    if (label) label.textContent = selectedGenre ? (t(selectedGenre.key) || selectedGenre.value) : (t("all_genres") || "Tür");
+    if (btn) btn.classList.toggle("active", !!selectedVal);
+
+    if (popup) {
+        const allSelected = !selectedVal;
+        popup.innerHTML = '<button type="button" class="genre-filter-option' + (allSelected ? ' selected' : '') + '" data-genre="" onclick="selectGenreFilter(\'\')">' + escapeHtml(t("all_genres")) + '</button>'
+            + genres.map(function (g) {
+                const val = g.value;
+                const isSel = val.toLowerCase() === String(selectedVal || '').toLowerCase();
+                return '<button type="button" class="genre-filter-option' + (isSel ? ' selected' : '') + '" data-genre="' + escapeHtml(val) + '" onclick="selectGenreFilter(this.dataset.genre)">' + escapeHtml(t(g.key) || g.value) + '</button>';
+            }).join("");
     }
 }
+
+function toggleGenrePopup(ev) {
+    if (ev) ev.stopPropagation();
+    const popup = document.getElementById("genre-filter-popup");
+    const btn = document.getElementById("genre-filter-btn");
+    if (!popup || !btn || btn.disabled) return;
+    const willShow = popup.style.display === "none" || !popup.style.display;
+    closeGenrePopup();
+    if (willShow) { popup.style.display = "block"; }
+}
+
+function closeGenrePopup() {
+    const popup = document.getElementById("genre-filter-popup");
+    if (popup) popup.style.display = "none";
+}
+
+function selectGenreFilter(value) {
+    const hidden = document.getElementById("genre-filter");
+    if (hidden) hidden.value = value || "";
+    movieGenre = value || "";
+    closeGenrePopup();
+    refreshGenreFilter();
+    onMovieFilterChange();
+}
+
+document.addEventListener("click", function (e) {
+    const picker = document.getElementById("genre-picker");
+    if (picker && !picker.contains(e.target)) closeGenrePopup();
+});
 
 function syncMovieSearchClear() {
     const input = document.getElementById("movie-search");
@@ -5292,6 +5375,7 @@ function syncHomeSearchGenreLock() {
     const locked = (homeSort === "monthly" || homeSort === "all");
     const searchEl = document.getElementById("movie-search");
     const genreEl = document.getElementById("genre-filter");
+    const genreBtn = document.getElementById("genre-filter-btn");
     const clearBtn = document.getElementById("movie-search-clear");
 
     if (locked) {
@@ -5303,13 +5387,16 @@ function syncHomeSearchGenreLock() {
         }
         if (clearBtn) clearBtn.style.display = "none";
         if (genreEl) {
-            genreEl.selectedIndex = 0;
             genreEl.value = "";
             genreEl.disabled = true;
         }
+        if (genreBtn) { genreBtn.disabled = true; genreBtn.style.opacity = "0.55"; }
+        closeGenrePopup();
+        refreshGenreFilter();
     } else {
         if (searchEl) searchEl.disabled = false;
         if (genreEl) genreEl.disabled = false;
+        if (genreBtn) { genreBtn.disabled = false; genreBtn.style.opacity = ""; }
         syncMovieSearchClear();
     }
 }
@@ -9838,7 +9925,7 @@ async function renderFollowedBar() {
             margin: 0 0 18px;
             flex-wrap: wrap;
         }
-        .movie-search, .genre-filter {
+        .movie-search {
             background: #241c33;
             color: #fff;
             border: 1px solid #3a2d4e;
@@ -9847,9 +9934,9 @@ async function renderFollowedBar() {
             font-size: 14px;
             outline: none;
         }
-        .movie-search-wrap { position: relative; flex: 1 1 220px; min-width: 0; }
-        .movie-search-wrap .movie-search { width: 100%; padding-right: 38px; }
-        .movie-search { flex: 1 1 220px; min-width: 0; }
+        .movie-search-wrap { position: relative; flex: 0 0 190px; width: 190px; max-width: 52vw; min-width: 0; }
+        .movie-search-wrap .movie-search { width: 100%; padding-right: 38px; box-sizing: border-box; }
+        .movie-search { width: 100%; min-width: 0; }
         .movie-search-clear {
             position: absolute;
             right: 8px;
@@ -9870,8 +9957,29 @@ async function renderFollowedBar() {
         .movie-search-clear:hover { color: #fff; background: #3a2d4e; }
         .movie-search-wrap .movie-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
         .movie-search-wrap .movie-search::-ms-clear { display: none; }
-        .genre-filter { flex: 0 0 180px; cursor: pointer; }
-        .movie-search:focus, .genre-filter:focus { border-color: #e3b341; }
+        .movie-search:focus { border-color: #e3b341; }
+        .genre-picker { position: relative; flex: 0 0 auto; }
+        .genre-filter-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #241c33; color: #fff; border: 1px solid #3a2d4e;
+            border-radius: 10px; padding: 10px 12px; font-size: 13px;
+            cursor: pointer; min-height: 42px; white-space: nowrap;
+        }
+        .genre-filter-btn:hover, .genre-filter-btn:focus { border-color: #e3b341; outline: none; }
+        .genre-filter-btn.active { border-color: #e3b341; color: #ffd766; }
+        .genre-filter-label { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+        .genre-filter-popup {
+            position: absolute; top: calc(100% + 6px); left: 0; z-index: 50;
+            background: #1f1830; border: 1px solid #3a2d4e; border-radius: 10px;
+            min-width: 180px; max-height: 260px; overflow-y: auto;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.35); padding: 6px;
+        }
+        .genre-filter-option {
+            display: block; width: 100%; text-align: left; background: transparent; color: #f3ecdf;
+            border: none; border-radius: 8px; padding: 9px 10px; font-size: 13px; cursor: pointer;
+        }
+        .genre-filter-option:hover { background: #2d2340; }
+        .genre-filter-option.selected { background: #3a2d4e; color: #ffd766; }
         .load-more-wrap { text-align: center; margin: 18px 0 6px; }
         .load-more-btn {
             background: transparent;
@@ -9886,7 +9994,7 @@ async function renderFollowedBar() {
         .load-more-btn:hover { border-color: #e3b341; background: rgba(227,179,65,0.08); }
         .load-prev-btn { opacity: 0.8; }
         .load-prev-btn:hover { opacity: 1; border-color: #e3b341; background: rgba(227,179,65,0.08); }
-        @media(max-width:600px) { .genre-filter { flex: 1 1 160px; } }
+        @media(max-width:600px) { .movie-search-wrap { flex: 0 0 150px; width: 150px; max-width: 48vw; } .genre-filter-label { display:none; } }
         .sort-btn {
             background: #211a30;
             color: #c9bfd8;
@@ -10466,6 +10574,54 @@ async function renderFollowedBar() {
             line-height: 1.3;
         }
         .creator-name.followed { color: #7ee0a0; }
+
+        .monthly-strip {
+            display: flex;
+            gap: 10px;
+            padding: 8px 14px 2px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch;
+        }
+        .monthly-strip::-webkit-scrollbar { height: 6px; }
+        .monthly-strip::-webkit-scrollbar-thumb { background: #443; border-radius: 4px; }
+        .monthly-card {
+            flex: 0 0 96px;
+            width: 96px;
+            cursor: pointer;
+            scroll-snap-align: start;
+        }
+        .monthly-thumb {
+            width: 96px;
+            height: 136px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #2a2138;
+            display: block;
+            border: 1px solid #3a2d4e;
+        }
+        .monthly-thumb.placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8f84a3;
+            font-size: 11px;
+        }
+        .monthly-name {
+            margin-top: 6px;
+            font-size: 11px;
+            line-height: 1.25;
+            color: #e8def5;
+            max-height: 2.5em; /* 2 satır */
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            word-break: break-word;
+        }
+        .monthly-card.buffer { cursor: default; opacity: 0.55; }
+        .monthly-card.buffer .monthly-thumb { border-style: dashed; }
     </style>
 </head>
 <body>
@@ -10512,6 +10668,7 @@ async function renderFollowedBar() {
         <div class="followed-bar" id="followed-bar" role="region" aria-label="Takip edilenler" style="display:none;">
             <div class="followed-items" id="followed-items"></div>
         </div>
+        <div class="monthly-strip" id="monthly-strip" aria-label="Aylık videolar"></div>
         <div class="sort-bar hero-sort-bar" role="group" aria-label="Film sıralaması">
             <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
             <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
@@ -10524,9 +10681,16 @@ async function renderFollowedBar() {
                     <input type="search" id="movie-search" class="movie-search" placeholder="Film ara..." oninput="onMovieSearchInput()" />
                     <button type="button" id="movie-search-clear" class="movie-search-clear" aria-label="Temizle" onclick="clearMovieSearch()">&#215;</button>
                 </div>
-                <select id="genre-filter" class="genre-filter" onchange="onMovieFilterChange()">
-                    <option value="">Tüm türler</option>
-                </select>
+                <div class="genre-picker" id="genre-picker">
+                    <button type="button" id="genre-filter-btn" class="genre-filter-btn" onclick="toggleGenrePopup(event)" aria-label="Tür seç" title="Tür seç">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>
+                        </svg>
+                        <span id="genre-filter-label" class="genre-filter-label">Tür</span>
+                    </button>
+                    <input type="hidden" id="genre-filter" value="">
+                    <div id="genre-filter-popup" class="genre-filter-popup" style="display:none;"></div>
+                </div>
             </div>
             <div class="movies" id="movies">
                 <p class="muted">Filmler yükleniyor...</p>
