@@ -7564,7 +7564,7 @@ async function loadAdminUsersUI() {
                     ? '<img src="' + escapeHtml(String(u.avatar_url)) + '" alt="" style="width:66px;height:66px;border-radius:50%;object-fit:cover;background:#2a213d;border:2px solid #5a4a72;display:block;">'
                     : '<div style="width:66px;height:66px;border-radius:50%;background:linear-gradient(135deg,#6a4fb0,#2f2347);border:2px solid #5a4a72;display:flex;align-items:center;justify-content:center;color:#d9c8ff;font-weight:700;font-size:22px;">' + initial + '</div>';
                 const online = !!u.is_online;
-                const nameStyle = online ? 'color:#7CFC00;' : 'color:#d8d0e6;';
+                const nameStyle = online ? 'color:lime;' : 'color:#d8d0e6;';
                 let lastSeenText = '-';
                 if (u.last_seen_at) {
                     const diffMs = Date.now() - new Date(u.last_seen_at).getTime();
