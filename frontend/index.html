@@ -7063,6 +7063,15 @@ async function loadPayoutPeriodsUI() {
     }
 }
 
+function closePayoutLedgerModal() {
+    const m = document.getElementById('admin-payout-ledger-modal');
+    if (m) m.style.display = 'none';
+}
+function openPayoutLedgerModal() {
+    const m = document.getElementById('admin-payout-ledger-modal');
+    if (m) m.style.display = 'flex';
+}
+
 async function loadPayoutLedgerUI(month) {
     const token = getSessionToken();
     const box = document.getElementById('admin-payout-ledger');
@@ -7070,6 +7079,7 @@ async function loadPayoutLedgerUI(month) {
     if (monthEl) monthEl.value = month;
     if (!token || !box) return;
     box.innerHTML = '<p class="muted">Yükleniyor...</p>';
+    openPayoutLedgerModal();
     try {
         const res = await fetch(API_BASE + '/api/admin/payouts/ledger?month=' + encodeURIComponent(month), { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
@@ -11072,7 +11082,12 @@ async function renderFollowedBar() {
                         <span id="payout-status" class="muted" style="font-size:12px;"></span>
                     </div>
                     <div id="admin-payout-periods"><p class="muted" data-i18n="loading">Yükleniyor...</p></div>
-                    <div id="admin-payout-ledger" style="margin-top:14px;"></div>
+                    <div id="admin-payout-ledger-modal" class="modal" onclick="if(event.target===this) closePayoutLedgerModal()" style="display:none;">
+                        <div class="modal-card" style="max-width:1100px;width:min(1100px,96vw);">
+                            <button class="modal-close" onclick="closePayoutLedgerModal()" aria-label="Kapat">×</button>
+                            <div id="admin-payout-ledger"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
