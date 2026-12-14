@@ -4518,7 +4518,7 @@ function buildRankingList(items, opts) {
         return Number(movie.month_feature_score != null ? movie.month_feature_score : ((Number(movie.this_month_view_count || 0) * 0.40) + (Number(movie.comment_count || 0) * 0.30) + (Number(movie.like_count || 0) * 0.20) + (Number(movie.favorite_count || 0) * 0.10) + (Number(movie.avg_rating || 0) * 0.50) + Number(movie.featured_amount || 0)));
     }
     function totalScoreOf(movie) {
-        return Number(movie.feature_score || 0);
+        return Number(movie.all_feature_score || 0);
     }
 
     let sorted;
@@ -4875,7 +4875,7 @@ function sortedHomeMovies() {
     if (homeSort === "all") {
         // Keşfet genel popülerlik ile aynı sıralama
         return list.sort(function (a, b) {
-            const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+            const diff = Number(b.all_feature_score || 0) - Number(a.all_feature_score || 0);
             if (diff !== 0) return diff;
             return new Date(b.created_at || 0) - new Date(a.created_at || 0);
         });
@@ -4885,8 +4885,8 @@ function sortedHomeMovies() {
     return list.sort(function (a, b) {
         const aAmt = Number(a.featured_amount || 0);
         const bAmt = Number(b.featured_amount || 0);
-        const aScore = Number(a.feature_score || 0);
-        const bScore = Number(b.feature_score || 0);
+        const aScore = Number(a.all_feature_score || 0);
+        const bScore = Number(b.all_feature_score || 0);
         if (bAmt !== aAmt) return bAmt - aAmt;
         const aRank = (aAmt + 1) * (aScore + 1);
         const bRank = (bAmt + 1) * (bScore + 1);
@@ -5120,7 +5120,7 @@ function renderHomeMovies() {
             return String(m.creator_username || '').toLowerCase() === fc;
         });
         filtered.sort(function (a, b) {
-            const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+            const diff = Number(b.all_feature_score || 0) - Number(a.all_feature_score || 0);
             if (diff !== 0) return diff;
             return Number(b.view_count || 0) - Number(a.view_count || 0);
         });
@@ -5198,9 +5198,9 @@ function renderHomeMovies() {
                 });
         } else {
             ranked = source
-                .filter(function (m) { return Number(m.feature_score || 0) > 0; })
+                .filter(function (m) { return Number(m.all_feature_score || 0) > 0; })
                 .sort(function (a, b) {
-                    const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+                    const diff = Number(b.all_feature_score || 0) - Number(a.all_feature_score || 0);
                     if (diff !== 0) return diff;
                     return new Date(b.created_at || 0) - new Date(a.created_at || 0);
                 });
@@ -5218,7 +5218,7 @@ function renderHomeMovies() {
     const monthlyRank = {};
     (Array.isArray(homeMovies) ? homeMovies.slice() : [])
         .sort(function(a,b){
-            const d = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+            const d = Number(b.all_feature_score || 0) - Number(a.all_feature_score || 0);
             if (d !== 0) return d;
             const m = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
             if (m !== 0) return m;
@@ -5278,7 +5278,7 @@ function renderHomeMovies() {
                     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(movie.id) + '\')">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                     '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); openMovie(\'' + escapeHtml(movie.id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
                     '<button type="button" class="movie-action fav-btn' + (favorited ? ' favorited' : '') + '" aria-label="' + escapeHtml(favorited ? t("favorite_remove") : t("favorite_add")) + '" onclick="event.stopPropagation(); toggleFavoriteMovie(\'' + escapeHtml(movie.id) + '\')">' + favIcon + '</button>' +
-                    '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + (homeSort === "monthly" || homeSort === "all" ? ' <span style="color:#f2c45a;font-weight:800;">(' + Number(movie.feature_score || 0).toFixed(2) + ')</span>' : '') + '</span></span>' +
+                    '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + (homeSort === "monthly" || homeSort === "all" ? ' <span style="color:#f2c45a;font-weight:800;">(' + Number(movie.all_feature_score || 0).toFixed(2) + ')</span>' : '') + '</span></span>' +
                     creatorHtml +
                 '</div>' +
                 '<h3>' + escapeHtml(movie.title) + '</h3>' +

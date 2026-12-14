@@ -574,7 +574,8 @@ app.get("/api/movies", async (req, res) => {
                 favorite_count: favoriteCount,
                 featured_active: !!feat,
                 featured_amount: featuredAmount,
-                feature_score: Number(score.toFixed(6)),
+                all_feature_score: Number(score.toFixed(6)),
+                feature_score: Number(score.toFixed(6)), // geri uyumluluk
                 month_feature_score: Number(monthScore.toFixed(6))
             };
         });
@@ -638,15 +639,15 @@ app.get("/api/movies", async (req, res) => {
         if (sort === 'monthly') {
             publicMovies.sort((a, b) => (b.month_feature_score - a.month_feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
         } else if (sort === 'all') {
-            publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.view_count - a.view_count) || (b.this_month_view_count - a.this_month_view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+            publicMovies.sort((a, b) => (b.all_feature_score - a.all_feature_score) || (b.view_count - a.view_count) || (b.this_month_view_count - a.this_month_view_count) || (new Date(b.created_at) - new Date(a.created_at)));
         } else if (sort === 'newest') {
             // Ana Sayfa Liste (Çarpım Sıralaması) ile aynı: aktif öne çıkarma tutarı > sıralama skoru > en yeni
             publicMovies.sort((a, b) => {
                 const aAmt = Number(a.featured_amount || 0);
                 const bAmt = Number(b.featured_amount || 0);
                 if (bAmt !== aAmt) return bAmt - aAmt;
-                const aScore = Number(a.feature_score || 0);
-                const bScore = Number(b.feature_score || 0);
+                const aScore = Number(a.all_feature_score || 0);
+                const bScore = Number(b.all_feature_score || 0);
                 const aRank = (aAmt + 1) * (aScore + 1);
                 const bRank = (bAmt + 1) * (bScore + 1);
                 if (bRank !== aRank) return bRank - aRank;
@@ -654,7 +655,7 @@ app.get("/api/movies", async (req, res) => {
             });
         } else {
             // featured/default
-            publicMovies.sort((a, b) => (b.feature_score - a.feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
+            publicMovies.sort((a, b) => (b.all_feature_score - a.all_feature_score) || (b.this_month_view_count - a.this_month_view_count) || (b.view_count - a.view_count) || (new Date(b.created_at) - new Date(a.created_at)));
         }
 
         const genres = Array.from(new Set((enriched || []).filter((m) => m.status === 'published' && Boolean(m.video_url)).map((m) => normalizeGenre(m.genre)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'en'));
@@ -692,7 +693,8 @@ app.get("/api/movies", async (req, res) => {
             favorited_by_me: m.favorited_by_me,
             featured_active: m.featured_active,
             featured_amount: m.featured_amount,
-            feature_score: m.feature_score,
+            all_feature_score: m.all_feature_score,
+            feature_score: m.all_feature_score, // geri uyumluluk
             month_feature_score: m.month_feature_score,
             video_available: m.video_available
         }));
