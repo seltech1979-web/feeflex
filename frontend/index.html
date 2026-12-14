@@ -9840,7 +9840,7 @@ async function renderFollowedBar() {
             font-weight: bold;
             cursor: pointer;
         }
-        main { padding: 8px 7% 35px; }
+        main { padding: 0 7% 35px; }
         .explore { padding: 0; }
         .explore-grid {
             display: grid;
@@ -9939,8 +9939,8 @@ async function renderFollowedBar() {
         .movie-filters {
             display: flex;
             gap: 10px;
-            margin: 0 0 18px;
-            padding: 0;
+            margin: 8px 0 10px;
+            padding: 0 7%;
             flex-wrap: nowrap;
             align-items: center;
         }
@@ -10620,14 +10620,14 @@ async function renderFollowedBar() {
             height: 20px;
             padding: 0 4px;
             border-radius: 999px;
-            border: 1px solid rgba(255,255,255,0.95);
-            background: transparent;
-            color: #fff;
+            border: 1px solid rgba(255,214,102,0.95);
+            background: #ffd766;
+            color: #1a1206;
             font-size: 11px;
             font-weight: 700;
             line-height: 18px;
             text-align: center;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+            text-shadow: none;
             box-shadow: 0 1px 2px rgba(0,0,0,0.35);
             pointer-events: none;
             z-index: 2;
@@ -10715,8 +10715,7 @@ async function renderFollowedBar() {
             <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popüler</button>
         </div>
 
-        <main>
-            <div class="movie-filters">
+                    <div class="movie-filters">
                 <div class="movie-search-wrap">
                     <input type="search" id="movie-search" class="movie-search" placeholder="Film veya üretici ara..." oninput="onMovieSearchInput()" />
                     <button type="button" id="movie-search-clear" class="movie-search-clear" aria-label="Temizle" onclick="clearMovieSearch()">&#215;</button>
@@ -10732,6 +10731,8 @@ async function renderFollowedBar() {
                     <div id="genre-filter-popup" class="genre-filter-popup" style="display:none;"></div>
                 </div>
             </div>
+
+        <main>
             <div class="movies" id="movies">
                 <p class="muted">Filmler yükleniyor...</p>
             </div>
