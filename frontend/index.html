@@ -4918,6 +4918,18 @@ async function cancelFeatureMovie(movieId) {
     }
 }
 
+function handleRewatchRadioClick(el) {
+    if (!el) return;
+    if (rewatchWatchedEnabled) {
+        el.checked = false;
+        saveRewatchSetting(false);
+    } else {
+        el.checked = true;
+        saveRewatchSetting(true);
+    }
+    loadMovies();
+}
+
 function toggleRewatchWatched() {
     const toggle = document.getElementById('rewatch-toggle');
     if (!toggle) return;
@@ -10896,25 +10908,25 @@ async function renderFollowedBar() {
 
         <section id="ayarlar" class="panel view-panel" hidden>
             <h2 data-i18n="settings">Ayarlar</h2>
-            <div class="payments" style="margin:14px 0 10px;">
-                <h3 style="margin:0 0 10px 0;" data-i18n="settings">Ayarlar</h3>
-                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;">
-                    <input type="checkbox" id="rewatch-toggle" style="width:18px;height:18px;accent:#e3b341;" onchange="toggleRewatchWatched()"/>
+            <div class="payments" style="margin:14px 0 10px;text-align:left;">
+                <h3 style="margin:0 0 10px 0;text-align:left;" data-i18n="settings">Ayarlar</h3>
+                <label style="display:flex;align-items:flex-start;justify-content:flex-start;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;text-align:left;">
+                    <input type="radio" id="rewatch-toggle" name="rewatch-toggle-radio" style="width:20px;height:20px;min-width:20px;min-height:20px;accent-color:#e3b341;flex:0 0 20px;margin:0;" onclick="handleRewatchRadioClick(this)"/>
                     <span data-i18n="settings_rewatch_label">Bu ay izlediğim filmleri tekrar izleyebilsin (ana sayfada en alta taşınsın)</span>
                 </label>
-                <p class="muted" style="font-size:13px;margin-top:8px;" data-i18n="settings_rewatch_hint">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
-                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;margin-top:16px;">
+                <p class="muted" style="font-size:13px;margin-top:8px;margin-left:0;text-align:left;" data-i18n="settings_rewatch_hint">Etkinleştirildiğinde, bu ay izlediğiniz filmler ana sayfa listesinin en altına alınır; izlenmemiş filmler üstte görünür.</p>
+                <label style="display:flex;align-items:center;justify-content:flex-start;gap:12px;cursor:pointer;font-size:15px;color:#f3ecdf;margin-top:16px;text-align:left;">
                     <span style="font-weight:bold;" data-i18n="hand_preference">Sonraki Filme Kaydırma Seçimi:</span>
                 </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:20px;">
-                    <input type="radio" name="hand-pref" id="hand-left" value="left" onchange="saveHandPreference('left')" />
+                <label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:0;text-align:left;">
+                    <input type="radio" name="hand-pref" id="hand-left" value="left" style="width:20px;height:20px;min-width:20px;min-height:20px;accent-color:#e3b341;flex:0 0 20px;margin:0;" onchange="saveHandPreference('left')" />
                     <span data-i18n="hand_left">Sol el-Sol Kenar</span>
                 </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:20px;">
-                    <input type="radio" name="hand-pref" id="hand-right" value="right" onchange="saveHandPreference('right')" />
+                <label style="display:flex;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;font-size:14px;color:#f3ecdf;margin-left:0;text-align:left;">
+                    <input type="radio" name="hand-pref" id="hand-right" value="right" style="width:20px;height:20px;min-width:20px;min-height:20px;accent-color:#e3b341;flex:0 0 20px;margin:0;" onchange="saveHandPreference('right')" />
                     <span data-i18n="hand_right">Sağ el-Sağ-Kenar</span>
                 </label>
-                <p class="muted" style="font-size:13px;margin-top:8px;margin-left:20px;" data-i18n="settings_hand_hint">Sol el: sol buton sonraki film, sağ buton önceki film. Sağ el: ters.</p>
+                <p class="muted" style="font-size:13px;margin-top:8px;margin-left:0;text-align:left;" data-i18n="settings_hand_hint">Sol el: sol buton sonraki film, sağ buton önceki film. Sağ el: ters.</p>
             </div>
         </section>
 
