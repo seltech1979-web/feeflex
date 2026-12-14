@@ -30,6 +30,7 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        video_url, duration_seconds, release_year, license,
                        attribution, status, created_at, creator_pi_uid,
                        (select username from users u where u.pi_uid = movies.creator_pi_uid) as creator_username,
+                       (select avatar_url from users u where u.pi_uid = movies.creator_pi_uid) as creator_avatar,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
                        (select count(*)::int from views v
                         where v.movie_id = movies.id
@@ -2048,7 +2049,8 @@ async function searchMoviesForAdmin(query, limit = 50) {
     const safeLimit = Math.min(100, Math.max(1, Number(limit) || 50));
     const { rows } = await pool.query(
         `select m.id, m.title, m.creator_pi_uid, m.status, m.video_url, m.poster_url, m.created_at, m.duration_seconds,
-                coalesce(u.username, '') as creator_username
+                coalesce(u.username, '') as creator_username,
+                coalesce(u.avatar_url, '') as creator_avatar
          from movies m
          left join users u on u.pi_uid = m.creator_pi_uid
          where coalesce(m.status, 'published') <> 'deleted'
