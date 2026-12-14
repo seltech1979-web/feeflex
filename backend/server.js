@@ -4030,6 +4030,17 @@ async function ensureFollowsTable() {
     }
 }
 
+async function ensureUserOnlineColumns() {
+    if (!pool) return;
+    try {
+        await pool.query(`alter table users add column if not exists last_seen_at timestamptz`);
+        await pool.query(`create index if not exists idx_users_last_seen_at on users(last_seen_at desc)`);
+        console.log('users.last_seen_at hazir.');
+    } catch (e) {
+        console.warn('users.last_seen_at hazirlanamadi:', e.message);
+    }
+}
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
     logSupabaseBucketStatus().catch(() => {});
@@ -4037,6 +4048,7 @@ app.listen(PORT, "0.0.0.0", () => {
         .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
         .catch((e) => console.warn('Poster migration hatası:', e.message));
     ensureFollowsTable();
+    ensureUserOnlineColumns();
     seedRequestedMovies()
         .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
         .catch((e) => console.warn('Seed film hatası:', e.message));
