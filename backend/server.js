@@ -564,9 +564,9 @@ app.get("/api/movies", async (req, res) => {
             const featuredAmount = feat ? Number(feat.maxAmount || 0) : 0;
             const baseScore = (Number(m.view_count || 0) * 0.40) + (Number(m.comment_count || 0) * 0.30) + (Number(m.like_count || 0) * 0.20) + (favoriteCount * 0.10) + (Number(m.avg_rating || 0) * 0.50);
             const monthBaseScore = (Number(m.this_month_view_count || 0) * 0.40) + (Number(m.comment_count || 0) * 0.30) + (Number(m.like_count || 0) * 0.20) + (favoriteCount * 0.10) + (Number(m.avg_rating || 0) * 0.50);
-            // Öne çıkarma (Pi) boost'u aylık puana dahil; genel (all) puana dahil değil
+            // Öne çıkarma (Pi) boost'u puanlara dahil değil (popülerlik puanı etkileşim bazlı)
             const score = baseScore;
-            const monthScore = monthBaseScore + featuredAmount;
+            const monthScore = monthBaseScore;
             return {
                 ...m,
                 liked_by_me: likedSet.has(m.id),

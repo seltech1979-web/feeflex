@@ -4515,7 +4515,7 @@ function buildRankingList(items, opts) {
     const mode = (opts && opts.mode) || 'all';
 
     function monthlyScoreOf(movie) {
-        return Number(movie.month_feature_score != null ? movie.month_feature_score : ((Number(movie.this_month_view_count || 0) * 0.40) + (Number(movie.comment_count || 0) * 0.30) + (Number(movie.like_count || 0) * 0.20) + (Number(movie.favorite_count || 0) * 0.10) + (Number(movie.avg_rating || 0) * 0.50) + Number(movie.featured_amount || 0)));
+        return Number(movie.month_feature_score != null ? movie.month_feature_score : ((Number(movie.this_month_view_count || 0) * 0.40) + (Number(movie.comment_count || 0) * 0.30) + (Number(movie.like_count || 0) * 0.20) + (Number(movie.favorite_count || 0) * 0.10) + (Number(movie.avg_rating || 0) * 0.50)));
     }
     function totalScoreOf(movie) {
         return Number(movie.all_feature_score || 0);
