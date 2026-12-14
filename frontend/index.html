@@ -4165,6 +4165,7 @@ function logoutFromFeeFlix() {
 function updateAdminUi() {
     const modBtn = document.getElementById('mod-btn');
     if (modBtn) modBtn.style.display = currentIsAdmin ? 'inline-flex' : 'none';
+    const dep = document.getElementById('deploy-version');
     if (dep) dep.style.display = currentIsAdmin ? 'inline' : 'none';
     if (!currentIsAdmin) {
         const modPanel = document.getElementById('moderasyon');
