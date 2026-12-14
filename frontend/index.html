@@ -4819,6 +4819,7 @@ let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
 let followedCreatorFilter = '';
     followedCreatorNames = new Set(); // logout
+    followedCreatorIds = new Set();
 let homeSort = "newest";
 let movieSearch = "";
 let movieGenre = "";
@@ -6862,7 +6863,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const creatorPiUid = String(movie.creator_pi_uid || '');
         const creatorAvatar = String(movie.creator_avatar || '');
         const creatorHtml = creatorName
-            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + creatorAvatar.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\', \'' + creatorPiUid.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorNameRaw) ? ' followed' : '') + '">' + creatorName + '</span></span>'
+            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + creatorAvatar.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\', \'' + creatorPiUid.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorNameRaw, creatorPiUid) ? ' followed' : '') + '">' + creatorName + '</span></span>'
             : '';
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
@@ -7910,7 +7911,8 @@ async function loadAdminUsersUI() {
                     lastSeenText = hours + 'sa önce';
                 }
                 var userAvatar = u.avatar_url || '';
-                const isFollowed = isCreatorFollowed(name);
+                var userPiUid = String(u.pi_uid || '');
+                const isFollowed = isCreatorFollowed(name, userPiUid);
                 const btnStyle = isFollowed
                     ? 'background:#7ee0a0;color:#0b2515;border:none;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;'
                     : 'background:#3a2e52;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:11px;cursor:pointer;';
@@ -9932,45 +9934,49 @@ document.addEventListener("DOMContentLoaded", function () {
 
 var followedAvatarCache = {};
 var followedCreatorNames = new Set();
+var followedCreatorIds = new Set();
 
 async function getFollowedCreators() {
     var token = getSessionToken();
     if (!token) {
         followedCreatorNames = new Set();
+        followedCreatorIds = new Set();
         return [];
     }
     var res = await fetch(API_BASE + "/api/follows", { headers: { "Authorization": "Bearer " + token } });
     var data = await res.json();
     if (!res.ok || !data.success) return [];
-    var list = (data.follows || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
+    var list = (data.follows || []).map(function(f) {
+        var name = f.followed_creator || '';
+        var id = f.followed_pi_uid || '';
+        var avatar = f.avatar_url || (name ? (followedAvatarCache[name] || '') : '');
+        if (name && avatar) followedAvatarCache[name] = avatar;
+        if (id && avatar) followedAvatarCache['uid:' + id] = avatar;
+        return { n: name, a: avatar, id: id };
+    });
     followedCreatorNames = new Set(list.map(function(f){ return String(f.n || '').toLowerCase(); }).filter(Boolean));
+    followedCreatorIds = new Set(list.map(function(f){ return String(f.id || '').trim(); }).filter(Boolean));
     return list;
 }
-function isCreatorFollowed(name) {
+function isCreatorFollowed(name, piUid) {
+    if (piUid && typeof followedCreatorIds !== 'undefined' && followedCreatorIds.has(String(piUid).trim())) return true;
     return !!(name && followedCreatorNames.has(String(name).toLowerCase()));
 }
 
-async function saveFollowedCreator(name, add, avatar) {
-    if (avatar) followedAvatarCache[name] = avatar;
+async function saveFollowedCreator(name, add, avatar, piUid) {
+    if (avatar && name) followedAvatarCache[name] = avatar;
+    if (avatar && piUid) followedAvatarCache['uid:' + piUid] = avatar;
     var token = getSessionToken();
     if (!token) {
         alert(t("alert_login_required") || "Giriş gerekli");
         return false;
     }
-    var res;
-    if (add) {
-        res = await fetch(API_BASE + "/api/follows", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-            body: JSON.stringify({ followed_creator: name, avatar_url: avatar || null })
-        });
-    } else {
-        res = await fetch(API_BASE + "/api/follows", {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-            body: JSON.stringify({ followed_creator: name })
-        });
-    }
+    var payload = { followed_creator: name || null, followed_pi_uid: piUid || null, avatar_url: avatar || null };
+    var res = await fetch(API_BASE + "/api/follows", {
+        method: add ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify(payload)
+    });
     var data = null;
     try { data = await res.json(); } catch (_) {}
     if (!res.ok || (data && data.success === false)) {
@@ -9978,7 +9984,10 @@ async function saveFollowedCreator(name, add, avatar) {
         return false;
     }
     const key = String(name || '').toLowerCase();
-    if (add) followedCreatorNames.add(key); else followedCreatorNames.delete(key);
+    const uid = String(piUid || '').trim();
+    if (typeof followedCreatorIds === 'undefined') followedCreatorIds = new Set();
+    if (add) { if (key) followedCreatorNames.add(key); if (uid) followedCreatorIds.add(uid); }
+    else { if (key) followedCreatorNames.delete(key); if (uid) followedCreatorIds.delete(uid); }
     return true;
 }
 
@@ -9988,11 +9997,11 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
         alert(t("alert_login_required") || "Giriş gerekli");
         return;
     }
-    var currently = isCreatorFollowed(name);
+    var currently = isCreatorFollowed(name, piUid);
     // cache boşsa sunucudan tazele
-    if (!currently && followedCreatorNames.size === 0) {
+    if (!currently && followedCreatorNames.size === 0 && (typeof followedCreatorIds === 'undefined' || followedCreatorIds.size === 0)) {
         await getFollowedCreators();
-        currently = isCreatorFollowed(name);
+        currently = isCreatorFollowed(name, piUid);
     }
     if (!currently && (!avatar || avatar === '') && piUid) {
         try {
@@ -10003,7 +10012,7 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
             }
         } catch (e) { /* ignore */ }
     }
-    if (!currently && (!avatar || avatar === '')) {
+    if (!currently && (!avatar || avatar === '') && !piUid) {
         try {
             var res2 = await fetch(API_BASE + "/api/users/lookup?username=" + encodeURIComponent(name));
             var data2 = await res2.json();
@@ -10012,7 +10021,7 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
             }
         } catch (e) { /* ignore */ }
     }
-    const ok = await saveFollowedCreator(name, !currently, avatar);
+    const ok = await saveFollowedCreator(name, !currently, avatar, piUid);
     if (!ok) return;
     if (el) el.classList.toggle('followed', !currently);
     var nameSpan = el ? el.querySelector('.creator-name') : null;

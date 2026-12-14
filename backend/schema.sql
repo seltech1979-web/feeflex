@@ -320,6 +320,7 @@ create table if not exists user_follows (
     id bigserial primary key,
     follower_id text not null,
     followed_creator text not null,
+    followed_pi_uid text,
     avatar_url text,
     created_at timestamptz not null default now(),
     unique (follower_id, followed_creator)
@@ -327,3 +328,5 @@ create table if not exists user_follows (
 
 create index if not exists idx_user_follows_follower on user_follows(follower_id);
 create index if not exists idx_user_follows_creator on user_follows(followed_creator);
+create index if not exists idx_user_follows_followed_uid on user_follows(followed_pi_uid);
+create unique index if not exists uq_user_follows_follower_uid on user_follows(follower_id, followed_pi_uid) where followed_pi_uid is not null;
