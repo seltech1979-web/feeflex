@@ -4514,20 +4514,29 @@ function buildRankingList(items, opts) {
     const withReward = !!(opts && opts.reward);
     const mode = (opts && opts.mode) || 'all';
 
+    function monthlyScoreOf(movie) {
+        return Number(movie.month_feature_score != null ? movie.month_feature_score : ((Number(movie.this_month_view_count || 0) * 0.40) + (Number(movie.comment_count || 0) * 0.30) + (Number(movie.like_count || 0) * 0.20) + (Number(movie.favorite_count || 0) * 0.10) + (Number(movie.avg_rating || 0) * 0.50) + Number(movie.featured_amount || 0)));
+    }
+    function totalScoreOf(movie) {
+        return Number(movie.feature_score || 0);
+    }
+
     let sorted;
     if (mode === 'monthly') {
         sorted = items
-            .filter(function (movie) { return Number(movie.this_month_view_count || 0) > 0; })
+            .filter(function (movie) { return monthlyScoreOf(movie) > 0; })
             .sort(function (a, b) {
-                const diff = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+                const diff = monthlyScoreOf(b) - monthlyScoreOf(a);
                 if (diff !== 0) return diff;
+                const mv = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+                if (mv !== 0) return mv;
                 return new Date(b.created_at || 0) - new Date(a.created_at || 0);
             });
     } else {
         sorted = items
-            .filter(function (movie) { return Number(movie.feature_score || 0) > 0; })
+            .filter(function (movie) { return totalScoreOf(movie) > 0; })
             .sort(function (a, b) {
-                const diff = Number(b.feature_score || 0) - Number(a.feature_score || 0);
+                const diff = totalScoreOf(b) - totalScoreOf(a);
                 if (diff !== 0) return diff;
                 return new Date(b.created_at || 0) - new Date(a.created_at || 0);
             });
@@ -4538,7 +4547,8 @@ function buildRankingList(items, opts) {
     }
 
     const top = sorted.slice(0, 10);
-    const totalScore = top.reduce(function (sum, m) { return sum + Number(m.feature_score || 0); }, 0);
+    const scoreOf = (mode === 'monthly') ? monthlyScoreOf : totalScoreOf;
+    const totalScore = top.reduce(function (sum, m) { return sum + scoreOf(m); }, 0);
     const poolPi = Number(homeTop10RewardPoolPi || 0);
 
     const head = '<div class="rank-head" style="display:flex;align-items:center;gap:6px;padding:0 4px 6px;color:#cbbfde;font-size:12px;">' +
@@ -4549,7 +4559,7 @@ function buildRankingList(items, opts) {
     '</div>';
 
     return head + '<ol class="rank-list">' + top.map(function (movie, index) {
-        const score = Number(movie.feature_score || 0);
+        const score = scoreOf(movie);
         let reward = 0;
         if (withReward && poolPi > 0 && totalScore > 0) {
             const scorePart = poolPi * 0.60 * (score / totalScore);
