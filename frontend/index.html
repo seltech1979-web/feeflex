@@ -6086,7 +6086,7 @@ async function handleUploadSubmit(event) {
     } catch (_) {
         // Süre okunamazsa (CORS vb.) yüklemeyi durdurma; sadece süre 0 ise engellenir.
     }
-    if (status) status.textContent = t('upload_checking_youtube');
+    if (status) ffSetStatus(status, t('upload_checking_youtube'), 'loading');
     try {
         const check = await apiPost('/api/uploads/validate', { videoUrl: videoUrl });
         if (!check.ok) {
@@ -6096,12 +6096,12 @@ async function handleUploadSubmit(event) {
                 if (up) up.value = '';
                 showUploadVideoDuration(null);
             }
-            if (status) status.textContent = '';
+            if (status) ffSetStatus(status, '', '');
             return;
         }
     } catch (err) {
         alert((err && err.message) ? err.message : t('upload_url_invalid'));
-        if (status) status.textContent = '';
+        if (status) ffSetStatus(status, '', '');
         return;
     }
     if (status) status.textContent = '';
