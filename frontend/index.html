@@ -5311,8 +5311,7 @@ function selectFollowedCreator(name) {
     }
     renderFollowedBar();
     document.querySelectorAll(".sort-btn").forEach(function (button) {
-        const isNewest = button.getAttribute("data-sort") === "newest";
-        button.classList.toggle("active", (!followedCreatorFilter && button.getAttribute("data-sort") === homeSort) || (followedCreatorFilter && isNewest));
+        button.classList.toggle("active", !followedCreatorFilter && button.getAttribute("data-sort") === homeSort);
     });
     syncFollowedFilterUi();
     syncHomeSearchGenreLock();
