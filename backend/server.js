@@ -1,6 +1,8 @@
 
 require("dotenv").config();
 
+const { pool } = require('./db');
+
 const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
@@ -4009,7 +4011,6 @@ async function autoClosePreviousPayoutMonth(reason) {
     }
 }
 
-const { pool } = require('./db');
 
 async function ensureFollowsTable() {
     try {
