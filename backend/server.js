@@ -3319,8 +3319,12 @@ async function ensureUserFollowsTable() {
             created_at timestamptz not null default now(),
             unique (follower_id, followed_creator)
         );
-        create index if not exists idx_user_follows_follower on user_follows(follower_id);
     `);
+    // Diğer AI UUID şeması oluşturduysa text'e dönüştür
+    await pool.query(`alter table user_follows alter column follower_id type text using follower_id::text`).catch(()=>{});
+    await pool.query(`alter table user_follows alter column followed_creator type text using followed_creator::text`).catch(()=>{});
+    await pool.query(`alter table user_follows alter column avatar_url type text using avatar_url::text`).catch(()=>{});
+    await pool.query(`create index if not exists idx_user_follows_follower on user_follows(follower_id)`).catch(()=>{});
 }
 
 app.get("/api/follows", async (req, res) => {
@@ -3990,19 +3994,10 @@ const { pool } = require('./db');
 
 async function ensureFollowsTable() {
     try {
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS user_follows (
-                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                follower_id UUID NOT NULL,
-                followed_creator TEXT NOT NULL,
-                avatar_url TEXT,
-                created_at TIMESTAMPTZ DEFAULT NOW(),
-                UNIQUE(follower_id, followed_creator)
-            )
-        `);
-        console.log('user_follows tablosu hazır.');
+        await ensureUserFollowsTable();
+        console.log('user_follows tablosu hazir.');
     } catch (e) {
-        console.warn('user_follows tablosu oluşturulamadı:', e.message);
+        console.warn('user_follows tablosu olusturulamadi:', e.message);
     }
 }
 
