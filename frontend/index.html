@@ -4165,7 +4165,6 @@ function logoutFromFeeFlix() {
 function updateAdminUi() {
     const modBtn = document.getElementById('mod-btn');
     if (modBtn) modBtn.style.display = currentIsAdmin ? 'inline-flex' : 'none';
-    const dep = document.getElementById('deploy-version');
     if (dep) dep.style.display = currentIsAdmin ? 'inline' : 'none';
     if (!currentIsAdmin) {
         const modPanel = document.getElementById('moderasyon');
@@ -10435,7 +10434,6 @@ async function renderFollowedBar() {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;">commit: 3d21e84</span>
             </div>
         </div>
     </header>
