@@ -9388,7 +9388,7 @@ async function saveFollowedCreator(name, add, avatar) {
     var data = null;
     try { data = await res.json(); } catch (_) {}
     if (!res.ok || (data && data.success === false)) {
-        alert((data && data.error) || "Takip kaydedilemedi.");
+        alert((data && data.error) || ("Takip kaydedilemedi. (" + res.status + ")"));
         return false;
     }
     const key = String(name || '').toLowerCase();
@@ -10344,7 +10344,7 @@ async function renderFollowedBar() {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: a34fc50</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: fdc57e6</span>
             </div>
         </div>
     </header>
