@@ -4606,12 +4606,6 @@ function renderMonthlyStrip(movies) {
             + '</div>';
     });
 
-    // 5. sabit buffer (her zaman 5. sırada)
-    while (cards.length < 4) {
-        cards.push('<div class="monthly-card buffer" aria-hidden="true"><div class="monthly-thumb placeholder"></div><div class="monthly-name">&nbsp;</div></div>');
-    }
-    cards.splice(4, 0, '<div class="monthly-card buffer" aria-hidden="true"><div class="monthly-thumb placeholder"></div><div class="monthly-name">&nbsp;</div></div>');
-
     strip.innerHTML = cards.join('');
 }
 
