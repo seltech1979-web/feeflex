@@ -3987,7 +3987,6 @@ app.listen(PORT, "0.0.0.0", () => {
         .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
         .catch((e) => console.warn('Poster migration hatası:', e.message));
     ensureFollowsTable();
-});
     seedRequestedMovies()
         .then((r) => { if (r && r.ok) console.log('Seed film tamamland?:', r); })
         .catch((e) => console.warn('Seed film hatası:', e.message));
