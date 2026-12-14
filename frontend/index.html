@@ -295,6 +295,7 @@ const I18N = {
         "creator_approved_msg": "İçerik Üreticisi Başvurunuz Onaylandı",
         "creator_rejected_msg": "İçerik Üreticisi Başvurunuz Reddedildi",
         "creator_required_msg": "Film yüklemek için içerik üreticisi onaylı olmalısınız. Profil sayfasından başvuru yapabilirsiniz.",
+        "creator_required_action": "İçerik üreticisi olmanız gerekiyor.",
         "subscribe": "Abone Ol",
         "revenue_lead": "Aylık abonelik havuzu, aktif abone sayısı ile hesaplanır.",
         "monthly_total": "Aylık Toplam Kazanç",
@@ -671,6 +672,7 @@ const I18N = {
         "creator_approved_msg": "Content Creator Application Approved",
         "creator_rejected_msg": "Content Creator Application Rejected",
         "creator_required_msg": "You must be an approved content creator to upload films. Apply from the Profile page.",
+        "creator_required_action": "You must be a content creator.",
         "creator_admin_approve": "Approve",
         "creator_admin_reject": "Reject",
         "subscribe": "Subscribe",
@@ -1163,6 +1165,7 @@ const I18N = {
         "creator_approved_msg": "Solicitud de Creador de Contenido Aprobada",
         "creator_rejected_msg": "Solicitud de Creador de Contenido Rechazada",
         "creator_required_msg": "Debes ser creador de contenido aprobado para subir películas. Solicita desde el perfil.",
+        "creator_required_action": "Debes ser creador de contenido.",
         "comments_title": "Comentarios",
         "comment_write": "Escribe un comentario…",
         "comment_post": "Publicar",
@@ -1541,6 +1544,7 @@ const I18N = {
         "creator_approved_msg": "تم قبول طلب منشئ المحتوى",
         "creator_rejected_msg": "تم رفض طلب منشئ المحتوى",
         "creator_required_msg": "يجب أن تكون منشئ محتوى معتمد لرفع الأفلام. قدم طلب من الملف الشخصي.",
+        "creator_required_action": "يجب أن تكون منشئ محتوى.",
         "comments_title": "التعليقات",
         "comment_write": "اكتب تعليقًا…",
         "comment_post": "نشر",
@@ -1919,6 +1923,7 @@ const I18N = {
         "creator_approved_msg": "内容创作者申请已批准",
         "creator_rejected_msg": "内容创作者申请已拒绝",
         "creator_required_msg": "必须是已批准的内容创作者才能上传电影。请从个人资料页申请。",
+        "creator_required_action": "您必须成为内容创作者。",
         "comments_title": "评论",
         "comment_write": "写评论…",
         "comment_post": "发布",
@@ -2297,6 +2302,7 @@ const I18N = {
         "creator_approved_msg": "콘텐츠 제작자 신청서 승인됨",
         "creator_rejected_msg": "콘텐츠 제작자 신청서 거부됨",
         "creator_required_msg": "영화 업로드하려면 승인된 콘텐츠 제작자여야 합니다. 프로필 페이지에서 신청하세요.",
+        "creator_required_action": "콘텐츠 크리에이터여야 합니다.",
         "comments_title": "댓글",
         "comment_write": "댓글 작성…",
         "comment_post": "게시",
@@ -2675,6 +2681,7 @@ const I18N = {
         "creator_approved_msg": "Demande Créateur de Contenu Approuvée",
         "creator_rejected_msg": "Demande Créateur de Contenu Rejetée",
         "creator_required_msg": "Vous devez être créateur de contenu approuvé pour uploader. Faites la demande depuis le profil.",
+        "creator_required_action": "Vous devez être créateur de contenu.",
         "comments_title": "Commentaires",
         "comment_write": "Écrire un commentaire…",
         "comment_post": "Publier",
@@ -3052,6 +3059,7 @@ const I18N = {
         "creator_approved_msg": "Inhaltsersteller-Antrag genehmigt",
         "creator_rejected_msg": "Inhaltsersteller-Antrag abgelehnt",
         "creator_required_msg": "Genehmigter Inhaltsersteller nötig für Uploads. Antrag vom Profil aus.",
+        "creator_required_action": "Sie müssen Content-Ersteller sein.",
         "comments_title": "Kommentare",
         "comment_write": "Kommentar schreiben…",
         "comment_post": "Posten",
@@ -3431,6 +3439,7 @@ const I18N = {
         "creator_approved_msg": "Заявка создателя контента одобрена",
         "creator_rejected_msg": "Заявка создателя контента отклонена",
         "creator_required_msg": "Чтобы загружать фильмы, нужно быть одобренным создателем. Подайте заявку в профиле.",
+        "creator_required_action": "Вы должны быть создателем контента.",
         "comments_title": "Комментарии",
         "comment_write": "Написать комментарий…",
         "comment_post": "Опубликовать",
@@ -3766,6 +3775,7 @@ const I18N = {
         "creator_approved_msg": "Innehållsskaparansökan godkänd",
         "creator_rejected_msg": "Innehållsskaparansökan avslagen",
         "creator_required_msg": "Du måste vara godkänd innehållsskapare för att ladda upp filmer. Ansök från profilsidan.",
+        "creator_required_action": "Du måste vara innehållsskapare.",
         "comments_title": "Kommentarer",
         "comment_write": "Skriv en kommentar…",
         "comment_post": "Publicera",
@@ -8080,7 +8090,15 @@ function refreshFeatureModalDays(movieId) {
     }
 }
 
-function openFeatureModal(movieId) {
+async function openFeatureModal(movieId) {
+    const token = getSessionToken();
+    if (!token) { alert(t("login_first")); return; }
+    let isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
+    if (!window.lastProfileData) {
+        try { await loadProfile(); } catch (_) {}
+        isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
+    }
+    if (!isCreator && !currentIsAdmin) { alert(t("creator_required_action")); return; }
     const data = window.lastProfileData;
     const films = (data && data.films) ? data.films : [];
     const film = films.find(function(f){ return f.id === movieId; }) || { id: movieId, title: movieId };
@@ -8161,6 +8179,8 @@ function syncFeaturePayButton() {
 }
 
 async function payForFeature(movieId) {
+    const isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
+    if (!isCreator && !currentIsAdmin) { alert(t("creator_required_action")); return; }
     if (!getSessionToken()) {
         alert(t("alert_login_required"));
         return;
@@ -10889,7 +10909,7 @@ async function renderFollowedBar() {
                 <label><span data-i18n="upload_poster_url_label">Poster (isteğe bağlı)</span>
                     <div class="file-picker" style="margin-bottom:8px;">
                         <input id="up-poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden" onchange="syncFilePicker(this)">
-                        <button type="button" class="btn file-btn" onclick="pickPosterFile(this)" data-i18n="choose_file">Dosya seç</button>
+                        <button type="button" class="btn file-btn btn-filterstyle" onclick="pickPosterFile(this)" data-i18n="choose_file">Dosya seç</button>
                         <span class="file-name" id="up-poster-file-name" data-i18n="no_file_chosen">Dosya seçilmedi</span>
                     </div>
                     <div style="position:relative;width:100%;">
@@ -10904,7 +10924,7 @@ async function renderFollowedBar() {
                     </div>
                 </label>
                 <p id="up-video-duration" class="muted" style="margin:-4px 0 0; font-size:12px;"></p>
-                <button id="up-submit" class="btn" type="submit" data-i18n="upload_submit">Filmi yükle</button>
+                <button id="up-submit" class="btn btn-filterstyle" type="submit" data-i18n="upload_submit">Filmi yükle</button>
                 <p id="up-status" class="muted" style="margin-top:10px;"></p>
             </form>
         </section>
