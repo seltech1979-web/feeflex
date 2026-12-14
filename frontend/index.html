@@ -8213,13 +8213,17 @@ async function openFeatureModal(movieId) {
     try { refreshFeatureModalDays(movieId); } catch (_) {}
 }
 
+function featurePlanDays(months) {
+    return months === 6 ? 180 : (months === 3 ? 90 : 30);
+}
 function featurePlanOptionHtml(months, movieId) {
     const fee = Number(currentFeatureFee || 0.1);
     const base = months * fee;
     const price = featurePlanPrice(months);
     const discount = months === 6 ? 40 : (months === 3 ? 20 : 0);
     const checked = months === 1 ? ' checked' : '';
-    const label = months + ' ' + t('months_suffix');
+    const days = featurePlanDays(months);
+    const label = days + ' ' + t('days');
     const discountText = discount ? ' (-%' + discount + ')' : '';
     return '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid #3a2f52;border-radius:10px;cursor:pointer;">'
         + '<input type="radio" name="feature-plan" value="' + months + '"' + checked + ' onchange="syncFeaturePayButton()" style="margin-top:4px;">'
@@ -8238,7 +8242,8 @@ function syncFeaturePayButton() {
     if (!btn) return;
     const months = selectedFeatureMonths();
     const price = featurePlanPrice(months);
-    btn.textContent = t('feature_pay_btn') + ' (' + formatPiAmount(price) + ' Pi / ' + months + ' ' + t('months_suffix') + ')';
+    const days = featurePlanDays(months);
+    btn.textContent = t('feature_pay_btn') + ' (' + formatPiAmount(price) + ' Pi / ' + days + ' ' + t('days') + ')';
 }
 
 async function payForFeature(movieId) {
@@ -8274,7 +8279,7 @@ async function payForFeature(movieId) {
     Pi.createPayment(
         {
             amount: amount,
-            memo: "FeeFlix one-cikarma " + months + " ay",
+            memo: "FeeFlix one-cikarma " + featurePlanDays(months) + " gun",
             metadata: {
                 type: "feature_fee",
                 movieId: movieId,
