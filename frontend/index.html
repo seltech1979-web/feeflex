@@ -6389,6 +6389,10 @@ function showPayoutWalletRequired(action) {
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
+    const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
+    modal.style.padding = (headerH + 2) + 'px 10px 10px';
+    const modalCard = modal.querySelector('.modal-card');
+    if (modalCard) { modalCard.style.minHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; modalCard.style.maxHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; }
 
     currentMovieId = id;
     currentTrailerOnly = trailerOnly === true;
@@ -10212,7 +10216,8 @@ async function renderFollowedBar() {
             z-index: 50;
         }
         .modal.open { display: flex; }
-        #movie-modal { align-items: flex-start; padding-top: 24px; }
+        #movie-modal { align-items: flex-start; padding: 78px 10px 10px; }
+        #movie-modal .modal-card { min-height: calc(100dvh - 88px); max-height: calc(100dvh - 88px); }
         .modal-card {
             position: relative;
             background: #1c1629;
