@@ -3308,6 +3308,21 @@ app.get("/api/admin/users/lookup", async (req, res) => {
     }
 });
 
+// ---- Takip edilen üreticiler (SQL) ----
+async function ensureUserFollowsTable() {
+    await pool.query(`
+        create table if not exists user_follows (
+            id bigserial primary key,
+            follower_id text not null,
+            followed_creator text not null,
+            avatar_url text,
+            created_at timestamptz not null default now(),
+            unique (follower_id, followed_creator)
+        );
+        create index if not exists idx_user_follows_follower on user_follows(follower_id);
+    `);
+}
+
 app.get("/api/follows", async (req, res) => {
     try {
         const user = await getAuthUser(req);
