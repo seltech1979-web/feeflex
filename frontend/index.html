@@ -5970,7 +5970,7 @@ async function openUploadPreview() {
         player +
         '<p class="muted small">' + escapeHtml(t('upload_fee_note', { fee: formatPiAmount(fee) })) + '</p>' +
         '<div class="modal-actions">' +
-            '<button type="button" class="btn gold" id="upload-pay-btn" onclick="startUploadPayment()"' + (canPay ? '' : ' disabled') + '>' + escapeHtml(t('upload_preview_confirm')) + ' (' + escapeHtml(formatPiAmount(fee)) + ' Pi)</button>' +
+            '<button type="button" class="btn btn-filterstyle" id="upload-pay-btn" onclick="startUploadPayment()"' + (canPay ? '' : ' disabled') + '>' + escapeHtml(t('upload_preview_confirm')) + ' (' + escapeHtml(formatPiAmount(fee)) + ' Pi)</button>' +
             '<button type="button" class="btn ghost" onclick="closeMovie()">' + escapeHtml(t('upload_preview_close')) + '</button>' +
         '</div>';
 
