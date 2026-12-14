@@ -3320,7 +3320,9 @@ app.get("/api/admin/users/lookup", async (req, res) => {
 });
 
 // ---- Takip edilen üreticiler (SQL) ----
+let _userFollowsTableEnsured = false;
 async function ensureUserFollowsTable() {
+    if (!pool || _userFollowsTableEnsured) return;
     try {
         await pool.query(`
             create table if not exists user_follows (
@@ -3332,29 +3334,16 @@ async function ensureUserFollowsTable() {
                 unique (follower_id, followed_creator)
             );
         `);
-        await pool.query(`alter table user_follows alter column follower_id type text using follower_id::text`);
-        await pool.query(`alter table user_follows alter column followed_creator type text using followed_creator::text`);
-        await pool.query(`alter table user_follows alter column avatar_url type text using avatar_url::text`);
-        // id sütunu UUID ise sorun değil, değiştirmeye gerek yok
+        // Şema uyumsuzluklarında veri silme yok; sadece logla.
+        await pool.query(`alter table user_follows alter column follower_id type text using follower_id::text`).catch((e) => console.warn('user_follows follower_id alter atlandı:', e.message));
+        await pool.query(`alter table user_follows alter column followed_creator type text using followed_creator::text`).catch((e) => console.warn('user_follows followed_creator alter atlandı:', e.message));
+        await pool.query(`alter table user_follows alter column avatar_url type text using avatar_url::text`).catch((e) => console.warn('user_follows avatar_url alter atlandı:', e.message));
+        await pool.query(`create index if not exists idx_user_follows_follower on user_follows(follower_id)`).catch(()=>{});
+        _userFollowsTableEnsured = true;
     } catch (e) {
-        // Eski şema farklıysa yeniden oluşturmayı dene (veri silinir)
-        try {
-            await pool.query(`drop table if exists user_follows`);
-            await pool.query(`
-                create table user_follows (
-                    id bigserial primary key,
-                    follower_id text not null,
-                    followed_creator text not null,
-                    avatar_url text,
-                    created_at timestamptz not null default now(),
-                    unique (follower_id, followed_creator)
-                );
-            `);
-        } catch (e2) {
-            throw e2;
-        }
+        // Veri silen fallback yok. Sorun loglanır, bir sonraki başlangıçta tekrar denenir.
+        console.warn('user_follows ensure başarısız (veri silinmedi):', e.message);
     }
-    await pool.query(`create index if not exists idx_user_follows_follower on user_follows(follower_id)`).catch(()=>{});
 }
 
 app.get("/api/follows", async (req, res) => {
