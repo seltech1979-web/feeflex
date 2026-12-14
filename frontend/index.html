@@ -6514,11 +6514,16 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             let ytTimer = null;
 
             function requiredSeconds() {
+                function ratioForDuration(sec) {
+                    if (sec < 30) return 0.90;
+                    if (sec <= 60) return 0.90 - ((sec - 30) * (0.40 / 30)); // 30sn->%90, 60sn->%50 (yumuşak geçiş)
+                    return 0.50;
+                }
                 const d = Number(movie.duration_seconds);
-                if (Number.isFinite(d) && d > 0) return d < 30 ? (d * 0.90) : (d * 0.50);
+                if (Number.isFinite(d) && d > 0) return d * ratioForDuration(d);
                 if (player) {
                     const pd = Number(player.duration);
-                    if (Number.isFinite(pd) && pd > 0) return pd < 30 ? (pd * 0.90) : (pd * 0.50);
+                    if (Number.isFinite(pd) && pd > 0) return pd * ratioForDuration(pd);
                 }
                 return 30; // süre bilinmiyorsa güvenli varsayılan
             }
