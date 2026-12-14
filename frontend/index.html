@@ -5055,13 +5055,19 @@ function syncMovieSearchClear() {
 function clearMovieSearch() {
     const input = document.getElementById("movie-search");
     if (input) { input.value = ""; input.focus(); }
+    if (typeof _movieSearchTimer !== 'undefined') clearTimeout(_movieSearchTimer);
     syncMovieSearchClear();
     onMovieFilterChange();
 }
 
+let _movieSearchTimer = null;
+
 function onMovieSearchInput() {
     syncMovieSearchClear();
-    onMovieFilterChange();
+    clearTimeout(_movieSearchTimer);
+    _movieSearchTimer = setTimeout(function () {
+        onMovieFilterChange();
+    }, 350);
 }
 
 function onMovieFilterChange() {
@@ -5092,7 +5098,6 @@ function renderHomeMovies() {
 
     if (!container) return;
 
-    refreshGenreFilter();
 
     const inFollowedMode = !!followedCreatorFilter;
 
@@ -6075,6 +6080,8 @@ async function loadMovies() {
 
     if (!container) return;
 
+    refreshGenreFilter();
+
     try {
         const token = getSessionToken();
         const headers = token ? { "Authorization": "Bearer " + token } : {};
@@ -6514,7 +6521,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                                 currentMovieData.view_count = Number(currentMovieData.view_count || 0) + 1;
                                 currentMovieData.this_month_view_count = Number(currentMovieData.this_month_view_count || 0) + 1;
                             }
-                            renderHomeMovies();
                         }
                         refreshMoviesSoon(800);
                     })
