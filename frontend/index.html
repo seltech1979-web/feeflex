@@ -6107,9 +6107,9 @@ async function loadMovies() {
 
         // Tür filtresi: avatar seçiliyken sadece o kişinin o türündeki filmler, yoksa genel liste
         if (movieGenre && movieGenre !== 'all') {
-            const g = normalizeGenre(movieGenre).toLowerCase();
+            const g = normalizeGenreValue(movieGenre).toLowerCase();
             homeMovies = homeMovies.filter(function (m) {
-                return normalizeGenre(m.genre || '').toLowerCase() === g;
+                return normalizeGenreValue(m.genre || '').toLowerCase() === g;
             });
         }
 
