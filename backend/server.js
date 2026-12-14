@@ -682,6 +682,7 @@ app.get("/api/movies", async (req, res) => {
             status: m.status,
             created_at: m.created_at,
             creator_username: m.creator_username,
+            creator_avatar: m.creator_avatar || null,
             view_count: m.view_count,
             this_month_view_count: m.this_month_view_count,
             like_count: m.like_count,
