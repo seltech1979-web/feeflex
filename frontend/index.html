@@ -8094,8 +8094,12 @@ async function openFeatureModal(movieId) {
     const token = getSessionToken();
     if (!token) { alert(t("login_first")); return; }
     let isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
-    if (!window.lastProfileData) {
-        try { await loadProfile(); } catch (_) {}
+    try {
+        const cres = await fetch(API_BASE + '/api/creator/status', { headers: { 'Authorization': 'Bearer ' + token } });
+        const cdata = await cres.json().catch(() => ({}));
+        if (cres.ok && cdata && cdata.success) isCreator = !!cdata.isCreator;
+    } catch (_) {
+        if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
         isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
     }
     if (!isCreator && !currentIsAdmin) { showView('creator-apply'); return; }
@@ -8179,7 +8183,15 @@ function syncFeaturePayButton() {
 }
 
 async function payForFeature(movieId) {
-    const isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
+    let isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
+    try {
+        const token = getSessionToken();
+        if (token) {
+            const cres = await fetch(API_BASE + '/api/creator/status', { headers: { 'Authorization': 'Bearer ' + token } });
+            const cdata = await cres.json().catch(() => ({}));
+            if (cres.ok && cdata && cdata.success) isCreator = !!cdata.isCreator;
+        }
+    } catch (_) {}
     if (!isCreator && !currentIsAdmin) { closeFeatureModal(); showView('creator-apply'); return; }
     if (!getSessionToken()) {
         alert(t("alert_login_required"));
