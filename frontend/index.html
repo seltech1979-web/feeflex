@@ -4715,7 +4715,7 @@ function creatorApplyDefaultFormHtml() {
     return '<p class="muted" style="font-size:14px;line-height:1.6;color:#cbbfde;white-space:pre-line;" id="creator-apply-terms"></p>'
         + '<label style="display:block;margin:12px 0 6px;font-size:14px;color:#f3ecdf;" data-i18n="creator_apply_message">' + escapeHtml(t("creator_apply_message")) + '</label>'
         + '<textarea id="creator-apply-message" rows="3" data-i18n-placeholder="creator_apply_message" placeholder="' + escapeHtml(t("creator_apply_message")) + '" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;"></textarea>'
-        + '<button class="btn gold" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;" data-i18n="creator_apply_submit">' + escapeHtml(t("creator_apply_submit")) + '</button>'
+        + '<button class="btn btn-filterstyle" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;" data-i18n="creator_apply_submit">' + escapeHtml(t("creator_apply_submit")) + '</button>'
         + '<p id="creator-apply-msg" class="muted" style="margin-top:8px;font-size:13px;"></p>';
 }
 
@@ -8123,7 +8123,7 @@ function openFeatureModal(movieId) {
         +   featurePlanOptionHtml(6, film.id)
         + '</div>'
         + '<p class="muted" style="font-size:12px;margin:0 0 12px;">' + escapeHtml(t('feature_modal_note')) + '</p>'
-        + '<button type="button" class="btn" id="feature-pay-btn" onclick="payForFeature(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(t('feature_pay_btn')) + ' (' + escapeHtml(formatPiAmount(featurePlanPrice(1))) + ' Pi)</button>'
+        + '<button type="button" class="btn btn-filterstyle" id="feature-pay-btn" onclick="payForFeature(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(t('feature_pay_btn')) + ' (' + escapeHtml(formatPiAmount(featurePlanPrice(1))) + ' Pi)</button>'
         + '</div>';
     modal.addEventListener('click', function(e){ if (e.target === modal) closeFeatureModal(); });
     document.body.appendChild(modal);
@@ -9480,7 +9480,7 @@ async function refreshCreatorGate() {
 
     if (!creatorActive) {
         gate.innerHTML = '<p style="margin:0 0 10px;">Film yüklemek için içerik üreticisi olmanız gerekir.</p>' +
-            '<button type="button" class="btn gold" onclick="showView(\'creator-apply\')">İçerik Üretici Olunuz</button>';
+            '<button type="button" class="btn btn-filterstyle" onclick="showView(\'creator-apply\')">İçerik Üretici Olunuz</button>';
         form.style.display = 'none';
         if (editBox) editBox.style.display = 'none';
         return;
@@ -10809,7 +10809,7 @@ async function renderFollowedBar() {
                     <p class="muted" style="font-size:14px;line-height:1.6;color:#cbbfde;white-space:pre-line;" id="creator-apply-terms"></p>
                     <label style="display:block;margin:12px 0 6px;font-size:14px;color:#f3ecdf;" data-i18n="creator_apply_message">Başvuru Mesajınız (İsteğe bağlı)</label>
                     <textarea id="creator-apply-message" rows="3" data-i18n-placeholder="creator_apply_message" placeholder="Başvuru mesajınızı buraya yazın (isteğe bağlı)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #3a2f52;background:#1b1428;color:#f3ecdf;"></textarea>
-                    <button class="btn gold" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;" data-i18n="creator_apply_submit">Başvuruyu Gönder</button>
+                    <button class="btn btn-filterstyle" onclick="applyToCreator()" style="width:100%;font-size:16pt;margin-top:12px;" data-i18n="creator_apply_submit">Başvuruyu Gönder</button>
                     <p id="creator-apply-msg" class="muted" style="margin-top:8px;font-size:13px;"></p>
                 </div>
                 <div id="creator-apply-status" style="margin-top:16px;"></div>
