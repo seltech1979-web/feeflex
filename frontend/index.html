@@ -4524,7 +4524,7 @@ function buildRankingList(items, opts) {
     let sorted;
     if (mode === 'monthly') {
         sorted = items
-            .filter(function (movie) { return monthlyScoreOf(movie) > 0; })
+            .filter(function (movie) { return Number(movie.this_month_view_count || 0) > 0 && monthlyScoreOf(movie) > 0; })
             .sort(function (a, b) {
                 const diff = monthlyScoreOf(b) - monthlyScoreOf(a);
                 if (diff !== 0) return diff;
