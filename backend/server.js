@@ -3343,10 +3343,21 @@ app.post("/api/follows", async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: "Giriş gerekli." });
         const { followed_creator, avatar_url } = req.body || {};
         if (!followed_creator) return res.status(400).json({ success: false, error: "followed_creator gerekli." });
-        await pool.query(
-            `insert into user_follows (follower_id, followed_creator, avatar_url) values ($1, $2, $3) on conflict (follower_id, followed_creator) do nothing`,
-            [user.uid, followed_creator, avatar_url || null]
+        const existing = await pool.query(
+            `select id from user_follows where follower_id = $1 and followed_creator = $2 limit 1`,
+            [user.uid, followed_creator]
         );
+        if (!existing.rows.length) {
+            await pool.query(
+                `insert into user_follows (follower_id, followed_creator, avatar_url) values ($1, $2, $3)`,
+                [user.uid, followed_creator, avatar_url || null]
+            );
+        } else if (avatar_url) {
+            await pool.query(
+                `update user_follows set avatar_url = $3 where follower_id = $1 and followed_creator = $2`,
+                [user.uid, followed_creator, avatar_url || null]
+            );
+        }
         return res.json({ success: true });
     } catch (error) {
         return res.status(500).json({ success: false, error: "Takip edilemedi." });
