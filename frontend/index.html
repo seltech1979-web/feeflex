@@ -8102,7 +8102,7 @@ async function openFeatureModal(movieId) {
         if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
         isCreator = !!(window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.isCreator);
     }
-    if (!isCreator && !currentIsAdmin) { showView('creator-apply'); return; }
+    if (!isCreator) { showView('creator-apply'); return; }
     const data = window.lastProfileData;
     const films = (data && data.films) ? data.films : [];
     const film = films.find(function(f){ return f.id === movieId; }) || { id: movieId, title: movieId };
@@ -8192,7 +8192,7 @@ async function payForFeature(movieId) {
             if (cres.ok && cdata && cdata.success) isCreator = !!cdata.isCreator;
         }
     } catch (_) {}
-    if (!isCreator && !currentIsAdmin) { closeFeatureModal(); showView('creator-apply'); return; }
+    if (!isCreator) { closeFeatureModal(); showView('creator-apply'); return; }
     if (!getSessionToken()) {
         alert(t("alert_login_required"));
         return;
