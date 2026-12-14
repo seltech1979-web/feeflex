@@ -244,7 +244,8 @@ const I18N = {
         "no_watch_history": "Henüz izleme geçmişin yok.",
         "col_last_watched": "Son İzleme",
         "col_watch_count": "İzleme",
-        "search_placeholder": "Film ara...",
+        "search_placeholder": "Film veya üretici ara...",
+        "search_placeholder_movie": "Film ara...",
         "all_genres": "Tüm türler",
         "load_more": "Daha fazla Göster",
         "load_prev": "Önceki 10",
@@ -622,6 +623,7 @@ const I18N = {
         "col_last_watched": "Last Watched",
         "col_watch_count": "Watches",
         "search_placeholder": "Search movies or creators...",
+        "search_placeholder_movie": "Search movies...",
         "all_genres": "All genres",
         "load_more": "Show More",
         "load_prev": "Previous 10",
@@ -1077,6 +1079,7 @@ const I18N = {
         "col_last_watched": "Última vez",
         "col_watch_count": "Vistas",
         "search_placeholder": "Buscar película o creador...",
+        "search_placeholder_movie": "Buscar película...",
         "all_genres": "Todos los géneros",
         "upload_sub_required": "Se requiere una suscripción para añadir una película.",
         "pay_with_pi": "Pagar con Pi",
@@ -1497,6 +1500,7 @@ const I18N = {
         "col_last_watched": "آخر مشاهدة",
         "col_watch_count": "المشاهدات",
         "search_placeholder": "ابحث عن فيلم أو صانع...",
+        "search_placeholder_movie": "ابحث عن فيلم...",
         "all_genres": "كل الأنواع",
         "load_more": "عرض المزيد",
         "load_prev": "السابق 10",
@@ -1874,6 +1878,7 @@ const I18N = {
         "col_last_watched": "最近观看",
         "col_watch_count": "观看次数",
         "search_placeholder": "搜索电影或创作者...",
+        "search_placeholder_movie": "搜索电影...",
         "all_genres": "全部类型",
         "load_more": "显示更多",
         "load_prev": "上一页10",
@@ -2251,6 +2256,7 @@ const I18N = {
         "col_last_watched": "최근 시청",
         "col_watch_count": "시청 수",
         "search_placeholder": "영화 또는 제작자 검색...",
+        "search_placeholder_movie": "영화 검색...",
         "all_genres": "모든 장르",
         "load_more": "더 보기",
         "load_prev": "이전 10개",
@@ -2628,6 +2634,7 @@ const I18N = {
         "col_last_watched": "Dernier visionnage",
         "col_watch_count": "Vues",
         "search_placeholder": "Rechercher un film ou un créateur...",
+        "search_placeholder_movie": "Rechercher un film...",
         "all_genres": "Tous les genres",
         "load_more": "Afficher plus",
         "load_prev": "10 précédents",
@@ -3004,6 +3011,7 @@ const I18N = {
         "col_last_watched": "Zuletzt angesehen",
         "col_watch_count": "Aufrufe",
         "search_placeholder": "Film oder Creator suchen...",
+        "search_placeholder_movie": "Film suchen...",
         "all_genres": "Alle Genres",
         "load_more": "Mehr anzeigen",
         "load_prev": "Vorherige 10",
@@ -3382,6 +3390,7 @@ const I18N = {
         "col_last_watched": "Последний просмотр",
         "col_watch_count": "Просмотры",
         "search_placeholder": "Поиск фильма или автора...",
+        "search_placeholder_movie": "Поиск фильма...",
         "all_genres": "Все жанры",
         "load_more": "Показать ещё",
         "load_prev": "Предыдущие 10",
@@ -3716,6 +3725,7 @@ const I18N = {
         "col_last_watched": "Senast sedd",
         "col_watch_count": "Visningar",
         "search_placeholder": "Sök film eller skapare...",
+        "search_placeholder_movie": "Sök film...",
         "all_genres": "Alla genrer",
         "load_more": "Visa fler",
         "load_prev": "Föregående 10",
@@ -4032,8 +4042,7 @@ function applyLanguage(lang, skipRender) {
         });
     }
 
-    const searchEl = document.getElementById("movie-search");
-    if (searchEl) searchEl.placeholder = t("search_placeholder");
+    syncSearchPlaceholder();
     const loadMoreBtn = document.getElementById("load-more-btn");
     if (loadMoreBtn) loadMoreBtn.textContent = t("load_more");
     // Tür listesi sabit; dil değişince her zaman yenile
@@ -5395,8 +5404,16 @@ function syncHomeSearchGenreLock() {
     }
 }
 
+function syncSearchPlaceholder() {
+    const searchEl = document.getElementById("movie-search");
+    if (!searchEl) return;
+    const creatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
+    searchEl.placeholder = creatorMode ? (t("search_placeholder_movie") || t("search_placeholder")) : t("search_placeholder");
+}
+
 function syncFollowedFilterUi() {
     const creatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
+    syncSearchPlaceholder();
     document.querySelectorAll(".sort-btn").forEach(function (button) {
         button.classList.remove("is-filter-passive");
         button.style.opacity = "";
@@ -10674,7 +10691,7 @@ async function renderFollowedBar() {
         <main>
             <div class="movie-filters">
                 <div class="movie-search-wrap">
-                    <input type="search" id="movie-search" class="movie-search" placeholder="Film ara..." oninput="onMovieSearchInput()" />
+                    <input type="search" id="movie-search" class="movie-search" placeholder="Film veya üretici ara..." oninput="onMovieSearchInput()" />
                     <button type="button" id="movie-search-clear" class="movie-search-clear" aria-label="Temizle" onclick="clearMovieSearch()">&#215;</button>
                 </div>
                 <div class="genre-picker" id="genre-picker">
