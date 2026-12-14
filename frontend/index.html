@@ -9663,11 +9663,12 @@ async function renderFollowedBar() {
             font-family: Arial, sans-serif;
         }
         header {
-            padding: 12px 5%;
+            padding: 10px 5% 6px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 16px;
+            flex-wrap: wrap;
+            gap: 8px 16px;
             background: #171225;
             border-bottom: 1px solid #332747;
             position: sticky;
@@ -9803,10 +9804,13 @@ async function renderFollowedBar() {
         .subnav {
             display: flex;
             gap: 22px;
-            padding: 10px 7%;
-            background: #14101f;
-            border-bottom: 1px solid #241b33;
+            padding: 6px 0 0;
+            background: transparent;
+            border-top: 1px solid #2a2235;
             overflow-x: auto;
+            white-space: nowrap;
+            width: 100%;
+            order: 10;
         }
         .subnav a {
             color: #c9bfd8;
@@ -9934,7 +9938,7 @@ async function renderFollowedBar() {
             display: flex;
             gap: 10px;
             margin: 0 0 18px;
-            padding: 0 14px;
+            padding: 0;
             flex-wrap: nowrap;
             align-items: center;
         }
@@ -10591,7 +10595,7 @@ async function renderFollowedBar() {
         .monthly-strip {
             display: flex;
             gap: 10px;
-            padding: 8px 14px 2px;
+            padding: 8px 7% 2px;
             overflow-x: auto;
             overflow-y: hidden;
             scroll-snap-type: x proximity;
@@ -10661,9 +10665,7 @@ async function renderFollowedBar() {
             </button>
             </div>
         </div>
-    </header>
-
-    <nav class="subnav">
+        <nav class="subnav">
         <a href="#" onclick="showView('home'); return false;" data-i18n="nav_home">Ana Sayfa</a>
         <a href="#movies" onclick="showView('movies'); return false;" data-i18n="nav_movies">Filmler</a>
         <a href="#creator" onclick="showView('creator'); return false;" data-i18n="nav_creator">Üretici</a>
@@ -10671,8 +10673,9 @@ async function renderFollowedBar() {
         <a href="#profil" onclick="showView('profile'); return false;" data-i18n="nav_profile">Profil</a>
         <a href="#ayarlar" onclick="showView('settings'); return false;" data-i18n="nav_settings">Ayarlar</a>
     </nav>
+    </header>
 
-    <div id="home-view">
+        <div id="home-view">
         <section class="hero">
             <h1>Watch. Create. Earn.</h1>
             <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
