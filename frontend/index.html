@@ -6515,12 +6515,12 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
 
             function requiredSeconds() {
                 const d = Number(movie.duration_seconds);
-                if (Number.isFinite(d) && d > 0) return Math.max(5, Math.min(30, d / 2));
+                if (Number.isFinite(d) && d > 0) return d < 30 ? (d * 0.90) : (d * 0.50);
                 if (player) {
                     const pd = Number(player.duration);
-                    if (Number.isFinite(pd) && pd > 0) return Math.max(5, Math.min(30, pd / 2));
+                    if (Number.isFinite(pd) && pd > 0) return pd < 30 ? (pd * 0.90) : (pd * 0.50);
                 }
-                return 30;
+                return 30; // süre bilinmiyorsa güvenli varsayılan
             }
 
             function markWatched() {
