@@ -310,3 +310,17 @@ create table if not exists payout_ledger (
 create index if not exists idx_payout_ledger_month on payout_ledger(month);
 create index if not exists idx_payout_ledger_uid on payout_ledger(pi_uid);
 create index if not exists idx_payout_ledger_status on payout_ledger(status);
+
+
+-- Takip edilen üreticiler (SQL)
+create table if not exists user_follows (
+    id bigserial primary key,
+    follower_id text not null,
+    followed_creator text not null,
+    avatar_url text,
+    created_at timestamptz not null default now(),
+    unique (follower_id, followed_creator)
+);
+
+create index if not exists idx_user_follows_follower on user_follows(follower_id);
+create index if not exists idx_user_follows_creator on user_follows(followed_creator);

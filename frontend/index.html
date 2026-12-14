@@ -4591,6 +4591,7 @@ let homeVisibleMovieIds = [];
 let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
 let followedCreatorFilter = '';
+    followedCreatorNames = new Set(); // logout
 let homeSort = "newest";
 let movieSearch = "";
 let movieGenre = "";
@@ -6362,11 +6363,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const commentCount = Number(movie.comment_count || 0);
         const safeTitle = escapeHtml(movie.title).replace(/'/g, "\\'");
         const creatorIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
-        const creatorName = movie.creator_username ? escapeHtml(movie.creator_username) : '';
-        const creatorPiUid = movie.creator_pi_uid || '';
-        const creatorAvatar = movie.creator_avatar || '';
+        const creatorNameRaw = String(movie.creator_username || '');
+        const creatorName = creatorNameRaw ? escapeHtml(creatorNameRaw) : '';
+        const creatorNameJs = creatorNameRaw.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const creatorPiUid = String(movie.creator_pi_uid || '');
+        const creatorAvatar = String(movie.creator_avatar || '');
         const creatorHtml = creatorName
-            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorName.replace(/'/g, "\\'") + '\', this, \'' + creatorAvatar.replace(/'/g, "\\'") + '\', \'' + creatorPiUid.replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorName) ? ' followed' : '') + '">' + creatorName + '</span></span>'
+            ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + creatorAvatar.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\', \'' + creatorPiUid.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorNameRaw) ? ' followed' : '') + '">' + creatorName + '</span></span>'
             : '';
         const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
@@ -9342,40 +9345,69 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 var followedAvatarCache = {};
-var followedAvatarCache = {};
+var followedCreatorNames = new Set();
+
 async function getFollowedCreators() {
     var token = getSessionToken();
-    if (!token) return [];
+    if (!token) {
+        followedCreatorNames = new Set();
+        return [];
+    }
     var res = await fetch(API_BASE + "/api/follows", { headers: { "Authorization": "Bearer " + token } });
     var data = await res.json();
-    if (!data.success) return [];
-    return (data.follows || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
+    if (!res.ok || !data.success) return [];
+    var list = (data.follows || []).map(function(f) { return { n: f.followed_creator, a: f.avatar_url || followedAvatarCache[f.followed_creator] || '' }; });
+    followedCreatorNames = new Set(list.map(function(f){ return String(f.n || '').toLowerCase(); }).filter(Boolean));
+    return list;
 }
 function isCreatorFollowed(name) {
-    // Bu fonksiyon sadece render sırasında kullanılır; gerçek kontrol API üzerinden
-    return false;
+    return !!(name && followedCreatorNames.has(String(name).toLowerCase()));
 }
+
 async function saveFollowedCreator(name, add, avatar) {
     if (avatar) followedAvatarCache[name] = avatar;
     var token = getSessionToken();
-    if (!token) return;
+    if (!token) {
+        alert(t("alert_login_required") || "Giriş gerekli");
+        return false;
+    }
+    var res;
     if (add) {
-        await fetch(API_BASE + "/api/follows", {
+        res = await fetch(API_BASE + "/api/follows", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify({ followed_creator: name, avatar_url: avatar || null })
         });
     } else {
-        await fetch(API_BASE + "/api/follows", {
+        res = await fetch(API_BASE + "/api/follows", {
             method: "DELETE",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify({ followed_creator: name })
         });
     }
+    var data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok || (data && data.success === false)) {
+        alert((data && data.error) || "Takip kaydedilemedi.");
+        return false;
+    }
+    const key = String(name || '').toLowerCase();
+    if (add) followedCreatorNames.add(key); else followedCreatorNames.delete(key);
+    return true;
 }
+
 async function toggleFollowCreator(name, el, avatar, piUid) {
-    var currentList = await getFollowedCreators();
-    var currently = currentList.some(function(f) { return f.n === name; });
+    var token = getSessionToken();
+    if (!token) {
+        alert(t("alert_login_required") || "Giriş gerekli");
+        return;
+    }
+    var currently = isCreatorFollowed(name);
+    // cache boşsa sunucudan tazele
+    if (!currently && followedCreatorNames.size === 0) {
+        await getFollowedCreators();
+        currently = isCreatorFollowed(name);
+    }
     if (!currently && (!avatar || avatar === '') && piUid) {
         try {
             var res = await fetch(API_BASE + "/api/users/lookup-by-pi-uid?pi_uid=" + encodeURIComponent(piUid));
@@ -9394,7 +9426,8 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
             }
         } catch (e) { /* ignore */ }
     }
-    await saveFollowedCreator(name, !currently, avatar);
+    const ok = await saveFollowedCreator(name, !currently, avatar);
+    if (!ok) return;
     if (el) el.classList.toggle('followed', !currently);
     var nameSpan = el ? el.querySelector('.creator-name') : null;
     if (nameSpan) {
@@ -9402,6 +9435,7 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     }
     await renderFollowedBar();
 }
+
 async function renderFollowedBar() {
     var bar = document.getElementById('followed-bar');
     var items = document.getElementById('followed-items');
@@ -10310,7 +10344,7 @@ async function renderFollowedBar() {
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi()">
                 <span id="login-label">Pi ile Giriş Yap</span>
             </button>
-                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 5a3c1ad</span>
+                <span id="deploy-version" style="font-size:10px;color:#8a8a8a;line-height:1;display:none;">deploy: 75b6aa6</span>
             </div>
         </div>
     </header>
