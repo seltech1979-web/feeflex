@@ -9651,6 +9651,12 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     var nameSpan = el ? el.querySelector('.creator-name') : null;
     if (nameSpan) {
         nameSpan.style.color = !currently ? '#7ee0a0' : '';
+    } else if (el && el.tagName === 'BUTTON') {
+        const nowFollowing = !currently;
+        el.textContent = nowFollowing ? 'Takip Ediliyor' : 'Takip Et';
+        el.style.background = nowFollowing ? '#7ee0a0' : '#3a2e52';
+        el.style.color = nowFollowing ? '#0b2515' : '#fff';
+        el.style.fontWeight = nowFollowing ? '700' : '';
     }
     await renderFollowedBar();
 }
