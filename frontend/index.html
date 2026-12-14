@@ -6443,7 +6443,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="toggleLikeMovie(\'' + escapeHtml(movie.id) + '\', true)">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>' +
                 '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="focusInlineComments()">' + commentIcon + '<span class="action-count" id="modal-comment-count">' + escapeHtml(String(commentCount)) + '</span></button>' +
                 '<button type="button" class="movie-action fav-btn' + (favorited ? ' favorited' : '') + '" aria-label="' + escapeHtml(favorited ? t("favorite_remove") : t("favorite_add")) + '" onclick="toggleFavoriteMovie(\'' + escapeHtml(movie.id) + '\', true)">' + favIcon + '</button>' +
-                '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + '</span></span>' +
+                '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count" id="modal-view-count">' + escapeHtml(viewCountText) + '</span></span>' +
                 creatorHtml +
             '</div>';
 
@@ -6474,9 +6474,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                           var st = fsx.find(function(x){ return String(x && x.id) === String(movie.id); });
                           var last = st ? Number(st.lastMonthPi || 0) : 0;
                           var total = st ? Number(st.allTimePi || 0) : 0;
-                          return '<div style="display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:12px;color:#f3ecdf;min-width:110px;">'
-                            + '<div>' + escapeHtml(formatPiExact(last)) + ' Pi</div>'
-                            + '<div>' + escapeHtml(formatPiExact(total)) + ' Pi</div>'
+                          return '<div id="modal-owner-earnings" data-movie-id="' + escapeHtml(movie.id) + '" style="display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:12px;color:#f3ecdf;min-width:110px;">'
+                            + '<div class="moe-last">' + escapeHtml(formatPiExact(last)) + ' Pi</div>'
+                            + '<div class="moe-total">' + escapeHtml(formatPiExact(total)) + ' Pi</div>'
                             + '</div>';
                         })()
                     + '</div>'
@@ -6496,6 +6496,10 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         loadInlineComments(movie.id).then(function () {
             if (focusComments) focusInlineComments();
         });
+
+        if (movie && movie.is_owner) {
+            refreshModalOwnerEarnings(movie.id).catch(function(){});
+        }
 
                 // Tam film gerçekten izlendiğinde kaydet (birikimli süre).
         // HTML5 video: timeupdate ile gerçek oynatma. YouTube iframe: tıklama/odak ile sayaç başlat (fallback).
@@ -6534,6 +6538,12 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                             if (typeof currentMovieData === 'object' && currentMovieData && currentMovieData.id === movie.id) {
                                 currentMovieData.view_count = Number(currentMovieData.view_count || 0) + 1;
                                 currentMovieData.this_month_view_count = Number(currentMovieData.this_month_view_count || 0) + 1;
+                            }
+                            // Modal sayacını hemen güncelle
+                            const mv = document.getElementById('modal-view-count');
+                            if (mv) {
+                                const src = (typeof currentMovieData === 'object' && currentMovieData && currentMovieData.id === movie.id) ? currentMovieData : (m || movie);
+                                mv.textContent = popularityText(src.this_month_view_count || 0, src.view_count || 0);
                             }
                         }
                         refreshMoviesSoon(800);
@@ -8204,6 +8214,26 @@ async function savePayoutWalletUI() {
     } catch (e) {
         if (status) status.textContent = e.message || 'Hata';
     }
+}
+
+async function refreshModalOwnerEarnings(movieId) {
+    const token = getSessionToken();
+    if (!token || !movieId) return;
+    try {
+        const response = await fetch(API_BASE + "/api/profile", { headers: { "Authorization": "Bearer " + token } });
+        const data = await response.json();
+        if (!response.ok || !data.success) return;
+        window.lastProfileData = data;
+        const films = Array.isArray(data.films) ? data.films : [];
+        const st = films.find(function(x){ return String(x && x.id) === String(movieId); });
+        if (!st) return;
+        const box = document.getElementById('modal-owner-earnings');
+        if (!box || String(box.getAttribute('data-movie-id') || '') !== String(movieId)) return;
+        const lastEl = box.querySelector('.moe-last');
+        const totalEl = box.querySelector('.moe-total');
+        if (lastEl) lastEl.textContent = formatPiExact(Number(st.lastMonthPi || 0)) + ' Pi';
+        if (totalEl) totalEl.textContent = formatPiExact(Number(st.allTimePi || 0)) + ' Pi';
+    } catch (_) { /* sessiz */ }
 }
 
 async function loadProfile() {
