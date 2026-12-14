@@ -9463,7 +9463,7 @@ async function refreshCreatorGate() {
     const token = getSessionToken();
     if (!token) {
         gate.innerHTML = '<p style="margin:0 0 10px;">' + escapeHtml(t("upload_gate")) + '</p>' +
-            '<button type="button" class="btn" onclick="loginWithPi()">' + escapeHtml(t("login")) + '</button>';
+            '<button type="button" class="btn btn-filterstyle" onclick="loginWithPi()" style="width:100%;">' + escapeHtml(t("login")) + '</button>';
         form.style.display = 'none';
         if (editBox) editBox.style.display = 'none';
         return;
@@ -9483,7 +9483,7 @@ async function refreshCreatorGate() {
 
     if (sessionExpired) {
         gate.innerHTML = '<p style="margin:0 0 10px;">' + escapeHtml(t("upload_gate")) + '</p>' +
-            '<button type="button" class="btn" onclick="loginWithPi()">' + escapeHtml(t("login")) + '</button>';
+            '<button type="button" class="btn btn-filterstyle" onclick="loginWithPi()" style="width:100%;">' + escapeHtml(t("login")) + '</button>';
         form.style.display = 'none';
         if (editBox) editBox.style.display = 'none';
         return;
