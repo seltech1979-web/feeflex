@@ -4427,7 +4427,7 @@ async function startSubscription() {
     Pi.createPayment(
         {
             amount: config.price,
-            memo: "FeeFlix " + config.days + " gun abonelik",
+            memo: "FeeFlix subscription " + config.days + " days",
             metadata: {
                 type: "subscription",
                 days: config.days
@@ -6062,7 +6062,7 @@ async function startUploadPayment() {
     Pi.createPayment(
         {
             amount: fee,
-            memo: 'FeeFlix film yukleme ucreti',
+            memo: 'FeeFlix upload fee',
             metadata: { type: 'upload_fee' }
         },
         {
@@ -8279,7 +8279,7 @@ async function payForFeature(movieId) {
     Pi.createPayment(
         {
             amount: amount,
-            memo: "FeeFlix one-cikarma " + featurePlanDays(months) + " gun",
+            memo: "FeeFlix feature " + featurePlanDays(months) + " days",
             metadata: {
                 type: "feature_fee",
                 movieId: movieId,
