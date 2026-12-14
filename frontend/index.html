@@ -11165,12 +11165,12 @@ async function renderFollowedBar() {
                     <div style="border:1px solid #3a2d4e;border-radius:12px;padding:14px;background:#1b1527;">
                         <h3 style="margin:0 0 12px;font-size:16px;color:#f3ecdf;" data-i18n="upload_card_info">Film Bilgileri</h3>
                         <div style="display:grid;gap:10px;">
-                            <div style="display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:10px;">
-                                <label for="up-title" data-i18n="upload_title_label" style="color:#d8cfee;font-size:14px;text-align:right;">Film adı:</label>
+                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:8px;">
+                                <label for="up-title" data-i18n="upload_title_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Film adı:</label>
                                 <input id="up-title" type="text" maxlength="120" required style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
                             </div>
-                            <div style="display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:10px;">
-                                <label for="up-genre" data-i18n="upload_genre_label" style="color:#d8cfee;font-size:14px;text-align:right;">Tür:</label>
+                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:8px;">
+                                <label for="up-genre" data-i18n="upload_genre_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Tür:</label>
                                 <select id="up-genre" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
                                     <option value="Shorts" data-i18n="genre_shorts">Shorts</option>
                                     <option value="Action" data-i18n="genre_action">Action</option>
@@ -11195,12 +11195,12 @@ async function renderFollowedBar() {
                                     <option value="Sports" data-i18n="genre_sports">Sports</option>
                                 </select>
                             </div>
-                            <div style="display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:10px;">
-                                <label for="up-year" data-i18n="upload_year_label" style="color:#d8cfee;font-size:14px;text-align:right;">Yıl:</label>
+                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:8px;">
+                                <label for="up-year" data-i18n="upload_year_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Yıl:</label>
                                 <input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
                             </div>
-                            <div style="display:grid;grid-template-columns:110px minmax(0,1fr);align-items:start;gap:10px;">
-                                <label for="up-desc" data-i18n="upload_desc_label" style="color:#d8cfee;font-size:14px;padding-top:10px;text-align:right;">Açıklama:</label>
+                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:start;gap:8px;">
+                                <label for="up-desc" data-i18n="upload_desc_label" style="color:#d8cfee;font-size:14px;padding-top:10px;text-align:right;white-space:nowrap;">Açıklama:</label>
                                 <textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;"></textarea>
                             </div>
                         </div>
