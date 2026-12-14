@@ -5123,9 +5123,12 @@ function refreshGenreFilter() {
     if (label) label.textContent = selectedGenre ? (t(selectedGenre.key) || selectedGenre.value) : (t("all_genres") || "Tür");
     if (btn) btn.classList.toggle("active", !!selectedVal);
 
-    if (popup) {
+    const list = document.getElementById("genre-filter-popup-list");
+    const titleEl = document.getElementById("genre-filter-popup-title");
+    if (titleEl) titleEl.textContent = t("genre") || "Tür";
+    if (list) {
         const allSelected = !selectedVal;
-        popup.innerHTML = '<button type="button" class="genre-filter-option' + (allSelected ? ' selected' : '') + '" data-genre="" onclick="selectGenreFilter(\'\')">' + escapeHtml(t("all_genres")) + '</button>'
+        list.innerHTML = '<button type="button" class="genre-filter-option' + (allSelected ? ' selected' : '') + '" data-genre="" onclick="selectGenreFilter(\'\')">' + escapeHtml(t("all_genres")) + '</button>'
             + genres.map(function (g) {
                 const val = g.value;
                 const isSel = val.toLowerCase() === String(selectedVal || '').toLowerCase();
@@ -5141,7 +5144,7 @@ function toggleGenrePopup(ev) {
     if (!popup || !btn || btn.disabled) return;
     const willShow = popup.style.display === "none" || !popup.style.display;
     closeGenrePopup();
-    if (willShow) { popup.style.display = "block"; }
+    if (willShow) { popup.style.display = "flex"; }
 }
 
 function closeGenrePopup() {
@@ -5160,7 +5163,8 @@ function selectGenreFilter(value) {
 
 document.addEventListener("click", function (e) {
     const picker = document.getElementById("genre-picker");
-    if (picker && !picker.contains(e.target)) closeGenrePopup();
+    const popup = document.getElementById("genre-filter-popup");
+    if (picker && !picker.contains(e.target) && !(popup && popup.contains(e.target))) closeGenrePopup();
 });
 
 function syncMovieSearchClear() {
@@ -10022,10 +10026,21 @@ async function renderFollowedBar() {
         .genre-filter-btn.active { border-color: #e3b341; color: #ffd766; }
         .genre-filter-label { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
         .genre-filter-popup {
-            position: absolute; top: calc(100% + 6px); right: 0; left: auto; z-index: 50;
-            background: #1f1830; border: 1px solid #3a2d4e; border-radius: 10px;
-            min-width: 180px; max-height: 260px; overflow-y: auto;
-            box-shadow: 0 10px 24px rgba(0,0,0,0.35); padding: 6px;
+            position: fixed; inset: 0; z-index: 1200;
+            background: rgba(0,0,0,0.55);
+            display: none;
+            align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .genre-filter-popup-card {
+            background: #1f1830; border: 1px solid #3a2d4e; border-radius: 12px;
+            width: min(420px, 100%); max-height: min(70vh, 520px);
+            overflow: hidden; padding: 14px;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+        }
+        .genre-filter-popup-list {
+            overflow-y: auto; max-height: calc(min(70vh, 520px) - 56px);
+            display: grid; gap: 6px; padding-right: 2px;
         }
         .genre-filter-option {
             display: block; width: 100%; text-align: left; background: transparent; color: #f3ecdf;
@@ -10785,7 +10800,15 @@ async function renderFollowedBar() {
                         <span id="genre-filter-label" class="genre-filter-label">Tür</span>
                     </button>
                     <input type="hidden" id="genre-filter" value="">
-                    <div id="genre-filter-popup" class="genre-filter-popup" style="display:none;"></div>
+                </div>
+                <div id="genre-filter-popup" class="genre-filter-popup" style="display:none;" onclick="if(event.target===this) closeGenrePopup()">
+                    <div class="genre-filter-popup-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                            <strong id="genre-filter-popup-title" style="color:#f3ecdf;font-size:15px;">Tür Seç</strong>
+                            <button type="button" onclick="closeGenrePopup()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;padding:0 2px;">&times;</button>
+                        </div>
+                        <div id="genre-filter-popup-list" class="genre-filter-popup-list"></div>
+                    </div>
                 </div>
             </div>
 
