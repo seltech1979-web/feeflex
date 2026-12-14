@@ -4070,12 +4070,29 @@ async function ensureUserSettingsColumns() {
     }
 }
 
+async function ensureSettingsTable() {
+    if (!pool) return;
+    try {
+        await pool.query(`
+            create table if not exists settings (
+                key text primary key,
+                value text not null,
+                updated_at timestamptz not null default now()
+            )
+        `);
+        console.log('settings tablosu hazir.');
+    } catch (e) {
+        console.warn('settings tablosu hazirlanamadi:', e.message);
+    }
+}
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`FeeFlix backend http://localhost:${PORT} adresinde çalışıyor.`);
     logSupabaseBucketStatus().catch(() => {});
     migrateLocalPostersToSupabase()
         .then((r) => { if (r && r.migrated) console.log('Poster migration tamamland?:', r); else if (r && r.skipped) console.log('Poster migration atland?:', r.skipped); })
         .catch((e) => console.warn('Poster migration hatası:', e.message));
+    ensureSettingsTable();
     ensureFollowsTable();
     ensureUserOnlineColumns();
     ensureUserSettingsColumns();
