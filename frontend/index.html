@@ -11164,45 +11164,40 @@ async function renderFollowedBar() {
                 <div style="display:grid;gap:14px;">
                     <div style="border:1px solid #3a2d4e;border-radius:12px;padding:14px;background:#1b1527;">
                         <h3 style="margin:0 0 12px;font-size:16px;color:#f3ecdf;" data-i18n="upload_card_info">Film Bilgileri</h3>
-                        <div style="display:grid;gap:10px;">
-                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:8px;">
-                                <label for="up-title" data-i18n="upload_title_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Film adı:</label>
-                                <input id="up-title" type="text" maxlength="120" required style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
-                            </div>
-                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:8px;">
-                                <label for="up-genre" data-i18n="upload_genre_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Tür:</label>
-                                <select id="up-genre" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
-                                    <option value="Shorts" data-i18n="genre_shorts">Shorts</option>
-                                    <option value="Action" data-i18n="genre_action">Action</option>
-                                    <option value="Adventure" data-i18n="genre_adventure">Adventure</option>
-                                    <option value="Comedy" data-i18n="genre_comedy">Comedy</option>
-                                    <option value="Drama" data-i18n="genre_drama">Drama</option>
-                                    <option value="Horror" data-i18n="genre_horror">Horror</option>
-                                    <option value="Thriller" data-i18n="genre_thriller">Thriller</option>
-                                    <option value="Science Fiction" data-i18n="genre_scifi">Science Fiction</option>
-                                    <option value="Fantasy" data-i18n="genre_fantasy">Fantasy</option>
-                                    <option value="Romance" data-i18n="genre_romance">Romance</option>
-                                    <option value="Crime" data-i18n="genre_crime">Crime</option>
-                                    <option value="Mystery" data-i18n="genre_mystery">Mystery</option>
-                                    <option value="Documentary" data-i18n="genre_documentary">Documentary</option>
-                                    <option value="Animation" data-i18n="genre_animation">Animation</option>
-                                    <option value="Family" data-i18n="genre_family">Family</option>
-                                    <option value="Biography" data-i18n="genre_biography">Biography</option>
-                                    <option value="History" data-i18n="genre_history">History</option>
-                                    <option value="War" data-i18n="genre_war">War</option>
-                                    <option value="Western" data-i18n="genre_western">Western</option>
-                                    <option value="Musical" data-i18n="genre_musical">Musical</option>
-                                    <option value="Sports" data-i18n="genre_sports">Sports</option>
-                                </select>
-                            </div>
-                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:8px;">
-                                <label for="up-year" data-i18n="upload_year_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Yıl:</label>
-                                <input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
-                            </div>
-                            <div style="display:grid;grid-template-columns:136px minmax(0,1fr);align-items:start;gap:8px;">
-                                <label for="up-desc" data-i18n="upload_desc_label" style="color:#d8cfee;font-size:14px;padding-top:10px;text-align:right;white-space:nowrap;">Açıklama:</label>
-                                <textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;"></textarea>
-                            </div>
+                        <div style="display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:14px;row-gap:10px;align-items:center;">
+                            <label for="up-title" data-i18n="upload_title_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Film adı:</label>
+                            <input id="up-title" type="text" maxlength="120" required style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
+
+                            <label for="up-genre" data-i18n="upload_genre_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Tür:</label>
+                            <select id="up-genre" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
+                                <option value="Shorts" data-i18n="genre_shorts">Shorts</option>
+                                <option value="Action" data-i18n="genre_action">Action</option>
+                                <option value="Adventure" data-i18n="genre_adventure">Adventure</option>
+                                <option value="Comedy" data-i18n="genre_comedy">Comedy</option>
+                                <option value="Drama" data-i18n="genre_drama">Drama</option>
+                                <option value="Horror" data-i18n="genre_horror">Horror</option>
+                                <option value="Thriller" data-i18n="genre_thriller">Thriller</option>
+                                <option value="Science Fiction" data-i18n="genre_scifi">Science Fiction</option>
+                                <option value="Fantasy" data-i18n="genre_fantasy">Fantasy</option>
+                                <option value="Romance" data-i18n="genre_romance">Romance</option>
+                                <option value="Crime" data-i18n="genre_crime">Crime</option>
+                                <option value="Mystery" data-i18n="genre_mystery">Mystery</option>
+                                <option value="Documentary" data-i18n="genre_documentary">Documentary</option>
+                                <option value="Animation" data-i18n="genre_animation">Animation</option>
+                                <option value="Family" data-i18n="genre_family">Family</option>
+                                <option value="Biography" data-i18n="genre_biography">Biography</option>
+                                <option value="History" data-i18n="genre_history">History</option>
+                                <option value="War" data-i18n="genre_war">War</option>
+                                <option value="Western" data-i18n="genre_western">Western</option>
+                                <option value="Musical" data-i18n="genre_musical">Musical</option>
+                                <option value="Sports" data-i18n="genre_sports">Sports</option>
+                            </select>
+
+                            <label for="up-year" data-i18n="upload_year_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Yıl:</label>
+                            <input id="up-year" type="number" min="1900" max="2100" data-i18n-placeholder="upload_year_ph" placeholder="2026" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
+
+                            <label for="up-desc" data-i18n="upload_desc_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;align-self:start;padding-top:10px;">Açıklama:</label>
+                            <textarea id="up-desc" maxlength="2000" rows="3" data-i18n-placeholder="upload_desc_ph" placeholder="Film hakkında kısa açıklama" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;"></textarea>
                         </div>
                     </div>
 
