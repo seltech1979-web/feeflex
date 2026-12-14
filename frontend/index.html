@@ -5307,12 +5307,10 @@ function syncHomeSearchGenreLock() {
 function syncFollowedFilterUi() {
     const creatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
     document.querySelectorAll(".sort-btn").forEach(function (button) {
-        const isNewest = button.getAttribute("data-sort") === "newest";
-        // Üretici modunda Son Eklenenler pasif görünsün
-        const passive = creatorMode && isNewest;
-        button.classList.toggle("is-filter-passive", passive);
-        button.style.opacity = passive ? "0.45" : "";
+        button.classList.remove("is-filter-passive");
+        button.style.opacity = "";
         button.style.pointerEvents = "";
+        // Creator modunda 3 buton da aktif değil, aynı görünümde
         button.classList.toggle("active", !creatorMode && button.getAttribute("data-sort") === homeSort);
     });
 }
