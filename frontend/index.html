@@ -4591,7 +4591,7 @@ function renderMonthlyStrip(movies) {
             if (diff !== 0) return diff;
             return Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
         })
-        .slice(0, 20);
+        .slice(0, 10);
 
     const cards = list.map(function (m) {
         const title = String(m.title || '');
