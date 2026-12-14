@@ -4530,7 +4530,7 @@ async function handleIncompletePayment(payment) {
 }
 
 async function startSubscription(btnEl) {
-    const _subBtn = btnEl || (document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null);
+    const _subBtn = (btnEl && btnEl.nodeType === 1 ? btnEl : null) || (document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null);
     if (!getSessionToken()) {
         alert(t("alert_login_required"));
         return;
