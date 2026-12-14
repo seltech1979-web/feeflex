@@ -5305,8 +5305,11 @@ function selectFollowedCreator(name) {
     } else {
         followedCreatorFilter = next;
         moviePage = 0;
-        // Seçili üretici modunda normal sort butonları pasif görünür
     }
+    // Avatar seçildiğinde arama kutusunu temizle ki eski kelimeyle filtreleme yapmasın
+    movieSearch = '';
+    const searchEl = document.getElementById('movie-search');
+    if (searchEl) searchEl.value = '';
     renderFollowedBar();
     document.querySelectorAll(".sort-btn").forEach(function (button) {
         button.classList.toggle("active", !followedCreatorFilter && button.getAttribute("data-sort") === homeSort);
