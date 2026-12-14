@@ -5292,10 +5292,8 @@ function syncHomeSearchGenreLock() {
 
 function syncFollowedFilterUi() {
     document.querySelectorAll(".sort-btn").forEach(function (button) {
-        const isNewest = button.getAttribute("data-sort") === "newest";
-        const dim = !!followedCreatorFilter && isNewest;
-        button.classList.toggle("is-filter-passive", dim);
-        button.style.opacity = dim ? "0.45" : "";
+        button.classList.remove("is-filter-passive");
+        button.style.opacity = "";
     });
 }
 
