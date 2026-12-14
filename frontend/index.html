@@ -9461,7 +9461,7 @@ async function renderFollowedBar() {
             ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
             : initial;
         return '<div class="followed-item' + (isSel ? ' selected' : '') + '" title="' + safeName + '" onclick="selectFollowedCreator(this.dataset.name)" data-name="' + safeName + '" style="cursor:pointer;">' +
-            '<div class="followed-avatar" style="' + (isSel ? 'border:1px solid #e3b341;box-shadow:0 0 0 1px #160f20,0 0 0 3px #e3b341;' : '') + '">' + avatarHtml + '</div>' +
+            '<div class="followed-avatar" style="' + (isSel ? 'border:1px solid #e3b341;box-shadow:0 0 0 1px #160f20,0 0 0 3px lime;' : '') + '">' + avatarHtml + '</div>' +
             '<div class="followed-name" style="' + (isSel ? 'color:#e3b341;font-weight:700;' : '') + '">' + safeName + '</div>' +
             '</div>';
     }).join('');
