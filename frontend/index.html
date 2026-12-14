@@ -244,7 +244,7 @@ const I18N = {
         "no_watch_history": "Henüz izleme geçmişin yok.",
         "col_last_watched": "Son İzleme",
         "col_watch_count": "İzleme",
-        "search_placeholder": "Film veya üretici ara...",
+        "search_placeholder": "Film ara...",
         "all_genres": "Tüm türler",
         "load_more": "Daha fazla Göster",
         "load_prev": "Önceki 10",
@@ -6087,7 +6087,26 @@ async function loadMovies() {
         }
 
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
-        homeTotal = Number(result.total || homeMovies.length || 0);
+
+        // Avatar seçiliyken sadece o üreticinin filmleri gelsin
+        if (followedCreatorFilter) {
+            const fc = String(followedCreatorFilter || '').toLowerCase();
+            homeMovies = homeMovies.filter(function (m) {
+                return String(m.creator_username || '').toLowerCase() === fc;
+            });
+        }
+
+        // Seçilen avatarın listesi içinde başlık üzerinden ara (üretici araması değil)
+        if (movieSearch) {
+            const q = String(movieSearch || '').trim().toLowerCase();
+            if (q) {
+                homeMovies = homeMovies.filter(function (m) {
+                    return String(m.title || '').toLowerCase().includes(q);
+                });
+            }
+        }
+
+        homeTotal = homeMovies.length;
         homeTop10RewardPoolPi = Number(result.top10RewardPoolPi || 0);
         if (Array.isArray(result.genres)) homeGenres = result.genres;
 
@@ -10439,7 +10458,7 @@ async function renderFollowedBar() {
         <main>
             <div class="movie-filters">
                 <div class="movie-search-wrap">
-                    <input type="search" id="movie-search" class="movie-search" placeholder="Film veya ?retici ara..." oninput="onMovieSearchInput()" />
+                    <input type="search" id="movie-search" class="movie-search" placeholder="Film ara..." oninput="onMovieSearchInput()" />
                     <button type="button" id="movie-search-clear" class="movie-search-clear" aria-label="Temizle" onclick="clearMovieSearch()">&#215;</button>
                 </div>
                 <select id="genre-filter" class="genre-filter" onchange="onMovieFilterChange()">
