@@ -10574,11 +10574,11 @@ async function renderFollowedBar() {
         .modal.open { display: flex; }
         #movie-modal { align-items: flex-start; top: 68px; padding: 10px; background: rgba(10, 7, 15, 0.96); }
         @media (max-width: 680px) {
-            #movie-modal { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+            #movie-modal { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); padding: 8px 10px; }
         }
         #movie-modal .modal-card { min-height: calc(100dvh - 88px); max-height: calc(100dvh - 88px); }
         @media (max-width: 680px) {
-            #movie-modal .modal-card { min-height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px)); }
+            #movie-modal .modal-card { min-height: calc(100dvh - 182px - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 182px - env(safe-area-inset-bottom, 0px)); }
         }
         .modal-card {
             position: relative;
@@ -10885,8 +10885,8 @@ async function renderFollowedBar() {
         }
         body { padding-bottom: 44px; }
         @media (max-width: 680px) {
-            footer { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); padding: 8px 10px; font-size: 11px; }
-            body { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+            footer { display: none; }
+            body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
         }
         @media(max-width:420px) {
             .sort-bar { gap: 6px; }
