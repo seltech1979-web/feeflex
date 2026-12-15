@@ -4842,6 +4842,32 @@ function getMonthlyTopRankMap() {
     return map;
 }
 
+
+function renderLandscapeStripForMovieModal() {
+  const inner = document.getElementById('land-swipe-strip-inner');
+  if (!inner) return;
+  const ids = (Array.isArray(modalNavMovieIds) && modalNavMovieIds.length) ? modalNavMovieIds.slice() : getVisibleMovieIds();
+  const src = []
+    .concat(Array.isArray(homeMovies) ? homeMovies : [])
+    .concat(Array.isArray(discoverMovies) ? discoverMovies : []);
+  const byId = Object.create(null);
+  src.forEach(m => { const id = String(m && m.id || ''); if (id && !byId[id]) byId[id] = m; });
+  const list = ids.map(id => byId[String(id)]).filter(Boolean);
+  const cards = list.map(function(m, idx){
+    const title = String(m.title || '');
+    const safeTitle = escapeHtml(title);
+    const poster = m.poster_url ? escapeHtml(m.poster_url) : '';
+    const img = poster
+      ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" />'
+      : '<div class="monthly-thumb placeholder">▶</div>';
+    return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '">'
+      + '<span class="monthly-rank">' + (idx+1) + '</span>'
+      + img
+      + '<div class="monthly-name">' + safeTitle + '</div>'
+      + '</div>';
+  }).join('');
+  inner.innerHTML = cards || inner.innerHTML;
+}
 function renderMonthlyStrip(movies) {
     const strip = document.getElementById("monthly-strip");
     const strip2 = document.getElementById("land-swipe-strip-inner");
@@ -4870,7 +4896,7 @@ function renderMonthlyStrip(movies) {
     }).join('');
 
     if (strip) strip.innerHTML = cards;
-    if (strip2) strip2.innerHTML = cards;
+    if (strip2 && !(document.getElementById('movie-modal') && document.getElementById('movie-modal').classList.contains('landscape-video'))) strip2.innerHTML = cards;
 }
 
 function renderPopularity(movies) {
@@ -7322,6 +7348,7 @@ function initMovieSwipeNav() {
 }
 
 function toggleMovieLandscapeMode() {
+
     const modal = document.getElementById('movie-modal');
     const isActive = !!window.__movieForceLandscape;
     const isRot180 = !!(modal && modal.classList.contains('landscape-rot180'));
@@ -7354,6 +7381,7 @@ function toggleMovieLandscapeMode() {
 
     try { syncMovieModalLayout('movie-modal'); } catch (_) {}
     try { updateMovieNavButtons(); } catch (_) {}
+    try { renderLandscapeStripForMovieModal(); } catch (_) {}
 }
 function syncMovieModalLayout(modalId) {
     const ids = modalId ? [modalId] : ['movie-modal','my-movie-modal'];
