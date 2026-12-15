@@ -6857,6 +6857,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         }
 
         const movie = result.movie;
+        if (activeMovieModalKey === 'my') { currentMyVidDetailId = String((movie && movie.id) || id || ''); myVidDetailMovie = movie || null; }
         const sub = getSubConfig();
         const loggedIn = Boolean(token);
         const hasTrailer = Boolean(movie.trailer_url);
@@ -9114,6 +9115,25 @@ async function myVidDetailAction(action) {
   const title = String(m.title || '');
 
   if (action === 'cancel') return;
+  if (action === 'edit') {
+    closeMyVidDetail();
+    window.__skipReopenMyUserModal = true;
+    try { closeMovie(); } catch(_) {}
+    window.__skipReopenMyUserModal = false;
+    showView('creator');
+    setTimeout(async function(){
+      try { if (!window.lastProfileData || !window.lastProfileData.user) await loadProfile(); } catch(_) {}
+      try { await loadMyMoviesForEdit(); } catch(_) {}
+      const sel = document.getElementById('my-movie-select');
+      if (sel) {
+        sel.value = id;
+        try { syncMyMovieSelectDisplay(); } catch(_) {}
+        try { onMyMovieSelectChange(); } catch(_) {}
+        try { const disp = document.getElementById('my-movie-select-display'); if (disp) disp.scrollIntoView({block:'center',behavior:'smooth'}); } catch(_) {}
+      }
+    }, 150);
+    return;
+  }
   if (action === 'delete' || action === 'hide') {
     const ok = await hideMyFilm(id, title);
     if (ok) {
@@ -12209,7 +12229,7 @@ async function renderFollowedBar() {
                 <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:rgba(20,16,31,.55);border:none;color:#f3ecdf;font-size:20px;line-height:1;width:30px;height:30px;border-radius:8px;cursor:pointer;">&#8942;</button>
                 <div id="myvid-detail-menu" style="display:none;position:absolute;left:0;top:34px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
-                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')">Düzenle</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
@@ -12241,7 +12261,7 @@ async function renderFollowedBar() {
                 <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8943;</button>
                 <div id="my-movie-menu" style="display:none;position:absolute;left:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
-                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')">Düzenle</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
