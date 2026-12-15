@@ -7025,9 +7025,17 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                           var st = fsx.find(function(x){ return String(x && x.id) === String(movie.id); });
                           var last = st ? Number(st.lastMonthPi || 0) : 0;
                           var total = st ? Number(st.allTimePi || 0) : 0;
-                          return '<div id="modal-owner-earnings" data-movie-id="' + escapeHtml(movie.id) + '" style="display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:12px;color:#f3ecdf;min-width:110px;">'
-                            + '<div class="moe-last">' + escapeHtml(formatPiExact(last)) + ' Pi</div>'
-                            + '<div class="moe-total">' + escapeHtml(formatPiExact(total)) + ' Pi</div>'
+                          var monthScore = (typeof monthlyScoreOfMovie === 'function') ? Number(monthlyScoreOfMovie(movie) || 0) : 0;
+                          var totalScore = Number(movie.all_feature_score || 0);
+                          return '<div id="modal-owner-earnings" data-movie-id="' + escapeHtml(movie.id) + '" style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">'
+                            + '<div style="display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:12px;color:#f3ecdf;min-width:110px;">'
+                              + '<div class="moe-last">' + escapeHtml(formatPiExact(last)) + ' Pi</div>'
+                              + '<div class="moe-total">' + escapeHtml(formatPiExact(total)) + ' Pi</div>'
+                            + '</div>'
+                            + '<div style="display:flex;flex-direction:column;justify-content:center;line-height:1.35;font-size:12px;color:#f3ecdf;min-width:90px;">'
+                              + '<div>' + escapeHtml(monthScore.toFixed(2)) + ' P</div>'
+                              + '<div>' + escapeHtml(totalScore.toFixed(2)) + ' P</div>'
+                            + '</div>'
                             + '</div>';
                         })()
                     + '</div>'
