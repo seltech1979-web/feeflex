@@ -7325,7 +7325,7 @@ function syncMovieModalLayout(modalId) {
         const header = document.querySelector('header');
         const bottomNav = document.querySelector('.bottom-nav');
         const isMobile = window.innerWidth <= 680;
-        const topOffset = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 8)) : 76;
+        const topOffset = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 2)) : 70;
         let bottomOffset = 0;
         if (isMobile) {
             if (bottomNav && getComputedStyle(bottomNav).display !== 'none') {
