@@ -7319,6 +7319,7 @@ function initMovieSwipeNav() {
 
 function toggleMovieLandscapeMode() {
     window.__movieForceLandscape = !window.__movieForceLandscape;
+    try { const strip = document.getElementById('land-swipe-strip'); if (strip && !window.__movieForceLandscape) strip.style.display = 'none'; } catch(_) {}
     try { syncMovieModalLayout('movie-modal'); } catch (_) {}
 }
 function syncMovieModalLayout(modalId) {
@@ -7385,6 +7386,8 @@ function showLandscapeSwipeToast(){
   try {
     const m = document.getElementById('movie-modal');
     if (!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) return;
+    const strip = document.getElementById('land-swipe-strip');
+    if (strip) strip.style.display = 'flex';
     const now = Date.now();
     if (now - __landSwipeToastAt < 1500) return;
     __landSwipeToastAt = now;
@@ -7393,7 +7396,7 @@ function showLandscapeSwipeToast(){
     const t = document.createElement('div');
     t.id = 'land-swipe-toast';
     t.textContent = 'Yatay modda kaydırma algılandı';
-    t.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:10px;z-index:99999;font-size:12px;font-weight:700;pointer-events:none';
+    t.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:10px;z-index:99999;font-size:12px;font-weight:700;pointer-events:none';
     document.body.appendChild(t);
     setTimeout(function(){ try{ t.remove(); }catch(_){} }, 900);
   } catch(_) {}
@@ -7447,6 +7450,7 @@ function closeMovie() {
 
     if (body) body.innerHTML = "";
     if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); }
+    try { const strip = document.getElementById('land-swipe-strip'); if (strip) strip.style.display = 'none'; } catch(_) {}
     syncBodyScrollLock();
     modalOverlayEscHandler = null;
     if (window._rentalWatchInterval) { clearInterval(window._rentalWatchInterval); window._rentalWatchInterval = null; }
@@ -12380,6 +12384,14 @@ async function renderFollowedBar() {
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.35);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⛶</button>
             <div id="movie-modal-body"></div>
+            <div id="land-swipe-strip" style="display:none;position:fixed;left:0;right:0;bottom:18px;z-index:215;padding:10px 12px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:10px;align-items:flex-end;background:rgba(0,0,0,.35);backdrop-filter:blur(2px);">
+              <div class="land-swipe-card" style="display:inline-block;width:120px;height:72px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div>
+              <div class="land-swipe-card" style="display:inline-block;width:120px;height:72px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div>
+              <div class="land-swipe-card" style="display:inline-block;width:120px;height:72px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div>
+              <div class="land-swipe-card" style="display:inline-block;width:120px;height:72px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div>
+              <div class="land-swipe-card" style="display:inline-block;width:120px;height:72px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div>
+              <div class="land-swipe-card" style="display:inline-block;width:120px;height:72px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div>
+            </div>
         </div>
     </div>
 
