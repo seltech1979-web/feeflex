@@ -121,7 +121,8 @@ let currentFeatureFee = 0.1;
             piInitPromise = (async function () {
                 try {
                     try {
-                        const configRes = await fetch("/api/config");
+                        const _cfgTimeout = new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('config timeout')); }, 4000); });
+                        const configRes = await Promise.race([fetch("/api/config"), _cfgTimeout]);
                         feeflixConfig = await configRes.json();
                     } catch (_) { /* yapılandırma okunamazsa varsayılan kullanılır */ }
 
