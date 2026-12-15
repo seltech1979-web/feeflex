@@ -6975,13 +6975,16 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 creatorHtml +
             '</div>';
 
+        const _titleHtml = (activeMovieModalKey === 'my'
+                ? '<div style="margin:10px 0 4px;color:#d8cfe6;font-size:14px;font-weight:400;line-height:1.35;">' + escapeHtml(movie.title) + '</div>'
+                : '<h2>' + escapeHtml(movie.title) + '</h2>');
+        const _metaHtml = (activeMovieModalKey === 'my'
+                ? '<p class="muted" style="margin:0 0 8px;font-size:13px;font-weight:400;color:#cdbfe0;">' + escapeHtml(meta) + '</p>'
+                : '<p class="muted">' + escapeHtml(meta) + '</p>');
         body.innerHTML =
             (activeMovieModalKey === 'my'
-                ? '<div style="margin:10px 0 6px;color:#d8cfe6;font-size:14px;font-weight:400;line-height:1.35;">' + escapeHtml(movie.title) + '</div>'
-                : '<h2>' + escapeHtml(movie.title) + '</h2>') +
-            '<p class="muted">' + escapeHtml(meta) + '</p>' +
-            '<p>' + escapeHtml(movie.description || "") + '</p>' +
-            mainPlayer +
+                ? (mainPlayer + _titleHtml + _metaHtml + '<p>' + escapeHtml(movie.description || "") + '</p>')
+                : (_titleHtml + _metaHtml + '<p>' + escapeHtml(movie.description || "") + '</p>' + mainPlayer)) +
             actionsHtml +
             ratingHtml +
             ((movie && movie.is_owner)
