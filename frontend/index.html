@@ -10572,12 +10572,36 @@ async function renderFollowedBar() {
             z-index: 50;
         }
         .modal.open { display: flex; }
-        /* 3 bölge: header / orta alan / alt butonlar. Modal sadece orta alanda. */
-        #movie-modal { align-items: flex-start; inset: 68px 0 44px 0; padding: 0 10px 10px; background: rgba(10, 7, 15, 0.96); }
-        #movie-modal .modal-card { width: 100%; max-width: 1100px; max-height: calc(100dvh - 68px - 44px - 10px); min-height: 0; margin: 0 auto; }
+        /* 3 bölge: 1) HEADER 68px  2) ORTA ALAN  3) ALT BAR (mobil) / footer (desktop)
+           Modal sadece orta alanda açılır; header ve alt bar görünür kalır. */
+        #movie-modal {
+            inset: 68px 0 44px 0; /* header altı -> footer üstü */
+            padding: 8px 10px;
+            background: rgba(10, 7, 15, 0.96);
+            align-items: flex-start;
+            justify-content: center;
+            overflow: hidden;
+        }
+        #movie-modal .modal-card {
+            width: 100%;
+            max-width: 1100px;
+            height: 100%;
+            max-height: 100%;
+            min-height: 0;
+            margin: 0 auto;
+            overflow-y: auto;
+        }
         @media (max-width: 680px) {
-            #movie-modal { inset: 68px 0 0 0; padding: 0 8px calc(78px + env(safe-area-inset-bottom, 0px)); }
-            #movie-modal .modal-card { max-height: calc(100dvh - 68px - 78px - env(safe-area-inset-bottom, 0px)); min-height: 0; margin: 0 auto; }
+            #movie-modal {
+                inset: 68px 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0; /* orta alan: header-altbar arası */
+                padding: 6px 8px;
+            }
+            #movie-modal .modal-card {
+                height: 100%;
+                max-height: 100%;
+                min-height: 0;
+                margin: 0 auto;
+            }
         }
         .modal-card {
             position: relative;
