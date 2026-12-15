@@ -119,12 +119,17 @@ let currentFeatureFee = 0.1;
             if (piInitPromise) return piInitPromise;
 
             piInitPromise = (async function () {
+                const __p0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+                const __pmark = function(name){ const now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now(); const ms=Math.round(now-__p0); try{console.log('[initPi-timing]', name, '+'+ms+'ms');}catch(_){} try{ffDebug('INIT '+name+' +'+ms+'ms');}catch(_){} };
+                __pmark('start');
+                piInitError = null;
                 try {
                     try {
                         const _cfgTimeout = new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('config timeout')); }, 4000); });
                         const configRes = await Promise.race([fetch("/api/config"), _cfgTimeout]);
                         feeflixConfig = await configRes.json();
-                    } catch (_) { /* yapılandırma okunamazsa varsayılan kullanılır */ }
+                        __pmark('config_loaded');
+                    } catch (e) { __pmark('config_failed'); piInitError = 'config:' + ((e&&e.message)||e); /* yapılandırma okunamazsa varsayılan kullanılır */ }
 
                     await loadPiSdk().catch(function () { return null; });
                     __pmark('sdk_loaded_or_skipped');
@@ -135,13 +140,18 @@ let currentFeatureFee = 0.1;
                             : true; // güvenli varsayılan; mainnet için backend env: PI_SANDBOX=false
                         Pi.init({ version: "2.0", sandbox: sandbox });
                         piReady = true;
+                        __pmark('pi_init_done');
                         ffDebug("SDK hazır sandbox=" + sandbox);
                         console.log("FeeFlix Pi SDK hazır. Sandbox: " + sandbox);
                     } else {
+                        __pmark('no_window_pi');
+                        piInitError = piInitError || 'window.Pi undefined';
                         ffDebug("SDK YOK (window.Pi undefined)");
                         console.error("Pi SDK yüklenemedi.");
                     }
                 } catch (error) {
+                    __pmark('error');
+                    piInitError = ((error && error.message) || String(error));
                     ffDebug("SDK INIT HATA: " + ((error && error.message) || error));
                     console.error("FeeFlix Pi SDK başlatılamadı:", error);
                 }
