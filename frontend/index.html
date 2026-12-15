@@ -11976,8 +11976,8 @@ async function renderFollowedBar() {
       .myvid-menu-item{display:block;width:100%;text-align:left;background:none;border:none;color:#f3ecdf;padding:10px 12px;font-size:13px;cursor:pointer;}
       .myvid-menu-item:hover{background:#2a213d;}
       @media (max-width: 700px){
-        #myvid-detail-card{grid-template-columns:1fr !important; width:min(420px,96vw) !important;}
-        #myvid-detail-video{width:100% !important;max-width:220px;height:330px !important;margin:0 auto;}
+        #myvid-detail-card{grid-template-columns:130px minmax(0,1fr) !important; width:min(96vw,520px) !important;}
+        #myvid-detail-video{width:130px !important;height:195px !important;}
       }
     </style>
     <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.96);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
