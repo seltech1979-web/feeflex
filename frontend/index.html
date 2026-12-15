@@ -11976,11 +11976,12 @@ async function renderFollowedBar() {
       .myvid-menu-item{display:block;width:100%;text-align:left;background:none;border:none;color:#f3ecdf;padding:10px 12px;font-size:13px;cursor:pointer;}
       .myvid-menu-item:hover{background:#2a213d;}
       @media (max-width: 700px){
-        #myvid-detail-card{grid-template-columns:130px minmax(0,1fr) !important; width:min(96vw,520px) !important;}
-        #myvid-detail-video{width:130px !important;height:195px !important;}
+        #myvid-detail-card{grid-template-columns:150px minmax(0,1fr) !important; width:96vw !important; max-height:88vh !important;}
+        #myvid-detail-video{width:150px !important;height:225px !important;}
+        #myvid-detail-comments{min-height:80px !important;}
       }
     </style>
-    <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.96);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
+    <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
         <div id="myvid-detail-card" style="width:min(760px,96vw);max-height:92vh;background:#171225;border:1px solid #3a2f52;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:150px minmax(0,1fr);">
             <div style="background:#0a070f;display:flex;align-items:flex-start;justify-content:center;padding:0;">
                 <video id="myvid-detail-video" controls playsinline style="width:150px;height:225px;object-fit:cover;background:#000;display:block;"></video>
