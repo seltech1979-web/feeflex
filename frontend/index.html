@@ -7327,6 +7327,8 @@ function toggleMovieLandscapeMode() {
       if (modal) modal.classList.remove('landscape-swipe-ready');
       const strip = document.getElementById('land-swipe-strip');
       if (strip) strip.style.display = 'none';
+      const ext = document.getElementById('land-swipe-strip-ext');
+      if (ext) ext.style.display = 'none';
       const mask = document.getElementById('land-swipe-mask');
       if (mask) mask.style.display = window.__movieForceLandscape ? 'block' : 'none';
     } catch(_) {}
@@ -7400,19 +7402,10 @@ function showLandscapeSwipeToast(){
     m.classList.add('landscape-swipe-ready');
     const strip = document.getElementById('land-swipe-strip');
     if (strip) strip.style.display = 'flex';
+    const ext = document.getElementById('land-swipe-strip-ext');
+    if (ext) ext.style.display = 'block';
     const mask = document.getElementById('land-swipe-mask');
     if (mask) mask.style.display = 'block';
-    const now = Date.now();
-    if (now - __landSwipeToastAt < 1500) return;
-    __landSwipeToastAt = now;
-    const old = document.getElementById('land-swipe-toast');
-    if (old) old.remove();
-    const t = document.createElement('div');
-    t.id = 'land-swipe-toast';
-    t.textContent = 'Yatay modda kaydırma algılandı';
-    t.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:10px;z-index:99999;font-size:12px;font-weight:700;pointer-events:none';
-    document.body.appendChild(t);
-    setTimeout(function(){ try{ t.remove(); }catch(_){} }, 900);
   } catch(_) {}
 }
 document.addEventListener('touchmove', function(){
@@ -7473,6 +7466,7 @@ function closeMovie() {
     if (body) body.innerHTML = "";
     if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); modal.classList.remove("landscape-swipe-ready"); }
     try { const strip = document.getElementById('land-swipe-strip'); if (strip) strip.style.display = 'none'; } catch(_) {}
+    try { const ext = document.getElementById('land-swipe-strip-ext'); if (ext) ext.style.display = 'none'; } catch(_) {}
     try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'none'; } catch(_) {}
     syncBodyScrollLock();
     modalOverlayEscHandler = null;
