@@ -7195,9 +7195,11 @@ function syncMovieModalLayout() {
     const isMobile = window.innerWidth <= 680;
     const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 68;
     let bottom = 0;
-    if (isMobile && bottomNav) {
-        const navH = Math.round(bottomNav.getBoundingClientRect().height || 64);
-        bottom = navH > 0 ? navH : 64;
+    if (isMobile) {
+        const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
+            ? Math.round(bottomNav.getBoundingClientRect().height || 0)
+            : 0;
+        bottom = navH > 0 ? navH : 92; // fallback: nav yüksekliği
     } else {
         const footer = document.querySelector('footer');
         if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
@@ -7210,6 +7212,7 @@ function syncMovieModalLayout() {
     modal.style.right = '0px';
     modal.style.padding = isMobile ? '0 6px 0' : '0 10px 0';
     modal.style.background = '#0a070f';
+    modal.style.overflow = 'hidden';
     const card = modal.querySelector('.modal-card');
     if (card) {
         card.style.height = '100%';
