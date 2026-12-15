@@ -11836,11 +11836,17 @@ async function renderFollowedBar() {
                 display: flex !important;
                 align-items: center;
                 justify-content: center;
-                width: 100% !important;
-                height: 100% !important;
+                position: fixed !important;
+                top: 50% !important;
+                left: 50% !important;
+                width: 100dvh !important;
+                height: 100dvw !important;
+                transform: translate(-50%, -50%) rotate(90deg) !important;
+                transform-origin: center center !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #000 !important;
+                z-index: 205 !important;
             }
             #movie-modal.open.landscape-video .player-block .player-label { display: none !important; }
             #movie-modal.open.landscape-video .player-block .player-wrap,
