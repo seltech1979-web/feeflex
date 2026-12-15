@@ -4865,6 +4865,17 @@ function renderPopularity(movies) {
 let homeMovies = [];
 let homeVisibleMovieIds = [];
 let modalNavMovieIds = null;
+let activeMovieModalKey = 'main'; // 'main' | 'my'
+function getMovieModalEls() {
+  const isMy = activeMovieModalKey === 'my';
+  return {
+    modal: document.getElementById(isMy ? 'my-movie-modal' : 'movie-modal'),
+    body: document.getElementById(isMy ? 'my-movie-modal-body' : 'movie-modal-body'),
+    prev: document.getElementById(isMy ? 'my-movie-nav-prev' : 'movie-nav-prev'),
+    next: document.getElementById(isMy ? 'my-movie-nav-next' : 'movie-nav-next'),
+    isMy: isMy
+  };
+}
 let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
 let followedCreatorFilter = '';
@@ -6754,9 +6765,12 @@ function showPayoutWalletRequired(action) {
 }
 
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
-    const modal = document.getElementById("movie-modal");
-    const body = document.getElementById("movie-modal-body");
-    window._myUserModalOpen = false;
+    activeMovieModalKey = window.__nextMovieModalKey || 'main';
+    window.__nextMovieModalKey = null;
+    const _els = getMovieModalEls();
+    const modal = _els.modal || document.getElementById("movie-modal");
+    const body = _els.body || document.getElementById("movie-modal-body");
+    if (activeMovieModalKey === 'my') { currentMyVidDetailId = String(id || ''); }
     try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
     const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
@@ -7164,8 +7178,9 @@ function getVisibleMovieIds() {
 }
 
 function updateMovieNavButtons() {
-    const leftBtn = document.getElementById('movie-nav-prev');
-    const rightBtn = document.getElementById('movie-nav-next');
+    const _els = getMovieModalEls();
+    const leftBtn = _els.prev || document.getElementById('movie-nav-prev');
+    const rightBtn = _els.next || document.getElementById('movie-nav-next');
     const ids = getVisibleMovieIds();
     const idx = ids.indexOf(String(currentMovieId || ''));
     const show = !!currentMovieId;
@@ -7282,43 +7297,68 @@ try {
   }
 } catch(_) {}
 
+function closeMyMovie() {
+    activeMovieModalKey = 'my';
+    closeMovie();
+}
+
 function closeMovie() {
-    const _prevNav = document.getElementById('movie-nav-prev');
-    const _nextNav = document.getElementById('movie-nav-next');
+    const _els = getMovieModalEls();
+    const modal = _els.modal || document.getElementById("movie-modal");
+    const body = _els.body || document.getElementById("movie-modal-body");
+    const _prevNav = _els.prev || document.getElementById('movie-nav-prev');
+    const _nextNav = _els.next || document.getElementById('movie-nav-next');
     if (_prevNav) _prevNav.style.display = 'none';
     if (_nextNav) _nextNav.style.display = 'none';
-    const modal = document.getElementById("movie-modal");
-    const body = document.getElementById("movie-modal-body");
+    const wasMy = activeMovieModalKey === 'my';
     window._myUserModalOpen = false;
+    modalNavMovieIds = null;
     try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
+    try { closeMyVidDetail(); } catch (_) {}
 
     if (_uploadPreviewObjectUrl) {
         try { URL.revokeObjectURL(_uploadPreviewObjectUrl); } catch (e) { /* yoksay */ }
         _uploadPreviewObjectUrl = null;
     }
-    const wasOpen = modal.classList.contains("open");
+    const wasOpen = modal && modal.classList.contains("open");
 
-    // Oynatıcıyı tamamen durdur: modal kapanınca ses arkada devam etmesin
     stopMovieVideos();
 
     if (body) body.innerHTML = "";
-
-    modal.classList.remove("open");
+    if (modal) modal.classList.remove("open");
     syncBodyScrollLock();
-
-    if (wasOpen) restoreModalFocus();
-
-    const viewedMovieId = currentMovieId;
-    currentMovieId = null;
+    modalOverlayEscHandler = null;
+    if (window._rentalWatchInterval) { clearInterval(window._rentalWatchInterval); window._rentalWatchInterval = null; }
+    if (window._rentalWatchLastTick) {
+        try {
+            var _rSec = Math.round((Date.now() - window._rentalWatchLastTick) / 1000);
+            if (_rSec > 0 && window._rentalWatchMovieId) {
+                var _rTok = getSessionToken();
+                var _rHdrs = { "Content-Type": "application/json" };
+                if (_rTok) _rHdrs["Authorization"] = "Bearer " + _rTok;
+                fetch(API_BASE + "/api/watch-progress/" + encodeURIComponent(window._rentalWatchMovieId), {
+                    method: "POST", headers: _rHdrs,
+                    body: JSON.stringify({ position: 0, deltaSeconds: _rSec, completed: false })
+                }).catch(function(){});
+            }
+        } catch(_) {}
+        window._rentalWatchLastTick = null;
+        window._rentalWatchMovieId = null;
+    }
+    if (_trailerTrackCleanup) { try { _trailerTrackCleanup(); } catch (_) {} _trailerTrackCleanup = null; }
+    var _tOverlay = document.getElementById('trailer-overlay');
+    if (_tOverlay) _tOverlay.remove();
+    var _tBtn = document.getElementById('overlay-play-btn');
+    if (_tBtn) _tBtn.remove();
+    document.querySelectorAll('.creator-name[data-follow-bound]').forEach(function(el) { delete el.dataset.followBound; });
     currentTrailerOnly = false;
-
-    // Sayaç güncellendiyse karttaki izlenme sayısı kapatma sonrası yenilensin
-    if (wasOpen && viewedMovieId) {
-        loadMovies().catch(function () {});
+    window._currentModalMovieData = null;
+    if (wasOpen) restoreModalFocus();
+    activeMovieModalKey = 'main';
+    if (wasMy) {
+        try { openMyUserModal(); } catch (_) {}
     }
 }
-
-// ---- Profil ----
 
 function formatDate(value) {
     if (!value) return "-";
@@ -8874,17 +8914,22 @@ function closeMyVidDetail() {
 }
 function toggleMyVidDetailMenu(e) {
   if (e) e.stopPropagation();
-  const m = document.getElementById('myvid-detail-menu');
-  if (!m) return;
-  m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+  const btn = e && e.currentTarget;
+  const menu = btn && btn.parentElement ? btn.parentElement.querySelector('div') : document.getElementById('myvid-detail-menu');
+  const menus = ['myvid-detail-menu','my-movie-menu'];
+  const isOpen = menu && menu.style.display === 'block';
+  menus.forEach(function(id){ const el=document.getElementById(id); if(el && el !== menu) el.style.display='none'; });
+  if (!menu) return;
+  menu.style.display = isOpen ? 'none' : 'block';
 }
 document.addEventListener('click', function(e){
-  const menu = document.getElementById('myvid-detail-menu');
-  const btn = document.getElementById('myvid-detail-menu-btn');
-  if (!menu || menu.style.display !== 'block') return;
-  if (btn && btn.contains(e.target)) return;
-  if (menu.contains(e.target)) return;
-  menu.style.display = 'none';
+  ['myvid-detail-menu','my-movie-menu'].forEach(function(id){
+    const menu = document.getElementById(id);
+    if (!menu || menu.style.display !== 'block') return;
+    const wrap = menu.parentElement;
+    if (wrap && wrap.contains(e.target)) return;
+    menu.style.display = 'none';
+  });
 });
 
 function playMyVidDetailCard() {
@@ -9001,6 +9046,7 @@ async function myVidDetailAction(action) {
     const ok = await hideMyFilm(id, title);
     if (ok) {
       closeMyVidDetail();
+      try { if (activeMovieModalKey === 'my') { activeMovieModalKey='my'; closeMovie(); } } catch(_) {}
       try { await loadProfile(); } catch(_) {}
       try { await openMyUserModal(); } catch(_) {}
     }
@@ -9008,7 +9054,9 @@ async function myVidDetailAction(action) {
   }
   if (action === 'goto') {
     closeMyVidDetail();
-    closeMovie();
+    const wasMy = activeMovieModalKey === 'my';
+    try { closeMovie(); } catch(_) {}
+    activeMovieModalKey = wasMy ? 'my' : 'main';
     openMovie(id);
     return;
   }
@@ -9101,7 +9149,7 @@ async function openMyUserModal() {
         const featLabel = escapeHtml(t('feature_btn') || 'Öne Çıkar');
         return '<div class="myvid-card" style="width:100%;min-width:0;">'
             + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
-            +   '<div onclick="openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
+            +   '<div onclick="window.__nextMovieModalKey=\'my\'; openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
             +   '<button type="button" data-myvid-del="' + idAttr + '" title="' + delLabel + '" aria-label="' + delLabel + '" style="position:absolute;top:4px;right:4px;z-index:3;width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,123,123,.35);background:rgba(20,16,31,.72);color:#ff7b7b;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">'
             +     '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M7 6l1 14h8l1-14"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>'
             +   '</button>'
@@ -12059,6 +12107,31 @@ async function renderFollowedBar() {
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <div id="movie-modal-body"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="my-movie-modal" role="dialog" aria-modal="true" aria-label="Film">
+        <button type="button" id="my-movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <div class="modal-card">
+            <div style="position:absolute;top:10px;right:44px;z-index:5;">
+                <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8942;</button>
+                <div id="my-movie-menu" style="display:none;position:absolute;right:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
+                </div>
+            </div>
+            <button class="modal-close" onclick="closeMyMovie()" aria-label="Kapat">×</button>
+            <div id="my-movie-modal-body"></div>
         </div>
     </div>
 
