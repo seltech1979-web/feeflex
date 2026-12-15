@@ -11196,17 +11196,19 @@ async function renderFollowedBar() {
             z-index: 50;
         }
         .modal.open { display: flex; }
-        /* 3 bölge: 1) HEADER 68px  2) ORTA ALAN  3) ALT BAR (mobil) / footer (desktop)
-           Modal sadece orta alanda açılır; header ve alt bar görünür kalır. */
-        #movie-modal {
-            inset: 0 0 44px 0 !important; /* header dahil üstten; header üstte kalır */
-            padding: 68px 10px 0 !important;
-            background: #0a070f !important;
+        /* 3 bölge: floating header / orta alan / floating nav.
+           Konum JS (syncMovieModalLayout) ile ayarlanır. */
+        #movie-modal,
+        #my-movie-modal {
+            inset: 0;
+            padding: 76px 10px 10px;
+            background: transparent;
             align-items: flex-start;
             justify-content: center;
             overflow: hidden;
         }
-        #movie-modal .modal-card {
+        #movie-modal .modal-card,
+        #my-movie-modal .modal-card {
             width: 100%;
             max-width: 1100px;
             height: 100%;
@@ -11216,18 +11218,19 @@ async function renderFollowedBar() {
             overflow-y: auto;
         }
         @media (max-width: 680px) {
-            #movie-modal {
-                inset: 0 0 0 0 !important; /* üst/alt barlar üstte kalır, modal arka planı tam kaplar */
-                padding: 68px 6px calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+            #movie-modal,
+            #my-movie-modal {
+                inset: 0;
+                padding: 76px 6px 96px;
             }
             .bottom-nav { z-index: 100 !important; }
-            #movie-modal .modal-card {
+            #movie-modal .modal-card,
+            #my-movie-modal .modal-card {
                 height: 100%;
                 max-height: 100%;
-                min-height: 0;
-                margin: 0 auto;
             }
         }
+
         .modal-card {
             position: relative;
             background: #1c1629;
