@@ -9651,6 +9651,8 @@ async function loadRevenue() {
 // ---- Görünümler (alt menü) ----
 
 function showView(view) {
+    // Alt nav / sayfa geçişinde video modalı kapat
+    try { const mm = document.getElementById('movie-modal'); if (mm && mm.classList.contains('open')) closeMovie(); } catch (_) {}
     const views = ["home", "movies", "creator", "revenue", "profile", "settings", "creator-apply", "moderation"];
 
     if (view === "moderation" && !currentIsAdmin) view = "home";
@@ -10575,8 +10577,8 @@ async function renderFollowedBar() {
         /* 3 bölge: 1) HEADER 68px  2) ORTA ALAN  3) ALT BAR (mobil) / footer (desktop)
            Modal sadece orta alanda açılır; header ve alt bar görünür kalır. */
         #movie-modal {
-            inset: 68px 0 44px 0; /* header altı -> footer üstü */
-            padding: 8px 10px;
+            inset: 68px 0 44px 0 !important; /* header altı -> footer üstü */
+            padding: 0 10px 8px !important;
             background: rgba(10, 7, 15, 0.96);
             align-items: flex-start;
             justify-content: center;
@@ -10593,8 +10595,8 @@ async function renderFollowedBar() {
         }
         @media (max-width: 680px) {
             #movie-modal {
-                inset: 68px 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0; /* orta alan: header-altbar arası */
-                padding: 6px 8px;
+                inset: 68px 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0 !important; /* orta alan: header-altbar arası */
+                padding: 0 8px 6px !important;
             }
             #movie-modal .modal-card {
                 height: 100%;
