@@ -11545,17 +11545,19 @@ async function renderFollowedBar() {
 
         .bottom-nav {
             position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            left: 12px;
+            right: 12px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
             display: none;
             grid-template-columns: repeat(5, 1fr);
             align-items: center;
             background: rgba(20, 16, 31, 0.97);
-            border-top: 1px solid #2a2140;
-            padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+            border: 1px solid #2a2140;
+            border-radius: 999px;
+            padding: 10px 12px;
             z-index: 50;
             backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0,0,0,.28);
         }
         .bottom-item {
             position: relative;
