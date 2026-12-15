@@ -11014,6 +11014,8 @@ async function renderFollowedBar() {
             stroke-linecap: round;
             stroke-linejoin: round;
         }
+        .bottom-item span,
+        .bottom-add .bottom-label { display: none !important; }
         .bottom-item.active { color: #6ee7a0; }
         .bottom-item.active::before {
             content: "";
@@ -11124,16 +11126,7 @@ async function renderFollowedBar() {
             object-fit: cover;
             display: block;
         }
-        .followed-name {
-            font-size: 11px;
-            color: #c9bfd8;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 80px;
-            line-height: 1.3;
-        }
+        .followed-name { display: none !important; }
         .creator-name.followed { color: #7ee0a0; }
 
         .monthly-strip {
