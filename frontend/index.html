@@ -8877,8 +8877,8 @@ async function openMyUserModal() {
         }
         const delLabel = escapeHtml(t('delete') || 'Sil');
         const featLabel = escapeHtml(t('feature_btn') || 'Öne Çıkar');
-        return '<div class="myvid-card" style="width:100px;">'
-            + '<div style="width:100px;height:150px;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
+        return '<div class="myvid-card" style="width:100%;min-width:0;">'
+            + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
             +   mediaHtml
             +   '<button type="button" data-myvid-del="' + idAttr + '" title="' + delLabel + '" aria-label="' + delLabel + '" style="position:absolute;top:4px;right:4px;z-index:2;width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,123,123,.35);background:rgba(20,16,31,.72);color:#ff7b7b;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">'
             +     '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M7 6l1 14h8l1-14"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>'
@@ -8907,7 +8907,7 @@ async function openMyUserModal() {
         +   '</div>'
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
         +   (videos.length
-              ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(auto-fill,100px);gap:12px 10px;align-items:start;">' + cards + '</div>'
+              ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
               : '<p class="muted" style="margin:0;">' + escapeHtml(t('profile_no_films') || 'Henüz film yüklemedin.') + '</p>')
         + '</div>';
 
