@@ -6868,6 +6868,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     const alreadyOpen = modal.classList.contains("open");
     if (!alreadyOpen) {
         rememberModalFocus();
+        try { rescueMovieLandscapeToggle(); } catch(_) {}
+        try { const _tgl=document.getElementById('movie-landscape-toggle'); const _close=modal?modal.querySelector('.modal-close'):null; if(_tgl) _tgl.style.display='none'; if(_close) _close.style.display='none'; } catch(_) {}
         body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
         modal.classList.add("open");
         try { syncMovieModalLayout(); } catch (_) {}
@@ -7091,6 +7093,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     '<button type="button" id="inline-comment-send" onclick="sendInlineComment()">' + escapeHtml(t("comment_post")) + '</button>' +
                 '</div>' +
             '</div>';
+        try { const _close = modal ? modal.querySelector('.modal-close') : null; if (_close) _close.style.display = ''; } catch(_) {}
 
         loadInlineComments(movie.id).then(function () {
             if (focusComments) focusInlineComments();
@@ -7285,6 +7288,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
 
         body.style.opacity = '1';
     } catch (error) {
+        try { const _close = modal ? modal.querySelector('.modal-close') : null; if (_close) _close.style.display = ''; const _tgl=document.getElementById('movie-landscape-toggle'); if(_tgl) _tgl.style.display='none'; } catch(_) {}
         body.innerHTML = '<p class="muted">' + escapeHtml(t("movie_load_error")) + ' ' + escapeHtml(error.message) + '</p>';
         body.style.opacity = '1';
     }
