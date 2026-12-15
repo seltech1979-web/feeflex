@@ -6997,11 +6997,11 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                           + '</button>';
                       })()
                     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">'
-                      + '<button type="button" aria-label="' + escapeHtml(t("delete")) + '" title="' + escapeHtml(t("delete")) + '" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')" style="width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;color:#ff7b7b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
+                      + (activeMovieModalKey === 'my' ? '' : ('<button type="button" aria-label="' + escapeHtml(t("delete")) + '" title="' + escapeHtml(t("delete")) + '" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')" style="width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;color:#ff7b7b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
                         + '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
                         + '<path d="M4 7h16"></path><path d="M9 7V5h6v2"></path><path d="M7 7l1 12h8l1-12"></path><path d="M10 11v5M14 11v5"></path>'
                         + '</svg>'
-                      + '</button>'
+                      + '</button>'))
                       + (function(){
                           var fsx = (window.lastProfileData && Array.isArray(window.lastProfileData.films)) ? window.lastProfileData.films : [];
                           var st = fsx.find(function(x){ return String(x && x.id) === String(movie.id); });
@@ -9166,13 +9166,16 @@ async function openMyUserModal() {
         }
         const delLabel = escapeHtml(t('delete') || 'Sil');
         const featLabel = escapeHtml(t('feature_btn') || 'Öne Çıkar');
+        const _days = (typeof getFeaturedDaysLeftForMovie === 'function') ? getFeaturedDaysLeftForMovie(String(f.id || '')) : 0;
+        const _featInner = (typeof ownerFeatureIconInnerHTML === 'function')
+            ? ownerFeatureIconInnerHTML(String(f.id || ''))
+            : '<span style="color:#fff;font-size:10px;font-weight:800;">' + (_days>0?_days:'+') + '</span>';
         return '<div class="myvid-card" style="width:100%;min-width:0;">'
             + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
             +   '<div onclick="window.__nextMovieModalKey=\'my\'; openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
-            +   '<button type="button" data-myvid-del="' + idAttr + '" title="' + delLabel + '" aria-label="' + delLabel + '" style="position:absolute;top:4px;right:4px;z-index:3;width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,123,123,.35);background:rgba(20,16,31,.72);color:#ff7b7b;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">'
-            +     '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M7 6l1 14h8l1-14"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>'
+            +   '<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" aria-label="' + featLabel + '" title="' + featLabel + '" style="position:absolute;top:4px;right:4px;z-index:3;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;">'
+            +     _featInner
             +   '</button>'
-            +   '<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:2;background:rgba(20,16,31,.72);color:#f3ecdf;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:4px 8px;font-size:10px;line-height:1.2;cursor:pointer;white-space:nowrap;">' + featLabel + '</button>'
             + '</div>'
             + '</div>';
     }).join('');
