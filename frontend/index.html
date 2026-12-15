@@ -10871,9 +10871,22 @@ async function renderFollowedBar() {
             word-break: break-all;
         }
         footer {
-            padding: 30px;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 10px 12px;
             text-align: center;
             color: #9c91aa;
+            background: rgba(20, 16, 31, 0.96);
+            border-top: 1px solid #2a2140;
+            z-index: 40;
+            font-size: 12px;
+        }
+        body { padding-bottom: 44px; }
+        @media (max-width: 680px) {
+            footer { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); padding: 8px 10px; font-size: 11px; }
+            body { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
         }
         @media(max-width:420px) {
             .sort-bar { gap: 6px; }
