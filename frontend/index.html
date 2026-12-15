@@ -6981,7 +6981,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             '<div class="rating-row" id="rating-row">' +
                 '<span class="rating-label">' + escapeHtml(t("rating_label")) + ':</span>' +
                 '<span class="rating-stars" id="rating-stars">' + stars + '</span>' +
-                '<span class="rating-summary" id="rating-summary">' + escapeHtml(t("rating_avg")) + ' ' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ' ' + escapeHtml(t("rating_count_label")) + ')</span>' +
+                (activeMovieModalKey === 'my'
+                    ? '<span class="rating-summary" id="rating-summary" style="margin-left:auto;">' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ' ' + escapeHtml(t("rating_count_label")) + ')</span>'
+                    : '<span class="rating-summary" id="rating-summary">' + escapeHtml(t("rating_avg")) + ' ' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ' ' + escapeHtml(t("rating_count_label")) + ')</span>') +
             '</div>';
 
         const actionsHtml =
@@ -10038,7 +10040,9 @@ async function rateMovie(movieId, rating) {
             }).join('');
         }
         const summaryEl = document.getElementById("rating-summary");
-        if (summaryEl) summaryEl.textContent = t("rating_avg") + " " + avg.toFixed(1) + " (" + count + " " + t("rating_count_label") + ")";
+        if (summaryEl) summaryEl.textContent = (activeMovieModalKey === 'my')
+            ? (avg.toFixed(1) + " (" + count + " " + t("rating_count_label") + ")")
+            : (t("rating_avg") + " " + avg.toFixed(1) + " (" + count + " " + t("rating_count_label") + ")");
 
         const movie = homeMovies.find(function (m) { return m.id === movieId; });
         if (movie) { movie.avg_rating = avg; movie.rating_count = count; movie.my_rating = mine; }
