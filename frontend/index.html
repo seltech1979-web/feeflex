@@ -7361,7 +7361,11 @@ function syncMovieModalLayout(modalId) {
     });
 }
 window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} try { adjustFollowedBarSpacing(); } catch(_){} });
-window.addEventListener('orientationchange', function(){ setTimeout(function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} }, 60); });
+window.addEventListener('orientationchange', function(){
+  [60, 250, 600].forEach(function(ms){
+    setTimeout(function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} }, ms);
+  });
+});
 try {
   [{id:'movie-modal',body:'movie-modal-body'},{id:'my-movie-modal',body:'my-movie-modal-body'}].forEach(function(x){
     const b = document.getElementById(x.body);
