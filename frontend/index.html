@@ -8964,7 +8964,7 @@ async function openMyVidDetail(movieId) {
   const id = String(movieId||'');
   const d = window.lastProfileData;
   const films = (d && Array.isArray(d.films)) ? d.films : [];
-  const film = films.find(function(f){ return String(f && f.id) === id; }) || {};
+  let film = films.find(function(f){ return String(f && f.id) === id; }) || {};
   const u = (d && d.user) ? d.user : {};
   currentMyVidDetailId = id;
   myVidDetailCommentsData = [];
@@ -8991,17 +8991,41 @@ async function openMyVidDetail(movieId) {
   if (title) title.textContent = String(film.title || '');
   if (input) input.value = '';
 
-  const src = String(film.video_url || film.hls_url || '');
-  if (v) {
-    try { v.pause(); } catch(_) {}
-    if (src) { v.src = src; } else { v.removeAttribute('src'); }
-    v.poster = String(film.poster_url || '');
-    try { v.load(); } catch(_) {}
-    try { const p = v.play(); if (p && p.catch) p.catch(function(){}); } catch(_) {}
+  // Önce eldeki bilgiyle göster
+  function applyFilmMedia(f) {
+    const src = String((f && (f.video_url || f.hls_url)) || '');
+    const poster = String((f && f.poster_url) || '');
+    if (title) title.textContent = String((f && f.title) || title.textContent || '');
+    if (v) {
+      try { v.pause(); } catch(_) {}
+      if (src) { v.src = src; v.style.display = 'block'; } else { v.removeAttribute('src'); }
+      v.poster = poster;
+      try { v.load(); } catch(_) {}
+    }
   }
+  applyFilmMedia(film);
 
   if (comments) comments.innerHTML = '<div class="muted" style="font-size:12px;">Yorumlar yükleniyor...</div>';
   ov.style.display = 'flex';
+
+  // Güncel film detayını çek (poster/video garantisi)
+  try {
+    const token = getSessionToken();
+    const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+    const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id), { headers });
+    const data = await res.json().catch(() => ({}));
+    const m = (data && (data.movie || data.data || data)) || null;
+    if (res.ok && m && (m.id || m.video_url || m.poster_url || m.title)) {
+      film = Object.assign({}, film, m);
+      applyFilmMedia(film);
+    }
+  } catch (_) {}
+
+  // Kullanıcı tıklamasıyla geldiği için oynatmayı dene
+  if (v && v.src) {
+    try { const p = v.play(); if (p && p.catch) p.catch(function(){}); } catch(_) {}
+  }
+
   await loadMyVidDetailComments(id);
 }
 
