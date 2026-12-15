@@ -8789,6 +8789,19 @@ async function payForFeature(movieId) {
                     try { refreshFeatureModalDays(movieId); } catch (_) {}
                     try { await loadMovies(); } catch (_) {}
                     if (window._myUserModalOpen) { try { await openMyUserModal({ preserveFocus: !!document.getElementById('feature-modal') }); } catch (_) {} }
+                    try {
+                        const mm = document.getElementById('movie-modal');
+                        const mymm = document.getElementById('my-movie-modal');
+                        if (mymm && mymm.classList.contains('open') && String(currentMovieId || '') === String(movieId || '')) {
+                            const _k = activeMovieModalKey;
+                            window.__nextMovieModalKey = 'my';
+                            await openMovie(movieId, currentTrailerOnly);
+                            activeMovieModalKey = _k || 'my';
+                        } else if (mm && mm.classList.contains('open') && !window._myUserModalOpen && String(currentMovieId || '') === String(movieId || '')) {
+                            window.__nextMovieModalKey = 'main';
+                            await openMovie(movieId, currentTrailerOnly);
+                        }
+                    } catch (_) {}
                     await new Promise(function (r) { setTimeout(r, 60); });
                     alert(t("feature_payment_success"));
                 } catch (error) {
