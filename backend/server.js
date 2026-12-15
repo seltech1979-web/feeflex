@@ -2377,6 +2377,8 @@ app.post("/api/payments/complete", paymentLimiter, async (req, res) => {
 
 // Pi Network kimliğini doğrula ve FeeFlix oturumu oluştur
 app.post("/api/auth/verify", authLimiter, async (req, res) => {
+    const __t0 = Date.now();
+    const __mark = (name, extra) => console.log('[auth-verify-timing]', name, (Date.now()-__t0)+'ms', extra || '');
     try {
         const { accessToken } = req.body;
 
@@ -2387,6 +2389,7 @@ app.post("/api/auth/verify", authLimiter, async (req, res) => {
             });
         }
 
+        __mark('before_pi_me');
         const piResponse = await fetch(
             "https://api.minepi.com/v2/me",
             {
@@ -2396,6 +2399,7 @@ app.post("/api/auth/verify", authLimiter, async (req, res) => {
                 }
             }
         );
+        __mark('after_pi_me', 'status=' + piResponse.status);
 
         if (!piResponse.ok) {
             return res.status(401).json({
@@ -2413,10 +2417,14 @@ app.post("/api/auth/verify", authLimiter, async (req, res) => {
             });
         }
 
+        __mark('before_upsertUser');
         await upsertUser(piUser.uid, piUser.username);
+        __mark('after_upsertUser');
 
         const language = await getUserLanguage(piUser.uid);
+        __mark('after_getUserLanguage');
         const tokenVersion = await getTokenVersion(piUser.uid);
+        __mark('after_getTokenVersion');
 
         // FeeFlix oturum token'ı
         const sessionToken = jwt.sign(
@@ -2432,6 +2440,7 @@ app.post("/api/auth/verify", authLimiter, async (req, res) => {
             }
         );
 
+        __mark('done');
         return res.json({
             success: true,
             sessionToken,

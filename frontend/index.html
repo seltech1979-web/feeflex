@@ -125,6 +125,7 @@ let currentFeatureFee = 0.1;
                     } catch (_) { /* yapılandırma okunamazsa varsayılan kullanılır */ }
 
                     await loadPiSdk().catch(function () { return null; });
+                    __pmark('sdk_loaded_or_skipped');
 
                     if (window.Pi) {
                         const sandbox = feeflixConfig && typeof feeflixConfig.sandbox === "boolean"
@@ -4387,36 +4388,53 @@ async function checkExistingSession() {
 }
 
 async function loginWithPi(btnEl) {
+    const __t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const __mark = function(name, extra) {
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        const ms = Math.round(now - __t0);
+        const msg = '[login-timing] ' + name + ' +' + ms + 'ms' + (extra ? ' ' + extra : '');
+        try { console.log(msg); } catch(_) {}
+        try { ffDebug(msg); } catch(_) {}
+    };
+    __mark('start', 'piReady=' + !!piReady + ' hasPi=' + !!window.Pi);
+
     const _btnCandidate = (btnEl && btnEl.nodeType === 1) ? btnEl : (document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null);
     const _loginBtn = _btnCandidate || document.getElementById('pi-login-btn');
     if (_loginBtn) ffSetButtonLoading(_loginBtn, true, t('login_pi'));
     if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
+    __mark('after_init_wait_1', 'piReady=' + !!piReady);
 
     // İlk başlatma zaman aşımına uğradıysa bir kez daha dene
     if (!piReady) {
         if (!piReady) { await Promise.race([initPi(), new Promise(function (r) { setTimeout(r, 4000); })]); }
+        __mark('after_init_wait_2', 'piReady=' + !!piReady);
     }
 
     if (!window.Pi) {
+        __mark('abort_no_sdk');
         alert(t("alert_sdk_missing"));
         return;
     }
 
     if (!piReady) {
+        __mark('abort_not_ready');
         alert(t("alert_sdk_failed"));
         return;
     }
 
     try {
         ffDebug("AUTH başlıyor... piReady=" + piReady + " scopes=" + JSON.stringify(["username", "payments"]));
+        __mark('before_authenticate');
 
         const auth = await Pi.authenticate(
             ["username", "payments"],
             handleIncompletePayment
         );
 
+        __mark('after_authenticate', 'user=' + ((auth && auth.user && auth.user.username) || ''));
         ffDebug("AUTH OK user=" + (auth && auth.user && auth.user.username));
 
+        __mark('before_verify_fetch');
         const response = await fetch(API_BASE + "/api/auth/verify", {
             method: "POST",
             headers: {
@@ -4428,6 +4446,7 @@ async function loginWithPi(btnEl) {
         });
 
         const result = await response.json();
+        __mark('after_verify_fetch', 'status=' + response.status + ' ok=' + !!(result && result.success));
 
         ffDebug("AUTH OK user=" + (auth && auth.user && auth.user.username) +
             " tokenLen=" + (auth && auth.accessToken ? auth.accessToken.length : 0));
@@ -4439,7 +4458,9 @@ async function loginWithPi(btnEl) {
         safeSessionSet("feeflixSession", result.sessionToken);
         currentUserId = result.user.uid || result.user.pi_uid || null;
 
+        __mark('before_showLoggedIn');
         showLoggedIn(result.user.username, result.user.language, result.user.isAdmin);
+        __mark('after_showLoggedIn');
 
         if (pendingIncompletePayment) {
             const _pendingPay = pendingIncompletePayment;
@@ -4447,7 +4468,9 @@ async function loginWithPi(btnEl) {
             handleIncompletePayment(_pendingPay).catch(function(e){ console.error('pending incomplete payment:', e); });
         }
 
+        __mark('before_welcome_alert');
         alert(t("alert_welcome", { name: result.user.username }));
+        __mark('after_welcome_alert_total');
 
         // Açık film penceresi varsa girişten sonra yenile: "Tam film izle" aktif olsun
         if (currentMovieId) {
