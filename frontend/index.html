@@ -7379,6 +7379,28 @@ function syncMovieModalLayout(modalId) {
     });
 }
 window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} try { adjustFollowedBarSpacing(); } catch(_){} });
+
+let __landSwipeToastAt = 0;
+function showLandscapeSwipeToast(){
+  try {
+    const m = document.getElementById('movie-modal');
+    if (!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) return;
+    const now = Date.now();
+    if (now - __landSwipeToastAt < 1500) return;
+    __landSwipeToastAt = now;
+    const old = document.getElementById('land-swipe-toast');
+    if (old) old.remove();
+    const t = document.createElement('div');
+    t.id = 'land-swipe-toast';
+    t.textContent = 'Yatay modda kaydırma algılandı';
+    t.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:10px;z-index:99999;font-size:12px;font-weight:700;pointer-events:none';
+    document.body.appendChild(t);
+    setTimeout(function(){ try{ t.remove(); }catch(_){} }, 900);
+  } catch(_) {}
+}
+document.addEventListener('touchmove', function(){
+  try { showLandscapeSwipeToast(); } catch(_) {}
+}, {passive:true});
 window.addEventListener('orientationchange', function(){
   [60, 250, 600, 1000].forEach(function(ms){
     setTimeout(function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} }, ms);
