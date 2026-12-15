@@ -7330,11 +7330,12 @@ function syncMovieModalLayout(modalId) {
         try {
           if (id === 'movie-modal') {
             const hasPlayer = !!modal.querySelector('.player-block');
+            const isMyUserGrid = !!window._myUserModalOpen && !hasPlayer;
             const forced = !!window.__movieForceLandscape;
             const isLandscapeVideo = forced && hasPlayer;
             modal.classList.toggle('landscape-video', isLandscapeVideo);
             const tgl = document.getElementById('movie-landscape-toggle');
-            if (tgl) tgl.style.display = hasPlayer ? 'inline-flex' : 'none';
+            if (tgl) tgl.style.display = (!isMyUserGrid && modal.classList.contains('open')) ? 'inline-flex' : 'none';
           } else {
             modal.classList.remove('landscape-video');
           }
