@@ -7642,8 +7642,12 @@ document.addEventListener('touchmove', function(){
   if (!mask || mask.dataset.landSwipeCaptureBound === '1') return;
   mask.dataset.landSwipeCaptureBound = '1';
   let x=0,y=0;
-  mask.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; }, {passive:true});
-  mask.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){ showLandscapeSwipeToast(); } }, {passive:true});
+  const targets = [document.getElementById('land-swipe-mask-top'), document.getElementById('land-swipe-mask-bottom')].filter(Boolean);
+  const bindTargets = targets.length ? targets : [mask];
+  bindTargets.forEach(function(el){
+    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; }, {passive:true});
+    el.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){ showLandscapeSwipeToast(); } }, {passive:true});
+  });
 })();
 window.addEventListener('orientationchange', function(){
   [60, 250, 600, 1000].forEach(function(ms){
@@ -12731,7 +12735,10 @@ async function renderFollowedBar() {
     <div style="padding:8px 4px 0 4px;color:#fff;font-size:11px;line-height:1.2;text-align:left;white-space:normal;">Son Bahar Işığı</div>
   </div></div>
             </div>
-            <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:transparent;z-index:215;pointer-events:auto;"></div>
+            <div id="land-swipe-mask" style="display:none;position:fixed;inset:0;background:transparent;z-index:215;pointer-events:none;">
+              <div id="land-swipe-mask-top" style="position:absolute;top:0;left:0;width:100%;height:25%;background:transparent;pointer-events:auto;"></div>
+              <div id="land-swipe-mask-bottom" style="position:absolute;bottom:0;left:0;width:100%;height:25%;background:transparent;pointer-events:auto;"></div>
+            </div>
         </div>
     </div>
 
