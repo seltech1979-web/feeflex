@@ -7374,7 +7374,7 @@ function closeMovie() {
     window._currentModalMovieData = null;
     if (wasOpen) restoreModalFocus();
     activeMovieModalKey = 'main';
-    if (wasMy) {
+    if (wasMy && !window.__skipReopenMyUserModal) {
         try { openMyUserModal(); } catch (_) {}
     }
 }
@@ -10147,7 +10147,10 @@ async function loadRevenue() {
 
 function showView(view) {
     // Alt nav / sayfa geçişinde video modalı kapat
-    try { const mm = document.getElementById('movie-modal'); if (mm && mm.classList.contains('open')) closeMovie(); } catch (_) {}
+    window.__skipReopenMyUserModal = true;
+    try { const mm2 = document.getElementById('my-movie-modal'); if (mm2 && mm2.classList.contains('open')) { activeMovieModalKey='my'; closeMovie(); } } catch (_) {}
+    try { const mm = document.getElementById('movie-modal'); if (mm && mm.classList.contains('open')) { activeMovieModalKey='main'; closeMovie(); } } catch (_) {}
+    window.__skipReopenMyUserModal = false;
     const views = ["home", "movies", "creator", "revenue", "profile", "settings", "creator-apply", "moderation"];
 
     if (view === "moderation" && !currentIsAdmin) view = "home";
