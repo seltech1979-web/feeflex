@@ -6732,6 +6732,8 @@ function showPayoutWalletRequired(action) {
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
+    window._myUserModalOpen = false;
+    try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
     const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
     modal.style.padding = (headerH + 2) + 'px 10px 10px';
     const modalCard = modal.querySelector('.modal-card');
@@ -7262,6 +7264,8 @@ function closeMovie() {
     if (_nextNav) _nextNav.style.display = 'none';
     const modal = document.getElementById("movie-modal");
     const body = document.getElementById("movie-modal-body");
+    window._myUserModalOpen = false;
+    try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
 
     if (_uploadPreviewObjectUrl) {
         try { URL.revokeObjectURL(_uploadPreviewObjectUrl); } catch (e) { /* yoksay */ }
@@ -8838,6 +8842,9 @@ async function openMyUserModal() {
     if (!modal || !body) return;
     try { stopMovieVideos(); } catch (_) {}
 
+    window._myUserModalOpen = true;
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
+
     const u = d.user || {};
     const avatarUrl = String(u.avatarUrl || currentUserAvatar || '').trim();
     const username = String(u.username || currentUsername || '?');
@@ -8870,23 +8877,26 @@ async function openMyUserModal() {
         }
         const delLabel = escapeHtml(t('delete') || 'Sil');
         const featLabel = escapeHtml(t('feature_btn') || 'Öne Çıkar');
-        return '<div class="myvid-card" style="width:100px;display:flex;flex-direction:column;align-items:center;gap:6px;">'
+        return '<div class="myvid-card" style="width:100px;">'
             + '<div style="width:100px;height:150px;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
             +   mediaHtml
             +   '<button type="button" data-myvid-del="' + idAttr + '" title="' + delLabel + '" aria-label="' + delLabel + '" style="position:absolute;top:4px;right:4px;z-index:2;width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,123,123,.35);background:rgba(20,16,31,.72);color:#ff7b7b;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">'
             +     '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M7 6l1 14h8l1-14"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>'
             +   '</button>'
+            +   '<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:2;background:rgba(20,16,31,.72);color:#f3ecdf;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:4px 8px;font-size:10px;line-height:1.2;cursor:pointer;white-space:nowrap;">' + featLabel + '</button>'
             + '</div>'
-            + '<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" style="background:rgba(20,16,31,.72);color:#f3ecdf;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:4px 8px;font-size:10px;line-height:1.2;cursor:pointer;white-space:nowrap;">' + featLabel + '</button>'
             + '</div>';
     }).join('');
 
     body.innerHTML = ''
         + '<div style="padding:14px 12px 16px;">'
-        +   '<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px;">'
+        +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
-        +     '<div style="min-width:0;">'
-        +       '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(username) + '</div>'
+        +     '<div style="min-width:0;flex:1;">'
+        +       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
+        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(username) + '</div>'
+        +         '<button type="button" onclick="closeMovie()" aria-label="Kapat" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
+        +       '</div>'
         +       '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>'
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;color:#f3ecdf;font-size:13px;">'
         +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">video</span></span>'
