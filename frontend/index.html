@@ -9384,39 +9384,6 @@ async function loadProfile() {
                 '<div id="profile-payments-table"></div>' +
             '</div>';
 
-        // Eklediğim filmler: toplam izlenmeye göre çoktan aza sıralı, satır satır istatistik ve kazanç
-        const films = (data.films || []).slice().sort(function (a, b) {
-            return Number(b.totalViews) - Number(a.totalViews);
-        });
-
-                const filmsHtml = films.length
-            ? '<div class="payments">' +
-                  '<h3>' + escapeHtml(t("my_films")) + '</h3>' +
-                  '<div class="profile-table-scroll">' +
-                  '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>' + escapeHtml(t("col_month")) + '</th><th>' + escapeHtml(t("col_total")) + '</th><th>' + escapeHtml(t("col_last_month")) + '</th><th>' + escapeHtml(t("col_all_time")) + '</th><th></th><th></th></tr></thead>' +
-                      '<tbody>' +
-                          films.map(function (film) {
-                              const fDays = getFeaturedDaysLeftForMovie(film.id);
-                              const featureLabel = (fDays > 0 ? '(' + fDays + ') ' : '') + t('feature_btn');
-                              return (
-                                '<tr>' +
-                                    '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(film.title) + '</button></td>' +
-                                    '<td style="white-space:nowrap;">' + escapeHtml(compactNumber(film.monthViews)) + ' (' + Number(film.monthPopularity || 0).toFixed(2) + ')</td>' +
-                                    '<td style="white-space:nowrap;">' + escapeHtml(compactNumber(film.totalViews)) + ' (' + Number(film.totalPopularity || 0).toFixed(2) + ')</td>' +
-                                    '<td style="white-space:nowrap;">' + escapeHtml(formatPiExact(film.lastMonthPi)) + '</td>' +
-                                    '<td style="white-space:nowrap;">' + escapeHtml(formatPiExact(film.allTimePi)) + '</td>' +
-                                    '<td style="white-space:nowrap;"><button type="button" class="btn small btn-filterstyle" onclick="openFeatureModal(\'' + escapeHtml(film.id) + '\')">' + escapeHtml(featureLabel) + '</button></td>' +
-                                    '<td class="film-actions-cell"><button type="button" class="film-delete-btn" data-delete-film-id="' + escapeHtml(film.id) + '" data-delete-film-title="' + escapeHtml(film.title || '') + '" title="' + escapeHtml(t('delete')) + '" aria-label="' + escapeHtml(t('delete')) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M7 7l1 12h8l1-12"/><path d="M10 11v5M14 11v5"/></svg></button></td>' +
-                                '</tr>'
-                            );
-                        }).join("") +
-                      '</tbody>' +
-                  '</table>' +
-                  '</div>' +
-              '</div>'
-            : '<p class="muted" style="margin-top:20px;">' + escapeHtml(t("no_films")) + '</p>';
-
         const featured = Array.isArray(data.featured) ? data.featured : [];
 
 
@@ -9532,14 +9499,10 @@ async function loadProfile() {
             '</div>' +
             spendingHtml +
             '<div class="profile-tabs" style="margin-top:16px;">' +
-                '<button type="button" class="profile-tab active" onclick="showProfileSection(\'films\', this)">' + escapeHtml(t("my_films")) + '</button>' +
-                '<button type="button" class="profile-tab" onclick="showProfileSection(\'watch\', this)">' + escapeHtml(t("watch_history")) + '</button>' +
+                '<button type="button" class="profile-tab active" onclick="showProfileSection(\'watch\', this)">' + escapeHtml(t("watch_history")) + '</button>' +
                 '<button type="button" class="profile-tab" onclick="showProfileSection(\'payments\', this)">' + escapeHtml(t("payment_history")) + '</button>' +
             '</div>' +
-            '<div id="profile-section-films" class="profile-section visible">' +
-                filmsHtml +
-            '</div>' +
-            '<div id="profile-section-watch" class="profile-section hidden">' +
+            '<div id="profile-section-watch" class="profile-section visible">' +
                 watchHistoryHtml +
             '</div>' +
             '<div id="profile-section-payments" class="profile-section hidden">' +
@@ -9555,12 +9518,12 @@ async function loadProfile() {
 
 function showProfileSection(section, btn) {
     // Tüm section'ları gizle
-    document.getElementById('profile-section-films').classList.add('hidden');
-    document.getElementById('profile-section-films').classList.remove('visible');
-    document.getElementById('profile-section-watch').classList.add('hidden');
-    document.getElementById('profile-section-watch').classList.remove('visible');
-    document.getElementById('profile-section-payments').classList.add('hidden');
-    document.getElementById('profile-section-payments').classList.remove('visible');
+    ['films','watch','payments'].forEach(function(key){
+        const el = document.getElementById('profile-section-' + key);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('visible');
+    });
 
     // Tüm butonlardan active sınıfını kaldır
     document.querySelectorAll('.profile-tab').forEach(function(b) {
