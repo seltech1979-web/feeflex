@@ -7424,6 +7424,13 @@ function closeMovie() {
     activeMovieModalKey = 'main';
     if (wasMy && !window.__skipReopenMyUserModal) {
         try { openMyUserModal(); } catch (_) {}
+    } else if (!window.__skipReopenMyUserModal) {
+        try {
+            const cv = window.__currentView || 'home';
+            document.querySelectorAll('.bottom-item').forEach(function (item) {
+                item.classList.toggle('active', item.getAttribute('data-view') === cv);
+            });
+        } catch (_) {}
     }
 }
 
@@ -9219,6 +9226,7 @@ async function openMyUserModal(opts) {
     try { stopMovieVideos(); } catch (_) {}
 
     window._myUserModalOpen = true;
+    try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
 
     const u = d.user || {};
@@ -10212,6 +10220,7 @@ async function loadRevenue() {
 // ---- Görünümler (alt menü) ----
 
 function showView(view) {
+    window.__currentView = view;
     // Alt nav / sayfa geçişinde video modalı kapat
     window.__skipReopenMyUserModal = true;
     try { const mm2 = document.getElementById('my-movie-modal'); if (mm2 && mm2.classList.contains('open')) { activeMovieModalKey='my'; closeMovie(); } } catch (_) {}
@@ -11574,17 +11583,6 @@ async function renderFollowedBar() {
         .bottom-item span,
         .bottom-add .bottom-label { display: none !important; }
         .bottom-item.active { color: #6ee7a0; }
-        .bottom-item.active::before {
-            content: "";
-            position: absolute;
-            top: -9px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 55%;
-            height: 3px;
-            border-radius: 3px;
-            background: #6ee7a0;
-        }
         .bottom-add {
             display: flex;
             flex-direction: column;
