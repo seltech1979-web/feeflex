@@ -7508,8 +7508,40 @@ function syncMovieModalLayout(modalId) {
             const forced = !!window.__movieForceLandscape;
             const isLandscapeVideo = forced && hasPlayer;
             modal.classList.toggle('landscape-video', isLandscapeVideo);
-            const tgl = document.getElementById('movie-landscape-toggle');
-            if (tgl) tgl.style.display = (!isMyUserGrid && modal.classList.contains('open')) ? 'inline-flex' : 'none';
+            const tgl = document.getElementById('movie-landscape-toggle') || (modal.classList.contains('open') ? ensureMovieLandscapeToggle() : null);
+            if (tgl) {
+              tgl.style.display = (!isMyUserGrid && modal.classList.contains('open')) ? 'inline-flex' : 'none';
+              tgl.textContent = isLandscapeVideo ? '⛶' : '⤢';
+              const card = modal.querySelector('.modal-card');
+              const pb = modal.querySelector('.player-block');
+              if (isLandscapeVideo) {
+                if (card && tgl.parentElement !== card) card.appendChild(tgl);
+                tgl.style.position = '';
+                tgl.style.top = '';
+                tgl.style.left = '';
+                tgl.style.right = '';
+                tgl.style.bottom = '';
+                tgl.style.zIndex = '';
+              } else if (pb && !isMyUserGrid) {
+                pb.style.position = 'relative';
+                if (tgl.parentElement !== pb) pb.appendChild(tgl);
+                tgl.style.position = 'absolute';
+                tgl.style.top = 'auto';
+                tgl.style.left = 'auto';
+                tgl.style.right = '10px';
+                tgl.style.bottom = '10px';
+                tgl.style.zIndex = '6';
+              } else if (card) {
+                if (tgl.parentElement !== card) card.appendChild(tgl);
+                tgl.style.position = 'absolute';
+                tgl.style.top = '10px';
+                tgl.style.left = '10px';
+                tgl.style.right = 'auto';
+                tgl.style.bottom = 'auto';
+                tgl.style.zIndex = '6';
+              }
+            }
+            if (isLandscapeVideo) { try { renderLandscapeStripForMovieModal(); } catch(_) {} }
           } else {
             modal.classList.remove('landscape-video');
           }
