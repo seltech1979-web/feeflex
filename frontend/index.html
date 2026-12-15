@@ -7325,13 +7325,20 @@ function syncMovieModalLayout(modalId) {
         const header = document.querySelector('header');
         const bottomNav = document.querySelector('.bottom-nav');
         const isMobile = window.innerWidth <= 680;
-        const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 68;
+        const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 8)) : 76;
         let bottom = 0;
         if (isMobile) {
-            const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
-                ? Math.round(bottomNav.getBoundingClientRect().height || 0)
-                : 0;
-            bottom = navH > 0 ? navH : 92; // fallback: nav yüksekliği
+            if (bottomNav && getComputedStyle(bottomNav).display !== 'none') {
+                const r = bottomNav.getBoundingClientRect();
+                const fromBottom = Math.max(0, Math.round(window.innerHeight - r.top));
+                bottom = fromBottom > 0 ? (fromBottom + 8) : 0;
+            }
+            if (bottom <= 0) {
+                const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
+                    ? Math.round(bottomNav.getBoundingClientRect().height || 0)
+                    : 0;
+                bottom = navH > 0 ? (navH + 20) : 102; // fallback
+            }
         } else {
             const footer = document.querySelector('footer');
             if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
