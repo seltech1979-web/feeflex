@@ -7430,6 +7430,15 @@ function showLandscapeSwipeToast(){
 document.addEventListener('touchmove', function(){
   try { showLandscapeSwipeToast(); } catch(_) {}
 }, {passive:true});
+(function bindLandExtScroll(){
+  const ext = document.getElementById('land-swipe-strip-ext');
+  const inner = document.getElementById('land-swipe-strip-inner');
+  if (!ext || !inner || ext.dataset.bound === '1') return;
+  ext.dataset.bound = '1';
+  let startX=0, startY=0, startSL=0;
+  ext.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; startX=t.clientX; startY=t.clientY; startSL=inner.scrollLeft; }, {passive:true});
+  ext.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; const dx=t.clientX-startX; const dy=t.clientY-startY; inner.scrollLeft = startSL - dx; if(Math.abs(dx)>10 || Math.abs(dy)>10){ try{ showLandscapeSwipeToast(); }catch(_){} } }, {passive:true});
+})();
 (function bindLandSwipeCapture(){
   const mask = document.getElementById('land-swipe-mask');
   if (!mask || mask.dataset.landSwipeCaptureBound === '1') return;
@@ -12506,7 +12515,7 @@ async function renderFollowedBar() {
     <div style="padding:8px 4px 0 4px;color:#fff;font-size:11px;line-height:1.2;text-align:left;white-space:normal;">Son Bahar Işığı</div>
   </div></div>
             </div>
-            <div id="land-swipe-strip-ext" style="display:none;position:fixed;top:0;left:0;width:20vw;height:100%;background:red;z-index:219;pointer-events:none;"></div>
+            <div id="land-swipe-strip-ext" style="display:none;position:fixed;top:0;left:0;width:20vw;height:100%;background:red;z-index:219;pointer-events:auto;"></div>
             <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:transparent;z-index:215;pointer-events:auto;"></div>
         </div>
     </div>
