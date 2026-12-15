@@ -8813,6 +8813,31 @@ async function refreshModalOwnerEarnings(movieId) {
 let currentMyVidDetailId = null;
 let myVidDetailMovie = null;
 
+function syncMyVidDetailLayout() {
+  const ov = document.getElementById('myvid-detail-overlay');
+  if (!ov) return;
+  const header = document.querySelector('header');
+  const bottomNav = document.querySelector('.bottom-nav');
+  const isMobile = window.innerWidth <= 680;
+  const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 68;
+  let bottom = 0;
+  if (isMobile) {
+    const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
+      ? Math.round(bottomNav.getBoundingClientRect().height || 0) : 0;
+    bottom = navH > 0 ? navH : 92;
+  } else {
+    const footer = document.querySelector('footer');
+    if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
+      bottom = Math.round(footer.getBoundingClientRect().height || 44);
+    }
+  }
+  ov.style.top = top + 'px';
+  ov.style.bottom = bottom + 'px';
+  ov.style.left = '0px';
+  ov.style.right = '0px';
+}
+window.addEventListener('resize', function(){ try { const ov=document.getElementById('myvid-detail-overlay'); if(ov && ov.style.display !== 'none') syncMyVidDetailLayout(); } catch(_){} });
+
 function closeMyVidDetail() {
   const ov = document.getElementById('myvid-detail-overlay');
   const v = ov ? ov.querySelector('video') : null;
@@ -8922,6 +8947,7 @@ async function openMyVidDetail(movieId) {
   if (!ov) return;
   if (menu) menu.style.display = 'none';
   ov.style.display = 'flex';
+  try { syncMyVidDetailLayout(); } catch(_) {}
   renderMyVidDetailCard(film);
 
   try {
@@ -11981,7 +12007,7 @@ async function renderFollowedBar() {
       .myvid-menu-item{display:block;width:100%;text-align:left;background:none;border:none;color:#f3ecdf;padding:10px 12px;font-size:13px;cursor:pointer;}
       .myvid-menu-item:hover{background:#2a213d;}
     </style>
-    <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
+    <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:68px 0 0 0;z-index:90;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
         <div id="myvid-detail-card" style="width:min(380px,96vw);max-height:92vh;overflow-y:auto;background:#211a30;border:1px solid #382b4b;border-radius:12px;position:relative;">
             <button type="button" onclick="closeMyVidDetail()" aria-label="Kapat" style="position:absolute;top:8px;right:8px;z-index:6;background:rgba(20,16,31,.55);border:none;color:#f3ecdf;font-size:24px;line-height:1;width:30px;height:30px;border-radius:8px;cursor:pointer;">&times;</button>
             <div style="position:absolute;top:8px;left:8px;z-index:6;">
