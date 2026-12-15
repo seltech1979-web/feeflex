@@ -7327,15 +7327,17 @@ function syncMovieModalLayout(modalId) {
           const hasPlayer = !!modal.querySelector('.player-block');
           const isLandscapeVideo = (id === 'movie-modal') && isLandscape && hasPlayer;
           modal.classList.toggle('landscape-video', isLandscapeVideo);
-          if (id === 'movie-modal' && isLandscape && !window.__landscapeToastShown) {
-            window.__landscapeToastShown = true;
-            const t = document.createElement('div');
-            t.textContent = 'Yatay algılandı ' + window.innerWidth + 'x' + window.innerHeight + (hasPlayer ? ' player+' : ' player-');
-            t.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#1f8f4e;color:#fff;padding:10px 14px;border-radius:10px;z-index:99999;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35)';
-            document.body.appendChild(t);
-            setTimeout(function(){ try{ t.remove(); }catch(_){} }, 2200);
+          if (id === 'movie-modal') {
+            const key = (isLandscape ? 'L' : 'P') + ':' + window.innerWidth + 'x' + window.innerHeight + ':' + (hasPlayer ? '1' : '0');
+            if (window.__movieOrientDebugKey !== key) {
+              window.__movieOrientDebugKey = key;
+              const t = document.createElement('div');
+              t.textContent = (isLandscape ? 'Yatay' : 'Dikey') + ' ' + window.innerWidth + 'x' + window.innerHeight + (hasPlayer ? ' player+' : ' player-');
+              t.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#1f8f4e;color:#fff;padding:10px 14px;border-radius:10px;z-index:99999;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35)';
+              document.body.appendChild(t);
+              setTimeout(function(){ try{ t.remove(); }catch(_){} }, 2200);
+            }
           }
-          if (!(id === 'movie-modal' && isLandscape)) window.__landscapeToastShown = false;
         } catch (_) {}
         const header = document.querySelector('header');
         const bottomNav = document.querySelector('.bottom-nav');
