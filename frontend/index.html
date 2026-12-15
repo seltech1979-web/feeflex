@@ -7333,7 +7333,7 @@ function syncMovieModalLayout(modalId) {
         }
     });
 }
-window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} });
+window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} try { adjustFollowedBarSpacing(); } catch(_){} });
 window.addEventListener('orientationchange', function(){ setTimeout(function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} }, 60); });
 try {
   [{id:'movie-modal',body:'movie-modal-body'},{id:'my-movie-modal',body:'my-movie-modal-body'}].forEach(function(x){
@@ -10579,6 +10579,35 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     await renderFollowedBar();
 }
 
+function adjustFollowedBarSpacing() {
+    var bar = document.getElementById('followed-bar');
+    var items = document.getElementById('followed-items');
+    if (!bar || !items) return;
+    var kids = Array.prototype.slice.call(items.children).filter(function(el){ return el.classList && el.classList.contains('followed-item'); });
+    if (!kids.length) return;
+    var minGap = 2;
+    var pad = 16; // 8 + 8
+    items.style.gap = minGap + 'px';
+    items.style.paddingLeft = '8px';
+    items.style.paddingRight = '8px';
+    var barW = bar.clientWidth || 0;
+    if (barW <= 0) return;
+    var itemW = Math.ceil(kids[0].getBoundingClientRect().width || 64);
+    if (itemW <= 0) itemW = 64;
+    var n = Math.max(1, Math.floor((barW - pad + minGap) / (itemW + minGap)));
+    var visibleCount = Math.min(n, kids.length);
+    if (visibleCount <= 1) { items.style.gap = minGap + 'px'; return; }
+    // Tüm öğeler sığıyorsa minimum boşluk yeter
+    var totalMin = (kids.length * itemW) + ((kids.length - 1) * minGap) + pad;
+    if (totalMin <= barW) { items.style.gap = minGap + 'px'; return; }
+    // Maksimum tam avatar sayısı kadar boşluğu aç (yarım avatar kalmasın)
+    var used = visibleCount * itemW;
+    var gapsCount = visibleCount - 1;
+    var gap = Math.floor((barW - pad - used) / gapsCount);
+    if (gap < minGap) gap = minGap;
+    items.style.gap = gap + 'px';
+}
+
 async function renderFollowedBar() {
     var bar = document.getElementById('followed-bar');
     var items = document.getElementById('followed-items');
@@ -10603,6 +10632,7 @@ async function renderFollowedBar() {
             '<div class="followed-name" style="' + (isSel ? 'color:#e3b341;font-weight:700;' : '') + '">' + safeName + '</div>' +
             '</div>';
     }).join('');
+    try { adjustFollowedBarSpacing(); } catch (_) {}
 }
 
 </script>
@@ -11587,8 +11617,8 @@ async function renderFollowedBar() {
         .followed-items {
             display: flex;
             flex-wrap: nowrap;
-            gap: 12px;
-            padding: 0 16px;
+            gap: 2px;
+            padding: 0 8px;
             align-items: center;
             min-width: max-content;
         }
@@ -12181,9 +12211,9 @@ async function renderFollowedBar() {
         <button type="button" id="my-movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
-            <div style="position:absolute;top:10px;right:44px;z-index:5;">
+            <div style="position:absolute;top:10px;left:10px;z-index:5;">
                 <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8943;</button>
-                <div id="my-movie-menu" style="display:none;position:absolute;right:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
+                <div id="my-movie-menu" style="display:none;position:absolute;left:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
