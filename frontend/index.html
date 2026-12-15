@@ -7331,7 +7331,7 @@ function syncMovieModalLayout(modalId) {
             if (bottomNav && getComputedStyle(bottomNav).display !== 'none') {
                 const r = bottomNav.getBoundingClientRect();
                 const fromBottom = Math.max(0, Math.round(window.innerHeight - r.top));
-                bottomOffset = fromBottom > 0 ? (fromBottom + 8) : 0;
+                bottomOffset = fromBottom > 0 ? (fromBottom + 0) : 0;
             }
             if (bottomOffset <= 0) {
                 const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
