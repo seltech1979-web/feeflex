@@ -8991,24 +8991,32 @@ async function openMyVidDetail(movieId) {
   if (title) title.textContent = String(film.title || '');
   if (input) input.value = '';
 
-  // Önce eldeki bilgiyle göster
-  function applyFilmMedia(f) {
+  function applyFilmMedia(f, force) {
     const src = String((f && (f.video_url || f.hls_url)) || '');
     const poster = String((f && f.poster_url) || '');
     if (title) title.textContent = String((f && f.title) || title.textContent || '');
     if (v) {
-      try { v.pause(); } catch(_) {}
-      if (src) { v.src = src; v.style.display = 'block'; } else { v.removeAttribute('src'); }
-      v.poster = poster;
-      try { v.load(); } catch(_) {}
+      if (poster) v.setAttribute('poster', poster); else v.removeAttribute('poster');
+      const cur = v.getAttribute('data-src') || '';
+      if (src && (force || cur !== src)) {
+        v.setAttribute('data-src', src);
+        v.pause?.();
+        v.src = src; // metadata preload; autoplay yok
+      } else if (!src) {
+        v.removeAttribute('data-src');
+        v.removeAttribute('src');
+      }
     }
   }
-  applyFilmMedia(film);
+
+  // Önce eldeki bilgiyle poster/title göster (kaynak set etme)
+  if (title) title.textContent = String(film.title || '');
+  if (v) { v.removeAttribute('src'); v.removeAttribute('data-src'); if (film.poster_url) v.setAttribute('poster', String(film.poster_url)); else v.removeAttribute('poster'); }
 
   if (comments) comments.innerHTML = '<div class="muted" style="font-size:12px;">Yorumlar yükleniyor...</div>';
   ov.style.display = 'flex';
 
-  // Güncel film detayını çek (poster/video garantisi)
+  // Güncel film detayı çek (poster/video garantisi), sonra kaynağı 1 kez set et
   try {
     const token = getSessionToken();
     const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
@@ -9017,9 +9025,9 @@ async function openMyVidDetail(movieId) {
     const m = (data && (data.movie || data.data || data)) || null;
     if (res.ok && m && (m.id || m.video_url || m.poster_url || m.title)) {
       film = Object.assign({}, film, m);
-      applyFilmMedia(film);
     }
   } catch (_) {}
+  applyFilmMedia(film, true);
 
   // Ana video modal gibi: autoplay yok, poster görünsün; kullanıcı play'e basar.
 
