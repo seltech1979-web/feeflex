@@ -10617,7 +10617,8 @@ function adjustFollowedBarSpacing() {
     // Maksimum tam avatar sayısı kadar boşluğu aç (yarım avatar kalmasın)
     var used = visibleCount * itemW;
     var gapsCount = visibleCount - 1;
-    var gap = Math.floor((barW - pad - used) / gapsCount);
+    var gap = Math.round((barW - pad - used) / gapsCount);
+    gap = gap + 1; // önce yuvarla, sonra +1px
     if (gap < minGap) gap = minGap;
     items.style.gap = gap + 'px';
 }
