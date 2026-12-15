@@ -7113,6 +7113,43 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             tgl.style.zIndex = '6';
             pb.appendChild(tgl);
           }
+          if (pb && activeMovieModalKey !== 'my') {
+            pb.style.position = 'relative';
+            pb.querySelectorAll('.video-mask-q').forEach(function(n){ n.remove(); });
+            let target = pb.querySelector('.player-wrap');
+            if (!target) {
+              const vid = pb.querySelector('video.player');
+              if (vid) {
+                target = document.createElement('div');
+                target.className = 'player-wrap';
+                target.style.position = 'relative';
+                target.style.width = vid.classList.contains('portrait') ? '100%' : '100%';
+                if (vid.classList.contains('portrait')) {
+                  target.style.maxWidth = '380px';
+                  target.style.margin = '0 auto';
+                }
+                vid.parentNode.insertBefore(target, vid);
+                target.appendChild(vid);
+              }
+            }
+            if (!target) target = pb;
+            target.style.position = 'relative';
+            const mk = function(pos){
+              const d = document.createElement('div');
+              d.className = 'video-mask-q';
+              d.style.position = 'absolute';
+              d.style.left = '0';
+              d.style.right = '0';
+              d.style.height = '25%';
+              d.style.background = 'rgba(255, 235, 59, 0.28)';
+              d.style.zIndex = '5';
+              d.style.pointerEvents = 'none';
+              if (pos === 'top') d.style.top = '0'; else d.style.bottom = '0';
+              return d;
+            };
+            target.appendChild(mk('top'));
+            target.appendChild(mk('bottom'));
+          }
         } catch(_) {}
 
                 // Tam film gerçekten izlendiğinde kaydet (birikimli süre).
