@@ -7325,7 +7325,7 @@ function syncMovieModalLayout(modalId) {
         const header = document.querySelector('header');
         const bottomNav = document.querySelector('.bottom-nav');
         const isMobile = window.innerWidth <= 680;
-        const topOffset = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 2)) : 70;
+        const topOffset = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 1)) : 69;
         let bottomOffset = 0;
         if (isMobile) {
             if (bottomNav && getComputedStyle(bottomNav).display !== 'none') {
@@ -10707,7 +10707,7 @@ async function renderFollowedBar() {
             border: 1px solid #332747;
             border-radius: 28px;
             position: sticky;
-            top: 5px;
+            top: 0px;
             z-index: 100;
             box-shadow: 0 8px 24px rgba(0,0,0,.18);
         }
