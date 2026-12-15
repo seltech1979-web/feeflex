@@ -10599,7 +10599,7 @@ function adjustFollowedBarSpacing() {
     if (!bar || !items) return;
     var kids = Array.prototype.slice.call(items.children).filter(function(el){ return el.classList && el.classList.contains('followed-item'); });
     if (!kids.length) return;
-    var minGap = 3;
+    var minGap = 2;
     var pad = 16; // 8 + 8
     items.style.gap = minGap + 'px';
     items.style.paddingLeft = '8px';
@@ -11631,7 +11631,7 @@ async function renderFollowedBar() {
         .followed-items {
             display: flex;
             flex-wrap: nowrap;
-            gap: 3px;
+            gap: 2px;
             padding: 0 8px;
             align-items: center;
             min-width: max-content;
