@@ -8811,6 +8811,8 @@ async function refreshModalOwnerEarnings(movieId) {
 
 
 let currentMyVidDetailId = null;
+let myVidDetailCommentsData = [];
+let myVidDetailReplyTo = null;
 
 function closeMyVidDetail() {
   const ov = document.getElementById('myvid-detail-overlay');
@@ -8819,6 +8821,8 @@ function closeMyVidDetail() {
   if (ov) ov.style.display = 'none';
   const menu = document.getElementById('myvid-detail-menu'); if (menu) menu.style.display='none';
   currentMyVidDetailId = null;
+  myVidDetailCommentsData = [];
+  myVidDetailReplyTo = null;
 }
 function toggleMyVidDetailMenu(e) {
   if (e) e.stopPropagation();
@@ -8835,6 +8839,26 @@ document.addEventListener('click', function(e){
   menu.style.display = 'none';
 });
 
+function renderMyVidDetailComments() {
+  const box = document.getElementById('myvid-detail-comments');
+  if (!box) return;
+  const comments = (myVidDetailCommentsData || []).slice().sort(function(a,b){ return new Date(a.created_at||0) - new Date(b.created_at||0); });
+  if (!comments.length) {
+    box.innerHTML = '<p class="muted" style="font-size:12px;margin:0;">' + escapeHtml(t("comment_empty")) + '</p>';
+    return;
+  }
+  const tops = comments.filter(function(c){ return !c.parent_id; });
+  box.innerHTML = tops.map(function(c){
+    return buildCommentHtml(c, 0, {
+      data: myVidDetailCommentsData,
+      replyTo: myVidDetailReplyTo,
+      replyFn: 'sendMyVidDetailComment',
+      startReplyFn: 'startMyVidDetailReply',
+      inputPrefix: 'myvid-reply-input-'
+    });
+  }).join('');
+}
+
 async function loadMyVidDetailComments(movieId) {
   const box = document.getElementById('myvid-detail-comments');
   if (!box) return;
@@ -8843,50 +8867,52 @@ async function loadMyVidDetailComments(movieId) {
   try {
     const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id) + '/comments');
     const data = await res.json().catch(() => ({}));
-    const comments = (data && Array.isArray(data.comments)) ? data.comments : [];
-    if (!comments.length) {
-      box.innerHTML = '<div class="muted" style="font-size:12px;">Henüz yorum yok.</div>';
-      return;
-    }
-    box.innerHTML = comments.map(function(c){
-      const name = escapeHtml(String(c.username || c.user_name || 'Kullanıcı'));
-      const text = escapeHtml(String(c.comment || c.text || c.body || ''));
-      return '<div style="padding:8px 0;border-bottom:1px solid #2a2238;">'
-        + '<div style="color:#f3ecdf;font-size:12px;font-weight:700;margin-bottom:3px;">' + name + '</div>'
-        + '<div style="color:#d8cfe6;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;">' + text + '</div>'
-        + '</div>';
-    }).join('');
+    myVidDetailCommentsData = (data && Array.isArray(data.comments)) ? data.comments : [];
+    renderMyVidDetailComments();
   } catch (err) {
     console.error(err);
     box.innerHTML = '<div class="muted" style="font-size:12px;">Yorumlar yüklenemedi.</div>';
   }
 }
 
-async function submitMyVidDetailComment() {
+function startMyVidDetailReply(commentId) {
+  myVidDetailReplyTo = commentId;
+  renderMyVidDetailComments();
+  const inp = document.getElementById('myvid-reply-input-' + commentId);
+  if (inp) { inp.focus(); }
+}
+
+async function sendMyVidDetailComment(text, parentId) {
   const id = String(currentMyVidDetailId || '');
-  const input = document.getElementById('myvid-detail-comment-input');
-  if (!id || !input) return;
-  const text = String(input.value || '').trim();
-  if (!text) return;
+  const value = String(text || '').trim();
+  if (!id || !value) return;
   const token = getSessionToken();
   if (!token) { alert(t('comment_login') || 'Giriş gerekli.'); return; }
   try {
     const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id) + '/comments', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ comment: text })
+      body: JSON.stringify({ comment: value, parentId: parentId || null })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || (data && data.success === false)) {
       alert((data && data.error) || 'Yorum gönderilemedi.');
       return;
     }
-    input.value = '';
+    myVidDetailReplyTo = null;
+    const mainInput = document.getElementById('myvid-detail-comment-input');
+    if (mainInput) mainInput.value = '';
     await loadMyVidDetailComments(id);
   } catch (err) {
     console.error(err);
     alert('Yorum gönderilemedi.');
   }
+}
+
+async function submitMyVidDetailComment() {
+  const input = document.getElementById('myvid-detail-comment-input');
+  if (!input) return;
+  await sendMyVidDetailComment(input.value, null);
 }
 
 async function myVidDetailAction(action) {
@@ -8896,7 +8922,7 @@ async function myVidDetailAction(action) {
   if (!id) return;
   const d = window.lastProfileData;
   const films = (d && Array.isArray(d.films)) ? d.films : [];
-  const film = films.find(f => String(f.id) === id) || {};
+  const film = films.find(function(f){ return String(f && f.id) === id; }) || {};
   const title = String(film.title || '');
 
   if (action === 'cancel') return;
@@ -8924,7 +8950,7 @@ async function myVidDetailAction(action) {
   if (action === 'share') {
     const url = window.location.origin + window.location.pathname + '#movie=' + encodeURIComponent(id);
     if (navigator.share) {
-      try { await navigator.share({ title: title || 'FeeFlix', url }); } catch (_) {}
+      try { await navigator.share({ title: title || 'FeeFlix', url: url }); } catch (_) {}
     } else {
       try { await navigator.clipboard.writeText(url); alert('Bağlantı kopyalandı.'); }
       catch (_) { prompt('Bağlantıyı kopyala:', url); }
@@ -8941,6 +8967,8 @@ async function openMyVidDetail(movieId) {
   const film = films.find(function(f){ return String(f && f.id) === id; }) || {};
   const u = (d && d.user) ? d.user : {};
   currentMyVidDetailId = id;
+  myVidDetailCommentsData = [];
+  myVidDetailReplyTo = null;
 
   const ov = document.getElementById('myvid-detail-overlay');
   const v = document.getElementById('myvid-detail-video');
@@ -8976,6 +9004,7 @@ async function openMyVidDetail(movieId) {
   ov.style.display = 'flex';
   await loadMyVidDetailComments(id);
 }
+
 async function openFeatureModalFromMyModal(movieId) {
     try { await openFeatureModal(String(movieId || '')); } catch (e) { console.error(e); }
 }
@@ -9654,6 +9683,7 @@ async function deleteOwnComment(commentId) {
         if (!response.ok || !data.success) throw new Error(data.error || "delete failed");
 
         if (commentsMovieId) await loadCommentsForModal(commentsMovieId);
+        if (currentMyVidDetailId) await loadMyVidDetailComments(currentMyVidDetailId);
         if (currentMovieId) await loadInlineComments(currentMovieId);
         renderHomeMovies();
     } catch (error) {
