@@ -6805,6 +6805,7 @@ function showPayoutWalletRequired(action) {
 }
 
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
+    try { window.__movieOrientDebugKey = null; } catch(_) {}
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
     const _els = getMovieModalEls();
@@ -7408,6 +7409,7 @@ function closeMovie() {
     if (_nextNav) _nextNav.style.display = 'none';
     const wasMy = activeMovieModalKey === 'my';
     window._myUserModalOpen = false;
+    window.__movieOrientDebugKey = null;
     modalNavMovieIds = null;
     try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
