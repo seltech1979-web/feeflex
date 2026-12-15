@@ -1879,6 +1879,10 @@ app.get("/api/profile", async (req, res) => {
             return {
                 id: film.id,
                 title: film.title,
+                poster_url: film.poster_url || '',
+                video_url: film.video_url || '',
+                hls_url: film.hls_url || '',
+                created_at: film.created_at || null,
                 monthViews,
                 totalViews,
                 monthPopularity: Number(monthPop.toFixed(2)),
