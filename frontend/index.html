@@ -7327,6 +7327,8 @@ function toggleMovieLandscapeMode() {
       if (modal) modal.classList.remove('landscape-swipe-ready');
       const strip = document.getElementById('land-swipe-strip');
       if (strip) strip.style.display = 'none';
+      const ext = document.getElementById('land-swipe-strip-ext');
+      if (ext) ext.style.display = 'none';
       const mask = document.getElementById('land-swipe-mask');
       if (mask) mask.style.display = window.__movieForceLandscape ? 'block' : 'none';
     } catch(_) {}
@@ -7400,19 +7402,11 @@ function showLandscapeSwipeToast(){
     m.classList.add('landscape-swipe-ready');
     const strip = document.getElementById('land-swipe-strip');
     if (strip) strip.style.display = 'flex';
+    const ext = document.getElementById('land-swipe-strip-ext');
+    if (ext) ext.style.display = 'block';
     const mask = document.getElementById('land-swipe-mask');
     if (mask) mask.style.display = 'block';
-    const now = Date.now();
-    if (now - __landSwipeToastAt < 1500) return;
-    __landSwipeToastAt = now;
-    const old = document.getElementById('land-swipe-toast');
-    if (old) old.remove();
-    const t = document.createElement('div');
-    t.id = 'land-swipe-toast';
-    t.textContent = 'Yatay modda kaydırma algılandı';
-    t.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:10px;z-index:99999;font-size:12px;font-weight:700;pointer-events:none';
-    document.body.appendChild(t);
-    setTimeout(function(){ try{ t.remove(); }catch(_){} }, 900);
+    // toast kaldırıldı
   } catch(_) {}
 }
 document.addEventListener('touchmove', function(){
@@ -7473,6 +7467,7 @@ function closeMovie() {
     if (body) body.innerHTML = "";
     if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); modal.classList.remove("landscape-swipe-ready"); }
     try { const strip = document.getElementById('land-swipe-strip'); if (strip) strip.style.display = 'none'; } catch(_) {}
+    try { const ext = document.getElementById('land-swipe-strip-ext'); if (ext) ext.style.display = 'none'; } catch(_) {}
     try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'none'; } catch(_) {}
     syncBodyScrollLock();
     modalOverlayEscHandler = null;
@@ -12416,6 +12411,7 @@ async function renderFollowedBar() {
             <div id="land-swipe-strip" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-90deg);transform-origin:center;z-index:220;width:100vh;height:60vw;padding:0;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(2px);">
               <div id="land-swipe-strip-inner" style="position:absolute;inset:0;padding:10px 12px;overflow-x:auto;overflow-y:hidden;display:flex;gap:10px;align-items:center;white-space:nowrap;"><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div></div>
             </div>
+            <div id="land-swipe-strip-ext" style="display:none;position:fixed;top:0;left:0;width:20vw;height:100%;background:rgba(0,0,0,.35);backdrop-filter:blur(2px);z-index:219;pointer-events:none;"></div>
             <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:yellow;z-index:215;pointer-events:auto;"></div>
         </div>
     </div>
