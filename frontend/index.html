@@ -4907,6 +4907,15 @@ function getMovieModalEls() {
     isMy: isMy
   };
 }
+function getActiveModalEl(id) {
+  const els = (typeof getMovieModalEls === 'function') ? getMovieModalEls() : null;
+  const root = els && els.modal ? els.modal : null;
+  if (root && root.querySelector) {
+    const el = root.querySelector('#' + id);
+    if (el) return el;
+  }
+  return document.getElementById(id);
+}
 let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
 let followedCreatorFilter = '';
@@ -9827,6 +9836,12 @@ async function deleteOwnComment(commentId) {
         if (commentsMovieId) await loadCommentsForModal(commentsMovieId);
         if (currentMyVidDetailId) await loadMyVidDetailComments(currentMyVidDetailId);
         if (currentMovieId) await loadInlineComments(currentMovieId);
+        try {
+          const movie = homeMovies.find(function (m) { return String(m.id) === String(currentMovieId); });
+          if (movie) movie.comment_count = Math.max(0, Number(movie.comment_count || 0) - 1);
+          const countEl = getActiveModalEl("modal-comment-count");
+          if (countEl && movie) countEl.textContent = String(movie.comment_count || 0);
+        } catch(_) {}
         renderHomeMovies();
     } catch (error) {
         console.error("Yorum silinemedi:", error);
@@ -9899,7 +9914,7 @@ function focusInlineComments() {
 }
 
 async function loadInlineComments(movieId) {
-    const listEl = document.getElementById("inline-comments-list");
+    const listEl = getActiveModalEl("inline-comments-list");
     if (!listEl) return;
 
     try {
@@ -9917,7 +9932,7 @@ async function loadInlineComments(movieId) {
 }
 
 function renderInlineComments() {
-    const listEl = document.getElementById("inline-comments-list");
+    const listEl = getActiveModalEl("inline-comments-list");
     if (!listEl) return;
 
     const comments = (inlineCommentsData || []).slice().sort(function (a, b) { return new Date(a.created_at || 0) - new Date(b.created_at || 0); });
@@ -9944,13 +9959,13 @@ function startInlineReply(commentId) {
     inlineReplyTo = (String(inlineReplyTo) === String(commentId)) ? null : commentId;
     renderInlineComments();
     if (inlineReplyTo) {
-        const inp = document.getElementById('inline-reply-input-' + inlineReplyTo);
+        const inp = getActiveModalEl('inline-reply-input-' + inlineReplyTo);
         if (inp) { inp.focus(); try { inp.scrollIntoView({block:'nearest'}); } catch(_){} }
     }
 }
 
 async function sendInlineComment(content, parentId) {
-    const inputEl = document.getElementById(parentId ? ("inline-reply-input-" + parentId) : "inline-comment-input");
+    const inputEl = getActiveModalEl(parentId ? ("inline-reply-input-" + parentId) : "inline-comment-input");
     const raw = (typeof content === "string" && content.length > 0) ? content : (inputEl ? inputEl.value : "");
     const value = String(raw || "").trim();
 
@@ -9971,7 +9986,7 @@ async function sendInlineComment(content, parentId) {
         const movie = homeMovies.find(function (m) { return m.id === currentMovieId; });
         if (movie) movie.comment_count = Number(movie.comment_count || 0) + 1;
 
-        const countEl = document.getElementById("modal-comment-count");
+        const countEl = getActiveModalEl("modal-comment-count");
         if (countEl && movie) countEl.textContent = String(movie.comment_count || 0);
 
         await loadInlineComments(currentMovieId);
