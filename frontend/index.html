@@ -8811,18 +8811,17 @@ async function refreshModalOwnerEarnings(movieId) {
 
 
 let currentMyVidDetailId = null;
-let myVidDetailCommentsData = [];
-let myVidDetailReplyTo = null;
+let myVidDetailMovie = null;
 
 function closeMyVidDetail() {
   const ov = document.getElementById('myvid-detail-overlay');
-  const v = document.getElementById('myvid-detail-video');
+  const v = ov ? ov.querySelector('video') : null;
   if (v) { try { v.pause(); } catch(_){} try { v.removeAttribute('src'); v.load(); } catch(_){} }
   if (ov) ov.style.display = 'none';
   const menu = document.getElementById('myvid-detail-menu'); if (menu) menu.style.display='none';
   currentMyVidDetailId = null;
-  myVidDetailCommentsData = [];
-  myVidDetailReplyTo = null;
+  myVidDetailMovie = null;
+  window._myVidDetailPlaying = false;
 }
 function toggleMyVidDetailMenu(e) {
   if (e) e.stopPropagation();
@@ -8839,80 +8838,104 @@ document.addEventListener('click', function(e){
   menu.style.display = 'none';
 });
 
-function renderMyVidDetailComments() {
-  const box = document.getElementById('myvid-detail-comments');
-  if (!box) return;
-  const comments = (myVidDetailCommentsData || []).slice().sort(function(a,b){ return new Date(a.created_at||0) - new Date(b.created_at||0); });
-  if (!comments.length) {
-    box.innerHTML = '<p class="muted" style="font-size:12px;margin:0;">' + escapeHtml(t("comment_empty")) + '</p>';
-    return;
+function playMyVidDetailCard() {
+  const ov = document.getElementById('myvid-detail-overlay');
+  if (!ov) return;
+  const v = ov.querySelector('#myvid-detail-video');
+  const poster = ov.querySelector('#myvid-detail-poster');
+  const playBtn = ov.querySelector('#myvid-detail-play-overlay');
+  if (!v) return;
+  if (poster) poster.style.display = 'none';
+  if (playBtn) playBtn.style.display = 'none';
+  v.style.display = 'block';
+  window._myVidDetailPlaying = true;
+  try { const p = v.play(); if (p && p.catch) p.catch(function(){}); } catch(_) {}
+}
+
+function renderMyVidDetailCard(movie) {
+  const body = document.getElementById('myvid-detail-body');
+  if (!body) return;
+  if (window._myVidDetailPlaying) return;
+  const m = movie || {};
+  const id = String(m.id || currentMyVidDetailId || '');
+  const liked = Object.prototype.hasOwnProperty.call(likedMovieIds, id) && likedMovieIds[id];
+  const favorited = Object.prototype.hasOwnProperty.call(favoritedMovieIds, id) && favoritedMovieIds[id];
+  const likeIcon = liked
+    ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#ed4956" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12.1 8.64l-.1.1-.11-.11C10.14 6.9 7.28 6.9 5.53 8.64c-1.75 1.74-1.75 4.57 0 6.31L12 21.35l6.47-6.4c1.75-1.74 1.75-4.57 0-6.31-1.75-1.74-4.61-1.74-6.37 0z"/></svg>';
+  const commentIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  const favIcon = favorited
+    ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const likeCount = Number(m.like_count || 0);
+  const commentCount = Number(m.comment_count || 0);
+  const viewCountText = popularityText(m.this_month_view_count || 0, m.view_count || 0);
+  const metaParts = [
+    genreLabel(m.genre) || t("movie_word"),
+    m.release_year ? String(m.release_year) : "",
+    formatDuration(m.duration_seconds)
+  ].filter(Boolean);
+  const posterUrl = String(m.poster_url || '');
+  const videoUrl = String(m.video_url || m.hls_url || '');
+  const poster = posterUrl
+    ? '<img id="myvid-detail-poster" class="poster-img" src="' + escapeHtml(posterUrl) + '" alt="' + escapeHtml(String(m.title||'')) + '" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000;">'
+    : '<div id="myvid-detail-poster" class="poster" style="aspect-ratio:16/9;height:auto;"></div>';
+
+  body.innerHTML = ''
+    + '<article class="movie" style="border:none;border-radius:12px;overflow:hidden;cursor:default;transform:none;">'
+    +   '<div class="movie-poster" style="position:relative;background:#000;">'
+    +     poster
+    +     '<video id="myvid-detail-video" controls playsinline preload="metadata" poster="' + escapeHtml(posterUrl) + '" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:' + (posterUrl ? 'none' : 'block') + ';background:#000;"></video>'
+    +     '<button type="button" id="myvid-detail-play-overlay" onclick="playMyVidDetailCard()" aria-label="Oynat" style="position:absolute;inset:0;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;">'
+    +       '<span style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;">▶</span>'
+    +     '</button>'
+    +   '</div>'
+    +   '<div class="movie-actions">'
+    +     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(id) + '\'); setTimeout(function(){ if(currentMyVidDetailId===\'' + escapeHtml(id) + '\' && myVidDetailMovie){ myVidDetailMovie.like_count = Number((homeMovies.find(x=>x.id===\'' + escapeHtml(id) + '\')||myVidDetailMovie).like_count||myVidDetailMovie.like_count||0); renderMyVidDetailCard(myVidDetailMovie);} }, 300);">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>'
+    +     '<button type="button" class="movie-action comment-btn" aria-label="' + escapeHtml(t("comments_title")) + '" onclick="event.stopPropagation(); closeMyVidDetail(); closeMovie(); openMovie(\'' + escapeHtml(id) + '\', false, true)">' + commentIcon + '<span class="action-count">' + escapeHtml(String(commentCount)) + '</span></button>'
+    +     '<button type="button" class="movie-action fav-btn' + (favorited ? ' favorited' : '') + '" aria-label="' + escapeHtml(favorited ? t("favorite_remove") : t("favorite_add")) + '" onclick="event.stopPropagation(); toggleFavoriteMovie(\'' + escapeHtml(id) + '\'); setTimeout(function(){ if(currentMyVidDetailId===\'' + escapeHtml(id) + '\' && myVidDetailMovie){ renderMyVidDetailCard(myVidDetailMovie);} }, 300);">' + favIcon + '</button>'
+    +     '<span class="movie-action view-indicator" aria-label="' + escapeHtml(t("col_views")) + '">' + viewIcon + '<span class="action-count">' + escapeHtml(viewCountText) + '</span></span>'
+    +   '</div>'
+    +   '<h3>' + escapeHtml(String(m.title || '')) + '</h3>'
+    +   '<p>' + escapeHtml(metaParts.join(" · ")) + '</p>'
+    + '</article>';
+
+  const v = body.querySelector('#myvid-detail-video');
+  if (v && videoUrl) {
+    v.src = videoUrl;
+    v.setAttribute('data-src', videoUrl);
   }
-  const tops = comments.filter(function(c){ return !c.parent_id; });
-  box.innerHTML = tops.map(function(c){
-    return buildCommentHtml(c, 0, {
-      data: myVidDetailCommentsData,
-      replyTo: myVidDetailReplyTo,
-      replyFn: 'sendMyVidDetailComment',
-      startReplyFn: 'startMyVidDetailReply',
-      inputPrefix: 'myvid-reply-input-'
-    });
-  }).join('');
 }
 
-async function loadMyVidDetailComments(movieId) {
-  const box = document.getElementById('myvid-detail-comments');
-  if (!box) return;
-  const id = String(movieId || currentMyVidDetailId || '');
-  if (!id) { box.innerHTML = ''; return; }
+async function openMyVidDetail(movieId) {
+  const id = String(movieId||'');
+  const d = window.lastProfileData;
+  const films = (d && Array.isArray(d.films)) ? d.films : [];
+  let film = films.find(function(f){ return String(f && f.id) === id; }) || { id: id };
+  currentMyVidDetailId = id;
+  myVidDetailMovie = film;
+  window._myVidDetailPlaying = false;
+
+  const ov = document.getElementById('myvid-detail-overlay');
+  const menu = document.getElementById('myvid-detail-menu');
+  if (!ov) return;
+  if (menu) menu.style.display = 'none';
+  ov.style.display = 'flex';
+  renderMyVidDetailCard(film);
+
   try {
-    const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id) + '/comments');
+    const token = getSessionToken();
+    const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+    const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id), { headers });
     const data = await res.json().catch(() => ({}));
-    myVidDetailCommentsData = (data && Array.isArray(data.comments)) ? data.comments : [];
-    renderMyVidDetailComments();
-  } catch (err) {
-    console.error(err);
-    box.innerHTML = '<div class="muted" style="font-size:12px;">Yorumlar yüklenemedi.</div>';
-  }
-}
-
-function startMyVidDetailReply(commentId) {
-  myVidDetailReplyTo = commentId;
-  renderMyVidDetailComments();
-  const inp = document.getElementById('myvid-reply-input-' + commentId);
-  if (inp) { inp.focus(); }
-}
-
-async function sendMyVidDetailComment(text, parentId) {
-  const id = String(currentMyVidDetailId || '');
-  const value = String(text || '').trim();
-  if (!id || !value) return;
-  const token = getSessionToken();
-  if (!token) { alert(t('comment_login') || 'Giriş gerekli.'); return; }
-  try {
-    const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id) + '/comments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ comment: value, parentId: parentId || null })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || (data && data.success === false)) {
-      alert((data && data.error) || 'Yorum gönderilemedi.');
-      return;
+    const m = (data && (data.movie || data.data || data)) || null;
+    if (res.ok && m && (m.id || m.title)) {
+      film = Object.assign({}, film, m);
+      myVidDetailMovie = film;
+      renderMyVidDetailCard(film);
     }
-    myVidDetailReplyTo = null;
-    const mainInput = document.getElementById('myvid-detail-comment-input');
-    if (mainInput) mainInput.value = '';
-    await loadMyVidDetailComments(id);
-  } catch (err) {
-    console.error(err);
-    alert('Yorum gönderilemedi.');
-  }
-}
-
-async function submitMyVidDetailComment() {
-  const input = document.getElementById('myvid-detail-comment-input');
-  if (!input) return;
-  await sendMyVidDetailComment(input.value, null);
+  } catch (_) {}
 }
 
 async function myVidDetailAction(action) {
@@ -8920,10 +8943,8 @@ async function myVidDetailAction(action) {
   if (menu) menu.style.display = 'none';
   const id = String(currentMyVidDetailId || '');
   if (!id) return;
-  const d = window.lastProfileData;
-  const films = (d && Array.isArray(d.films)) ? d.films : [];
-  const film = films.find(function(f){ return String(f && f.id) === id; }) || {};
-  const title = String(film.title || '');
+  const m = myVidDetailMovie || {};
+  const title = String(m.title || '');
 
   if (action === 'cancel') return;
   if (action === 'delete' || action === 'hide') {
@@ -8957,81 +8978,6 @@ async function myVidDetailAction(action) {
     }
     return;
   }
-  // düzenle / gizleme ayarları / embed / hesap hakkında: henüz destek yok
-}
-
-async function openMyVidDetail(movieId) {
-  const id = String(movieId||'');
-  const d = window.lastProfileData;
-  const films = (d && Array.isArray(d.films)) ? d.films : [];
-  let film = films.find(function(f){ return String(f && f.id) === id; }) || {};
-  const u = (d && d.user) ? d.user : {};
-  currentMyVidDetailId = id;
-  myVidDetailCommentsData = [];
-  myVidDetailReplyTo = null;
-
-  const ov = document.getElementById('myvid-detail-overlay');
-  const v = document.getElementById('myvid-detail-video');
-  const avatar = document.getElementById('myvid-detail-avatar');
-  const name = document.getElementById('myvid-detail-name');
-  const title = document.getElementById('myvid-detail-title');
-  const comments = document.getElementById('myvid-detail-comments');
-  const input = document.getElementById('myvid-detail-comment-input');
-  const menu = document.getElementById('myvid-detail-menu');
-  if (!ov) return;
-  if (menu) menu.style.display = 'none';
-
-  const avatarUrl = String(u.avatarUrl || currentUserAvatar || '').trim();
-  const username = String(u.username || currentUsername || '?');
-  const initial = escapeHtml(username.charAt(0).toUpperCase());
-  if (avatar) avatar.innerHTML = avatarUrl
-    ? '<img src="' + escapeHtml(avatarUrl) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
-    : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#f3ecdf;font-size:14px;font-weight:800;">' + initial + '</div>';
-  if (name) name.textContent = username;
-  if (title) title.textContent = String(film.title || '');
-  if (input) input.value = '';
-
-  function applyFilmMedia(f, force) {
-    const src = String((f && (f.video_url || f.hls_url)) || '');
-    const poster = String((f && f.poster_url) || '');
-    if (title) title.textContent = String((f && f.title) || title.textContent || '');
-    if (v) {
-      if (poster) v.setAttribute('poster', poster); else v.removeAttribute('poster');
-      const cur = v.getAttribute('data-src') || '';
-      if (src && (force || cur !== src)) {
-        v.setAttribute('data-src', src);
-        v.pause?.();
-        v.src = src; // metadata preload; autoplay yok
-      } else if (!src) {
-        v.removeAttribute('data-src');
-        v.removeAttribute('src');
-      }
-    }
-  }
-
-  // Önce eldeki bilgiyle poster/title göster (kaynak set etme)
-  if (title) title.textContent = String(film.title || '');
-  if (v) { v.removeAttribute('src'); v.removeAttribute('data-src'); if (film.poster_url) v.setAttribute('poster', String(film.poster_url)); else v.removeAttribute('poster'); }
-
-  if (comments) comments.innerHTML = '<div class="muted" style="font-size:12px;">Yorumlar yükleniyor...</div>';
-  ov.style.display = 'flex';
-
-  // Güncel film detayı çek (poster/video garantisi), sonra kaynağı 1 kez set et
-  try {
-    const token = getSessionToken();
-    const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
-    const res = await fetch(API_BASE + '/api/movies/' + encodeURIComponent(id), { headers });
-    const data = await res.json().catch(() => ({}));
-    const m = (data && (data.movie || data.data || data)) || null;
-    if (res.ok && m && (m.id || m.video_url || m.poster_url || m.title)) {
-      film = Object.assign({}, film, m);
-    }
-  } catch (_) {}
-  applyFilmMedia(film, true);
-
-  // Ana video modal gibi: autoplay yok, poster görünsün; kullanıcı play'e basar.
-
-  await loadMyVidDetailComments(id);
 }
 
 async function openFeatureModalFromMyModal(movieId) {
@@ -12034,49 +11980,28 @@ async function renderFollowedBar() {
     <style>
       .myvid-menu-item{display:block;width:100%;text-align:left;background:none;border:none;color:#f3ecdf;padding:10px 12px;font-size:13px;cursor:pointer;}
       .myvid-menu-item:hover{background:#2a213d;}
-      @media (max-width: 700px){
-        #myvid-detail-card{width:min(340px,96vw) !important; max-height:90vh !important;}
-      }
     </style>
     <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
-        <div id="myvid-detail-card" style="width:min(340px,96vw);max-height:92vh;background:#171225;border:1px solid #3a2f52;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:1fr;">
-            <div style="background:#0a070f;display:flex;align-items:center;justify-content:center;padding:10px 0;position:relative;">
-                <video id="myvid-detail-video" controls playsinline preload="metadata" style="width:150px;height:225px;object-fit:cover;background:#000;display:block;border-radius:6px;"></video>
-                <div style="position:absolute;top:8px;right:8px;z-index:5;">
-                    <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:rgba(20,16,31,.45);border:none;color:#f3ecdf;font-size:22px;line-height:1;padding:2px 6px;border-radius:6px;cursor:pointer;">&#8942;</button>
-                    <div id="myvid-detail-menu" style="display:none;position:absolute;right:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
-                    </div>
+        <div id="myvid-detail-card" style="width:min(380px,96vw);max-height:92vh;overflow-y:auto;background:#211a30;border:1px solid #382b4b;border-radius:12px;position:relative;">
+            <button type="button" onclick="closeMyVidDetail()" aria-label="Kapat" style="position:absolute;top:8px;right:8px;z-index:6;background:rgba(20,16,31,.55);border:none;color:#f3ecdf;font-size:24px;line-height:1;width:30px;height:30px;border-radius:8px;cursor:pointer;">&times;</button>
+            <div style="position:absolute;top:8px;left:8px;z-index:6;">
+                <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:rgba(20,16,31,.55);border:none;color:#f3ecdf;font-size:20px;line-height:1;width:30px;height:30px;border-radius:8px;cursor:pointer;">&#8942;</button>
+                <div id="myvid-detail-menu" style="display:none;position:absolute;left:0;top:34px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
                 </div>
             </div>
-            <div style="min-width:0;display:flex;flex-direction:column;max-height:92vh;">
-                <div style="padding:12px 12px 10px;border-bottom:1px solid #2f2643;">
-                    <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;">
-                        <div id="myvid-detail-avatar" style="width:36px;height:36px;border-radius:50%;overflow:hidden;background:#2a213d;border:1px solid #5a4a72;flex:0 0 36px;"></div>
-                        <div style="min-width:0;">
-                            <div id="myvid-detail-name" style="color:#f3ecdf;font-size:14px;font-weight:700;line-height:1.2;word-break:break-word;"></div>
-                            <div id="myvid-detail-title" style="color:#cdbfe0;font-size:12px;font-weight:400;line-height:1.3;margin-top:4px;word-break:break-word;"></div>
-                        </div>
-                    </div>
-                </div>
-                <div id="myvid-detail-comments" style="flex:1;min-height:120px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;"></div>
-                <div style="padding:10px 12px;border-top:1px solid #2f2643;display:flex;gap:8px;align-items:center;">
-                    <input id="myvid-detail-comment-input" type="text" maxlength="500" placeholder="Yorum ekle..." style="flex:1;min-width:0;background:#241b35;color:#f3ecdf;border:1px solid #3a2f52;border-radius:8px;padding:10px 12px;font-size:13px;" />
-                    <button type="button" onclick="submitMyVidDetailComment()" style="background:#6f43c7;color:#fff;border:none;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:700;cursor:pointer;">Gönder</button>
-                </div>
-            </div>
+            <div id="myvid-detail-body"></div>
         </div>
-        <button type="button" onclick="closeMyVidDetail()" aria-label="Kapat" style="position:fixed;top:14px;right:16px;background:none;border:none;color:#f3ecdf;font-size:30px;line-height:1;cursor:pointer;z-index:501;">&times;</button>
     </div>
     <div class="modal" id="movie-modal" role="dialog" aria-modal="true" aria-label="Film">
         <button type="button" id="movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
