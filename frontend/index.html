@@ -4825,6 +4825,23 @@ function monthlyScoreOfMovie(movie) {
     return Number(movie.month_feature_score != null ? movie.month_feature_score : ((Number(movie.this_month_view_count || 0) * 0.40) + (Number(movie.comment_count || 0) * 0.30) + (Number(movie.like_count || 0) * 0.20) + (Number(movie.favorite_count || 0) * 0.10) + (Number(movie.avg_rating || 0) * 0.50)));
 }
 
+function getMonthlyTopRankMap() {
+    const src = (Array.isArray(discoverMovies) && discoverMovies.length) ? discoverMovies : (Array.isArray(homeMovies) ? homeMovies : []);
+    const list = src.slice()
+        .filter(function (m) { return Number(m.this_month_view_count || 0) > 0 && monthlyScoreOfMovie(m) > 0; })
+        .sort(function (a, b) {
+            const diff = monthlyScoreOfMovie(b) - monthlyScoreOfMovie(a);
+            if (diff !== 0) return diff;
+            const mv = Number(b.this_month_view_count || 0) - Number(a.this_month_view_count || 0);
+            if (mv !== 0) return mv;
+            return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        })
+        .slice(0, 10);
+    const map = Object.create(null);
+    list.forEach(function (m, i) { map[String(m.id || '')] = i + 1; });
+    return map;
+}
+
 function renderMonthlyStrip(movies) {
     const strip = document.getElementById("monthly-strip");
     if (!strip) return;
@@ -9149,6 +9166,7 @@ async function openMyUserModal() {
     const followerCount = Number(d.followerCount || 0);
     const followingCount = Number(d.followingCount || 0);
 
+    const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
     const cards = videos.map(function(f){
         const poster = f.poster_url ? String(f.poster_url) : '';
         const videoUrl = f.video_url ? String(f.video_url) : '';
@@ -9170,9 +9188,14 @@ async function openMyUserModal() {
         const _featInner = (typeof ownerFeatureIconInnerHTML === 'function')
             ? ownerFeatureIconInnerHTML(String(f.id || ''))
             : '<span style="color:#fff;font-size:10px;font-weight:800;">' + (_days>0?_days:'+') + '</span>';
+        const _topRank = monthlyRankMap[String(f.id || '')];
+        const topBadge = _topRank
+            ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;"><svg viewBox="0 0 24 24" width="13" height="13" fill="#f2c45a" aria-hidden="true" style="flex:0 0 auto;"><path d="M7 4h10v2h2a1 1 0 011 1v1a5 5 0 01-4 4.9V14a3 3 0 01-2 2.83V19h3v2H7v-2h3v-2.17A3 3 0 018 14v-1.1A5 5 0 014 8V7a1 1 0 011-1h2V4zm0 4H6v0a3 3 0 002 2.83V8H7zm10 0h-1v2.83A3 3 0 0018 8h-1z"/></svg>Top ' + escapeHtml(String(_topRank)) + '/10</span>'
+            : '';
         return '<div class="myvid-card" style="width:100%;min-width:0;">'
             + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
             +   '<div onclick="window.__nextMovieModalKey=\'my\'; openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
+            +   topBadge
             +   '<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" aria-label="' + featLabel + '" title="' + featLabel + '" style="position:absolute;top:4px;right:4px;z-index:3;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;">'
             +     _featInner
             +   '</button>'
