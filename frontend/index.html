@@ -8787,7 +8787,8 @@ async function payForFeature(movieId) {
                     await apiPost("/api/payments/complete", { paymentId, txid });
                     await loadProfile();
                     try { refreshFeatureModalDays(movieId); } catch (_) {}
-                    loadMovies().catch(function () {});
+                    try { await loadMovies(); } catch (_) {}
+                    if (window._myUserModalOpen) { try { await openMyUserModal({ preserveFocus: !!document.getElementById('feature-modal') }); } catch (_) {} }
                     await new Promise(function (r) { setTimeout(r, 60); });
                     alert(t("feature_payment_success"));
                 } catch (error) {
@@ -9143,7 +9144,7 @@ async function deleteMyFilmFromMyModal(movieId, title) {
     }
 }
 
-async function openMyUserModal() {
+async function openMyUserModal(opts) {
     const token = getSessionToken();
     if (!token) { const btn = document.getElementById('pi-login-btn'); if (btn) loginWithPi(btn); return; }
     if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
@@ -9240,7 +9241,7 @@ async function openMyUserModal() {
     modal.classList.add('open');
     try { syncMovieModalLayout(); } catch (_) {}
     syncBodyScrollLock();
-    focusModal(modal);
+    if (!(opts && opts.preserveFocus)) focusModal(modal);
 }
 
 async function loadProfile() {
