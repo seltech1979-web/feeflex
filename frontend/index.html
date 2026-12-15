@@ -7323,8 +7323,10 @@ function initMovieSwipeNav() {
 function toggleMovieLandscapeMode() {
     window.__movieForceLandscape = !window.__movieForceLandscape;
     try {
+      const modal = document.getElementById('movie-modal');
+      if (modal) modal.classList.remove('landscape-swipe-ready');
       const strip = document.getElementById('land-swipe-strip');
-      if (strip && !window.__movieForceLandscape) strip.style.display = 'none';
+      if (strip) strip.style.display = 'none';
       const mask = document.getElementById('land-swipe-mask');
       if (mask) mask.style.display = window.__movieForceLandscape ? 'block' : 'none';
     } catch(_) {}
@@ -7395,6 +7397,7 @@ function showLandscapeSwipeToast(){
   try {
     const m = document.getElementById('movie-modal');
     if (!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) return;
+    m.classList.add('landscape-swipe-ready');
     const strip = document.getElementById('land-swipe-strip');
     if (strip) strip.style.display = 'flex';
     const mask = document.getElementById('land-swipe-mask');
@@ -7468,7 +7471,7 @@ function closeMovie() {
     stopMovieVideos();
 
     if (body) body.innerHTML = "";
-    if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); }
+    if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); modal.classList.remove("landscape-swipe-ready"); }
     try { const strip = document.getElementById('land-swipe-strip'); if (strip) strip.style.display = 'none'; } catch(_) {}
     try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'none'; } catch(_) {}
     syncBodyScrollLock();
@@ -11856,6 +11859,7 @@ async function renderFollowedBar() {
                 overflow: hidden !important;
             }
             #movie-modal.open.landscape-video .modal-close {
+                display: none !important;
                 position: fixed !important;
                 top: auto !important;
                 bottom: 10px !important;
@@ -11868,6 +11872,7 @@ async function renderFollowedBar() {
                 color: #fff;
             }
             #movie-modal.open.landscape-video #movie-landscape-toggle {
+                display: none !important;
                 position: fixed !important;
                 top: 10px !important;
                 right: 10px !important;
@@ -11875,6 +11880,8 @@ async function renderFollowedBar() {
                 z-index: 230 !important;
                 background: rgba(0,0,0,.45) !important;
             }
+            #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close { display: block !important; }
+            #movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: inline-flex !important; }
             #movie-modal.open.landscape-video #movie-modal-body {
                 height: 100% !important;
                 margin: 0 !important;
@@ -12409,7 +12416,7 @@ async function renderFollowedBar() {
             <div id="land-swipe-strip" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-90deg);transform-origin:center;z-index:220;width:100vh;height:66.67vw;padding:0;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(2px);">
               <div id="land-swipe-strip-inner" style="position:absolute;inset:0;padding:10px 12px;overflow-x:auto;overflow-y:hidden;display:flex;gap:10px;align-items:center;white-space:nowrap;"><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div><div class="land-swipe-card" style="display:inline-block;width:calc((66.67vw - 20px) * 1.5);height:calc(66.67vw - 20px);border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);flex:0 0 auto;"></div></div>
             </div>
-            <div id="land-swipe-mask" style="display:none;position:fixed;top:0;right:0;width:16.67vw;height:100%;background:#0a070f;z-index:215;pointer-events:auto;"></div>
+            <div id="land-swipe-mask" style="display:none;position:fixed;top:0;right:0;width:16.67vw;height:100%;background:yellow;z-index:215;pointer-events:auto;"></div>
         </div>
     </div>
 
