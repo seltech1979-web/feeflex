@@ -6976,7 +6976,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             '</div>';
 
         body.innerHTML =
-            '<h2>' + escapeHtml(movie.title) + '</h2>' +
+            (activeMovieModalKey === 'my'
+                ? '<div style="margin:10px 0 6px;color:#d8cfe6;font-size:14px;font-weight:400;line-height:1.35;">' + escapeHtml(movie.title) + '</div>'
+                : '<h2>' + escapeHtml(movie.title) + '</h2>') +
             '<p class="muted">' + escapeHtml(meta) + '</p>' +
             '<p>' + escapeHtml(movie.description || "") + '</p>' +
             mainPlayer +
@@ -12129,7 +12131,7 @@ async function renderFollowedBar() {
         <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <div style="position:absolute;top:10px;right:44px;z-index:5;">
-                <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8942;</button>
+                <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8943;</button>
                 <div id="my-movie-menu" style="display:none;position:absolute;right:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
