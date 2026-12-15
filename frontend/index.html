@@ -31,6 +31,7 @@
         let feeflixConfig = null;
 let currentFeatureFee = 0.1;
         let piInitPromise = null;
+        let piInitError = null;
 
         let piAuthedPromise = null;
 
@@ -4418,9 +4419,9 @@ async function loginWithPi(btnEl) {
     }
 
     if (!piReady) {
-        __mark('abort_not_ready');
+        __mark('abort_not_ready', piInitError || '');
         try { ffSetButtonLoading(_loginBtn, false); } catch(_) {}
-        alert(t("alert_sdk_failed"));
+        alert(t("alert_sdk_failed") + (piInitError ? "\n\n(" + piInitError + ")" : ""));
         return;
     }
 
