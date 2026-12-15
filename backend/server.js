@@ -1914,6 +1914,21 @@ app.get("/api/profile", async (req, res) => {
             }
         } catch (_) {}
 
+        let followStats = { followers: 0, following: 0 };
+        try {
+            const { pool } = require('./db');
+            if (pool) {
+                const [followersRes, followingRes] = await Promise.all([
+                    pool.query(`select count(*)::int as c from user_follows where followed_pi_uid = $1 or (followed_pi_uid is null and lower(followed_creator) = lower($2))`, [user.uid, user.username || '']),
+                    pool.query(`select count(*)::int as c from user_follows where follower_id = $1`, [user.uid])
+                ]);
+                followStats = {
+                    followers: Number((followersRes.rows[0] && followersRes.rows[0].c) || 0),
+                    following: Number((followingRes.rows[0] && followingRes.rows[0].c) || 0)
+                };
+            }
+        } catch (_) {}
+
         const creator = await isCreator(user.uid);
 
         return res.json({
@@ -1922,6 +1937,9 @@ app.get("/api/profile", async (req, res) => {
             subscription: { ...subscription, remainingDays },
             payments,
             films,
+            videoCount: Array.isArray(films) ? films.length : 0,
+            followerCount: followStats.followers,
+            followingCount: followStats.following,
                         watchHistory,
             favorites,
             featured,
