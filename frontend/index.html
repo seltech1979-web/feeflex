@@ -10604,7 +10604,7 @@ function adjustFollowedBarSpacing() {
     items.style.gap = minGap + 'px';
     items.style.paddingLeft = '8px';
     items.style.paddingRight = '8px';
-    var barW = bar.clientWidth || 0;
+    var barW = Math.floor(bar.clientWidth || 0) - 1; // 1px güvenlik payı (taşma/çerçeve kırpması olmasın)
     if (barW <= 0) return;
     var itemW = Math.ceil(kids[0].getBoundingClientRect().width || 64);
     if (itemW <= 0) itemW = 64;
