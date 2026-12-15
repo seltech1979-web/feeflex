@@ -11049,8 +11049,8 @@ async function renderFollowedBar() {
             padding: 8px 7% 2px;
             overflow-x: auto;
             overflow-y: hidden;
-            scroll-snap-type: x proximity;
             -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
         }
         .monthly-strip::-webkit-scrollbar { height: 6px; }
         .monthly-strip::-webkit-scrollbar-thumb { background: #443; border-radius: 4px; }
@@ -11058,7 +11058,6 @@ async function renderFollowedBar() {
             flex: 0 0 96px;
             width: 96px;
             cursor: pointer;
-            scroll-snap-align: start;
             position: relative;
         }
         .monthly-rank {
