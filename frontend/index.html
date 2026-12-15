@@ -7325,32 +7325,32 @@ function syncMovieModalLayout(modalId) {
         const header = document.querySelector('header');
         const bottomNav = document.querySelector('.bottom-nav');
         const isMobile = window.innerWidth <= 680;
-        const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 8)) : 76;
-        let bottom = 0;
+        const topOffset = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom + 8)) : 76;
+        let bottomOffset = 0;
         if (isMobile) {
             if (bottomNav && getComputedStyle(bottomNav).display !== 'none') {
                 const r = bottomNav.getBoundingClientRect();
                 const fromBottom = Math.max(0, Math.round(window.innerHeight - r.top));
-                bottom = fromBottom > 0 ? (fromBottom + 8) : 0;
+                bottomOffset = fromBottom > 0 ? (fromBottom + 8) : 0;
             }
-            if (bottom <= 0) {
+            if (bottomOffset <= 0) {
                 const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
                     ? Math.round(bottomNav.getBoundingClientRect().height || 0)
                     : 0;
-                bottom = navH > 0 ? (navH + 20) : 102; // fallback
+                bottomOffset = navH > 0 ? (navH + 20) : 102; // fallback
             }
         } else {
             const footer = document.querySelector('footer');
             if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
-                bottom = Math.round(footer.getBoundingClientRect().height || 44);
+                bottomOffset = Math.round(footer.getBoundingClientRect().height || 44);
             }
         }
-        modal.style.top = '0px';
-        modal.style.bottom = isMobile ? '0px' : (bottom + 'px');
+        modal.style.top = topOffset + 'px';
+        modal.style.bottom = bottomOffset + 'px';
         modal.style.left = '0px';
         modal.style.right = '0px';
-        modal.style.padding = (top + 'px ') + (isMobile ? ('6px ' + bottom + 'px') : '10px 0');
-        modal.style.background = '#0a070f';
+        modal.style.padding = isMobile ? '6px 6px 6px' : '10px 10px';
+        modal.style.background = 'transparent';
         modal.style.overflow = 'hidden';
         const card = modal.querySelector('.modal-card');
         if (card) {
