@@ -7099,6 +7099,21 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             refreshModalOwnerEarnings(movie.id).catch(function(){});
         }
 
+        try {
+          const pb = body.querySelector('.player-block');
+          const tgl = document.getElementById('movie-landscape-toggle');
+          if (pb && tgl && activeMovieModalKey !== 'my') {
+            pb.style.position = 'relative';
+            tgl.style.position = 'absolute';
+            tgl.style.top = 'auto';
+            tgl.style.left = 'auto';
+            tgl.style.right = '10px';
+            tgl.style.bottom = '10px';
+            tgl.style.zIndex = '6';
+            pb.appendChild(tgl);
+          }
+        } catch(_) {}
+
                 // Tam film gerçekten izlendiğinde kaydet (birikimli süre).
         // HTML5 video: timeupdate ile gerçek oynatma. YouTube iframe: tıklama/odak ile sayaç başlat (fallback).
         if (result.canWatchFull && !showTrailer) {
