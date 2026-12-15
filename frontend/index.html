@@ -6212,6 +6212,7 @@ async function openUploadPreview() {
         '</div>';
 
     modal.classList.add('open');
+    try { syncMovieModalLayout(); } catch (_) {}
     focusModal(modal);
 }
 
@@ -6734,11 +6735,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         rememberModalFocus();
         body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
         modal.classList.add("open");
+        try { syncMovieModalLayout(); } catch (_) {}
         syncBodyScrollLock();
         focusModal(modal);
     } else {
         body.style.opacity = '0.45';
         body.style.transition = 'opacity .15s ease';
+        try { syncMovieModalLayout(); } catch (_) {}
     }
     initMovieSwipeNav();
     updateMovieNavButtons();
@@ -7183,6 +7186,44 @@ function initMovieSwipeNav() {
         else navigateMovieModal(handPreference === 'left' ? -1 : 1);
     }, { passive: true });
 }
+
+function syncMovieModalLayout() {
+    const modal = document.getElementById('movie-modal');
+    if (!modal) return;
+    const header = document.querySelector('header');
+    const bottomNav = document.querySelector('.bottom-nav');
+    const isMobile = window.innerWidth <= 680;
+    const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 68;
+    let bottom = 0;
+    if (isMobile && bottomNav) {
+        const navH = Math.round(bottomNav.getBoundingClientRect().height || 64);
+        bottom = navH > 0 ? navH : 64;
+    } else {
+        const footer = document.querySelector('footer');
+        if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
+            bottom = Math.round(footer.getBoundingClientRect().height || 44);
+        }
+    }
+    modal.style.top = top + 'px';
+    modal.style.bottom = bottom + 'px';
+    modal.style.left = '0px';
+    modal.style.right = '0px';
+    modal.style.padding = isMobile ? '0 8px 6px' : '8px 10px 8px';
+    const card = modal.querySelector('.modal-card');
+    if (card) {
+        card.style.height = '100%';
+        card.style.maxHeight = '100%';
+        card.style.minHeight = '0';
+    }
+}
+window.addEventListener('resize', function(){ try { const m=document.getElementById('movie-modal'); if(m && m.classList.contains('open')) syncMovieModalLayout(); } catch(_){} });
+window.addEventListener('orientationchange', function(){ setTimeout(function(){ try { const m=document.getElementById('movie-modal'); if(m && m.classList.contains('open')) syncMovieModalLayout(); } catch(_){} }, 60); });
+try {
+  const _mmBody = document.getElementById('movie-modal-body');
+  if (_mmBody && window.ResizeObserver) {
+    new ResizeObserver(function(){ try { const m=document.getElementById('movie-modal'); if(m && m.classList.contains('open')) syncMovieModalLayout(); } catch(_){} }).observe(_mmBody);
+  }
+} catch(_) {}
 
 function closeMovie() {
     const _prevNav = document.getElementById('movie-nav-prev');
@@ -7634,6 +7675,7 @@ function openPayoutPayUI(month, piUid, username, amountPi, wallet) {
             '<button type="button" class="btn ghost" onclick="closeMovie()">Kapat</button>' +
         '</div>';
     modal.classList.add('open');
+    try { syncMovieModalLayout(); } catch (_) {}
 }
 
 async function sendPayoutA2UUI(month, piUid) {
