@@ -7260,77 +7260,88 @@ function navigateMovieModal(step) {
     if (idx < 0) return;
     const nextIdx = idx + step;
     if (nextIdx < 0 || nextIdx >= ids.length) return;
+    window.__nextMovieModalKey = activeMovieModalKey || 'main';
     openMovie(ids[nextIdx]);
 }
 
 function initMovieSwipeNav() {
-    const modal = document.getElementById('movie-modal');
-    if (!modal || modal.dataset.swipeBound === '1') return;
-    modal.dataset.swipeBound = '1';
-    modal.addEventListener('touchstart', function (e) {
-        if (!currentMovieId) return;
-        const t = e.changedTouches && e.changedTouches[0];
-        if (!t) return;
-        _movieSwipeX = t.clientX;
-        _movieSwipeY = t.clientY;
-        _movieSwipeAt = Date.now();
-    }, { passive: true });
-    modal.addEventListener('touchend', function (e) {
-        if (!currentMovieId) return;
-        const t = e.changedTouches && e.changedTouches[0];
-        if (!t) return;
-        const dx = t.clientX - _movieSwipeX;
-        const dy = t.clientY - _movieSwipeY;
-        const dt = Date.now() - _movieSwipeAt;
-        if (dt > 800) return;
-        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-        const tag = (e.target && e.target.tagName || '').toLowerCase();
-        if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button' || tag === 'label') return;
-        if (dx < 0) navigateMovieModal(handPreference === 'left' ? 1 : -1);
-        else navigateMovieModal(handPreference === 'left' ? -1 : 1);
-    }, { passive: true });
+    ['movie-modal','my-movie-modal'].forEach(function(modalId){
+        const modal = document.getElementById(modalId);
+        if (!modal || modal.dataset.swipeBound === '1') return;
+        modal.dataset.swipeBound = '1';
+        modal.addEventListener('touchstart', function (e) {
+            if (!currentMovieId) return;
+            if (!modal.classList.contains('open')) return;
+            const t = e.changedTouches && e.changedTouches[0];
+            if (!t) return;
+            _movieSwipeX = t.clientX;
+            _movieSwipeY = t.clientY;
+            _movieSwipeAt = Date.now();
+        }, { passive: true });
+        modal.addEventListener('touchend', function (e) {
+            if (!currentMovieId) return;
+            if (!modal.classList.contains('open')) return;
+            const t = e.changedTouches && e.changedTouches[0];
+            if (!t) return;
+            const dx = t.clientX - _movieSwipeX;
+            const dy = t.clientY - _movieSwipeY;
+            const dt = Date.now() - _movieSwipeAt;
+            if (dt > 800) return;
+            if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+            const tag = (e.target && e.target.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button' || tag === 'label') return;
+            if (dx < 0) navigateMovieModal(handPreference === 'left' ? 1 : -1);
+            else navigateMovieModal(handPreference === 'left' ? -1 : 1);
+        }, { passive: true });
+    });
 }
 
-function syncMovieModalLayout() {
-    const modal = document.getElementById('movie-modal');
-    if (!modal) return;
-    const header = document.querySelector('header');
-    const bottomNav = document.querySelector('.bottom-nav');
-    const isMobile = window.innerWidth <= 680;
-    const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 68;
-    let bottom = 0;
-    if (isMobile) {
-        const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
-            ? Math.round(bottomNav.getBoundingClientRect().height || 0)
-            : 0;
-        bottom = navH > 0 ? navH : 92; // fallback: nav yüksekliği
-    } else {
-        const footer = document.querySelector('footer');
-        if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
-            bottom = Math.round(footer.getBoundingClientRect().height || 44);
+function syncMovieModalLayout(modalId) {
+    const ids = modalId ? [modalId] : ['movie-modal','my-movie-modal'];
+    ids.forEach(function(id){
+        const modal = document.getElementById(id);
+        if (!modal || (modalId ? false : !modal.classList.contains('open'))) return;
+        if (modalId && !modal.classList.contains('open')) return;
+        const header = document.querySelector('header');
+        const bottomNav = document.querySelector('.bottom-nav');
+        const isMobile = window.innerWidth <= 680;
+        const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 68;
+        let bottom = 0;
+        if (isMobile) {
+            const navH = (bottomNav && getComputedStyle(bottomNav).display !== 'none')
+                ? Math.round(bottomNav.getBoundingClientRect().height || 0)
+                : 0;
+            bottom = navH > 0 ? navH : 92; // fallback: nav yüksekliği
+        } else {
+            const footer = document.querySelector('footer');
+            if (footer && getComputedStyle(footer).display !== 'none' && getComputedStyle(footer).position === 'fixed') {
+                bottom = Math.round(footer.getBoundingClientRect().height || 44);
+            }
         }
-    }
-    modal.style.top = '0px';
-    modal.style.bottom = isMobile ? '0px' : (bottom + 'px');
-    modal.style.left = '0px';
-    modal.style.right = '0px';
-    modal.style.padding = (top + 'px ') + (isMobile ? ('6px ' + bottom + 'px') : '10px 0');
-    modal.style.background = '#0a070f';
-    modal.style.overflow = 'hidden';
-    const card = modal.querySelector('.modal-card');
-    if (card) {
-        card.style.height = '100%';
-        card.style.maxHeight = '100%';
-        card.style.minHeight = '0';
-    }
+        modal.style.top = '0px';
+        modal.style.bottom = isMobile ? '0px' : (bottom + 'px');
+        modal.style.left = '0px';
+        modal.style.right = '0px';
+        modal.style.padding = (top + 'px ') + (isMobile ? ('6px ' + bottom + 'px') : '10px 0');
+        modal.style.background = '#0a070f';
+        modal.style.overflow = 'hidden';
+        const card = modal.querySelector('.modal-card');
+        if (card) {
+            card.style.height = '100%';
+            card.style.maxHeight = '100%';
+            card.style.minHeight = '0';
+        }
+    });
 }
-window.addEventListener('resize', function(){ try { const m=document.getElementById('movie-modal'); if(m && m.classList.contains('open')) syncMovieModalLayout(); } catch(_){} });
-window.addEventListener('orientationchange', function(){ setTimeout(function(){ try { const m=document.getElementById('movie-modal'); if(m && m.classList.contains('open')) syncMovieModalLayout(); } catch(_){} }, 60); });
+window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} });
+window.addEventListener('orientationchange', function(){ setTimeout(function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} }, 60); });
 try {
-  const _mmBody = document.getElementById('movie-modal-body');
-  if (_mmBody && window.ResizeObserver) {
-    new ResizeObserver(function(){ try { const m=document.getElementById('movie-modal'); if(m && m.classList.contains('open')) syncMovieModalLayout(); } catch(_){} }).observe(_mmBody);
-  }
+  [{id:'movie-modal',body:'movie-modal-body'},{id:'my-movie-modal',body:'my-movie-modal-body'}].forEach(function(x){
+    const b = document.getElementById(x.body);
+    if (b && window.ResizeObserver) {
+      new ResizeObserver(function(){ try { const m=document.getElementById(x.id); if(m && m.classList.contains('open')) syncMovieModalLayout(x.id); } catch(_){} }).observe(b);
+    }
+  });
 } catch(_) {}
 
 function closeMyMovie() {
@@ -10425,6 +10436,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById("movie-modal").addEventListener("click", function (event) {
         if (event.target.id === "movie-modal") {
+            activeMovieModalKey = 'main';
+            closeMovie();
+        }
+    });
+    const _myMm = document.getElementById("my-movie-modal");
+    if (_myMm) _myMm.addEventListener("click", function (event) {
+        if (event.target.id === "my-movie-modal") {
+            activeMovieModalKey = 'my';
             closeMovie();
         }
     });
