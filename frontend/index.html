@@ -7207,10 +7207,10 @@ function syncMovieModalLayout() {
         }
     }
     modal.style.top = top + 'px';
-    modal.style.bottom = bottom + 'px';
+    modal.style.bottom = isMobile ? '0px' : (bottom + 'px');
     modal.style.left = '0px';
     modal.style.right = '0px';
-    modal.style.padding = isMobile ? '0 6px 0' : '0 10px 0';
+    modal.style.padding = isMobile ? ('0 6px ' + bottom + 'px') : '0 10px 0';
     modal.style.background = '#0a070f';
     modal.style.overflow = 'hidden';
     const card = modal.querySelector('.modal-card');
@@ -10641,8 +10641,8 @@ async function renderFollowedBar() {
         }
         @media (max-width: 680px) {
             #movie-modal {
-                inset: 68px 0 calc(92px + env(safe-area-inset-bottom, 0px)) 0 !important; /* orta alan: header-altbar arası */
-                padding: 0 6px 0 !important;
+                inset: 68px 0 0 0 !important; /* tam orta+alt; alt nav üstte kalır */
+                padding: 0 6px calc(74px + env(safe-area-inset-bottom, 0px)) !important;
             }
             .bottom-nav { z-index: 60; }
             #movie-modal .modal-card {
