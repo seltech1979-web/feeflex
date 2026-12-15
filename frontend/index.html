@@ -12454,8 +12454,8 @@ async function renderFollowedBar() {
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.35);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⛶</button>
             <div id="movie-modal-body"></div>
-            <div id="land-swipe-strip" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;z-index:220;width:100vh;height:60vw;padding:0;border-radius:0;overflow:hidden;background:green;backdrop-filter:blur(2px);">
-              <div id="land-swipe-strip-inner" class="monthly-strip" style="position:absolute;inset:0;padding:8px 12px;overflow-x:auto;overflow-y:hidden;display:flex;gap:10px;align-items:center;white-space:nowrap;background:red;border-radius:0;"><div class="land-swipe-card" style="display:inline-flex;flex-direction:column;justify-content:flex-start;width:calc((60vw - 20px) * 1.5);height:60vw;min-height:60vw;align-self:stretch;background:#555;border:none;flex:0 0 auto;overflow:hidden;">
+            <div id="land-swipe-strip" style="display:none;position:fixed;top:50%;left:40vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;z-index:220;width:100vh;height:80vw;padding:0;border-radius:0;overflow:hidden;background:green;backdrop-filter:blur(2px);">
+              <div id="land-swipe-strip-inner" class="monthly-strip" style="position:absolute;inset:0;padding:calc(8px + 20vw) 12px 8px 12px;overflow-x:auto;overflow-y:hidden;display:flex;gap:10px;align-items:center;white-space:nowrap;background:red;border-radius:0;"><div class="land-swipe-card" style="display:inline-flex;flex-direction:column;justify-content:flex-start;width:calc((60vw - 20px) * 1.5);height:60vw;min-height:60vw;align-self:stretch;background:#555;border:none;flex:0 0 auto;overflow:hidden;">
     <div style="width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);min-height:calc(60vw - 20px);border-radius:10px;background:#333 url('https://picsum.photos/300/450?random=1') center/cover no-repeat;flex:0 0 auto;"></div>
     <div style="padding:8px 4px 0 4px;color:#fff;font-size:11px;line-height:1.2;text-align:left;white-space:normal;">Kayıp Şehir Masalı</div>
   </div><div class="land-swipe-card" style="display:inline-flex;flex-direction:column;justify-content:flex-start;width:calc((60vw - 20px) * 1.5);height:60vw;min-height:60vw;align-self:stretch;background:#555;border:none;flex:0 0 auto;overflow:hidden;">
@@ -12517,7 +12517,6 @@ async function renderFollowedBar() {
     <div style="padding:8px 4px 0 4px;color:#fff;font-size:11px;line-height:1.2;text-align:left;white-space:normal;">Son Bahar Işığı</div>
   </div></div>
             </div>
-            <div id="land-swipe-strip-ext" style="display:none;position:fixed;top:0;left:0;width:20vw;height:100%;background:red;z-index:219;pointer-events:auto;"></div>
             <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:transparent;z-index:215;pointer-events:auto;"></div>
         </div>
     </div>
