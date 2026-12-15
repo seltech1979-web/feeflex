@@ -9021,10 +9021,7 @@ async function openMyVidDetail(movieId) {
     }
   } catch (_) {}
 
-  // Kullanıcı tıklamasıyla geldiği için oynatmayı dene
-  if (v && v.src) {
-    try { const p = v.play(); if (p && p.catch) p.catch(function(){}); } catch(_) {}
-  }
+  // Ana video modal gibi: autoplay yok, poster görünsün; kullanıcı play'e basar.
 
   await loadMyVidDetailComments(id);
 }
@@ -12036,7 +12033,7 @@ async function renderFollowedBar() {
     <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
         <div id="myvid-detail-card" style="width:min(340px,96vw);max-height:92vh;background:#171225;border:1px solid #3a2f52;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:1fr;">
             <div style="background:#0a070f;display:flex;align-items:center;justify-content:center;padding:10px 0;position:relative;">
-                <video id="myvid-detail-video" controls playsinline style="width:150px;height:225px;object-fit:cover;background:#000;display:block;border-radius:6px;"></video>
+                <video id="myvid-detail-video" controls playsinline preload="metadata" style="width:150px;height:225px;object-fit:cover;background:#000;display:block;border-radius:6px;"></video>
                 <div style="position:absolute;top:8px;right:8px;z-index:5;">
                     <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:rgba(20,16,31,.45);border:none;color:#f3ecdf;font-size:22px;line-height:1;padding:2px 6px;border-radius:6px;cursor:pointer;">&#8942;</button>
                     <div id="myvid-detail-menu" style="display:none;position:absolute;right:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
