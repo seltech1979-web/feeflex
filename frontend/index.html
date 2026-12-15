@@ -7115,7 +7115,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             tgl.style.width = '34px';
             tgl.style.height = '34px';
             tgl.style.borderRadius = '10px';
-            tgl.style.background = 'rgba(0,0,0,.35)';
+            tgl.style.background = 'rgba(0,0,0,.85)';
             tgl.style.border = '1px solid #4a3d63';
             tgl.style.color = '#e8d5a3';
             tgl.style.display = 'inline-flex';
@@ -7154,7 +7154,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
               d.style.left = '0';
               d.style.right = '0';
               d.style.height = '25%';
-              d.style.background = 'rgba(255, 235, 59, 0.28)';
+              d.style.background = '#7a0000';
               d.style.zIndex = '5';
               d.style.pointerEvents = 'none';
               if (pos === 'top') d.style.top = '0'; else d.style.bottom = '0';
@@ -7435,7 +7435,7 @@ function ensureMovieLandscapeToggle() {
     tgl.style.right = 'auto';
     tgl.style.bottom = 'auto';
     tgl.style.zIndex = '6';
-    tgl.style.background = 'rgba(0,0,0,.35)';
+    tgl.style.background = 'rgba(0,0,0,.85)';
     tgl.style.border = '1px solid #4a3d63';
     tgl.style.color = '#e8d5a3';
     tgl.style.width = '34px';
@@ -7547,7 +7547,7 @@ function syncMovieModalLayout(modalId) {
                 tgl.style.width = '34px';
                 tgl.style.height = '34px';
                 tgl.style.borderRadius = '10px';
-                tgl.style.background = 'rgba(0,0,0,.35)';
+                tgl.style.background = 'rgba(0,0,0,.85)';
                 tgl.style.border = '1px solid #4a3d63';
                 tgl.style.color = '#e8d5a3';
                 tgl.style.display = 'inline-flex';
@@ -12117,7 +12117,7 @@ async function renderFollowedBar() {
                 right: 10px !important;
                 left: auto !important;
                 z-index: 230 !important;
-                background: rgba(0,0,0,.45) !important;
+                background: rgba(0,0,0,.85) !important;
             }
             #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close { display: block !important; }
             #movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: inline-flex !important; }
@@ -12670,7 +12670,7 @@ async function renderFollowedBar() {
         <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
-            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.35);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
+            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
             <div id="movie-modal-body"></div>
             <div id="land-swipe-strip" style="display:none;position:fixed;top:50%;left:40vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;z-index:220;width:100vh;height:80vw;padding:0;border-radius:0;overflow:hidden;background:green;backdrop-filter:blur(2px);">
               <div id="land-swipe-strip-inner" class="monthly-strip" style="position:absolute;inset:0;padding:8px 12px calc(8px + 20vw) 12px;overflow-x:auto;overflow-y:hidden;display:flex;gap:10px;align-items:center;white-space:nowrap;background:transparent;border-radius:0;scrollbar-width:none;-ms-overflow-style:none;"><div class="land-swipe-card" style="display:inline-flex;flex-direction:column;justify-content:flex-start;width:calc((60vw - 20px) * 1.5);height:60vw;min-height:60vw;align-self:stretch;background:#555;border:none;flex:0 0 auto;overflow:hidden;">
@@ -12736,8 +12736,8 @@ async function renderFollowedBar() {
   </div></div>
             </div>
             <div id="land-swipe-mask" style="display:none;position:fixed;inset:0;background:transparent;z-index:215;pointer-events:none;">
-              <div id="land-swipe-mask-top" style="position:absolute;top:0;left:0;width:100%;height:25%;background:transparent;pointer-events:auto;"></div>
-              <div id="land-swipe-mask-bottom" style="position:absolute;bottom:0;left:0;width:100%;height:25%;background:transparent;pointer-events:auto;"></div>
+              <div id="land-swipe-mask-top" style="position:absolute;top:0;left:0;width:100%;height:25%;background:#7a0000;pointer-events:auto;"></div>
+              <div id="land-swipe-mask-bottom" style="position:absolute;bottom:0;left:0;width:100%;height:25%;background:#7a0000;pointer-events:auto;"></div>
             </div>
         </div>
     </div>
