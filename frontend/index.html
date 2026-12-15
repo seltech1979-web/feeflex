@@ -12035,34 +12035,32 @@ async function renderFollowedBar() {
     </style>
     <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
         <div id="myvid-detail-card" style="width:min(340px,96vw);max-height:92vh;background:#171225;border:1px solid #3a2f52;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:1fr;">
-            <div style="background:#0a070f;display:flex;align-items:center;justify-content:center;padding:10px 0;">
+            <div style="background:#0a070f;display:flex;align-items:center;justify-content:center;padding:10px 0;position:relative;">
                 <video id="myvid-detail-video" controls playsinline style="width:150px;height:225px;object-fit:cover;background:#000;display:block;border-radius:6px;"></video>
+                <div style="position:absolute;top:8px;right:8px;z-index:5;">
+                    <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:rgba(20,16,31,.45);border:none;color:#f3ecdf;font-size:22px;line-height:1;padding:2px 6px;border-radius:6px;cursor:pointer;">&#8942;</button>
+                    <div id="myvid-detail-menu" style="display:none;position:absolute;right:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
+                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
+                    </div>
+                </div>
             </div>
             <div style="min-width:0;display:flex;flex-direction:column;max-height:92vh;">
                 <div style="padding:12px 12px 10px;border-bottom:1px solid #2f2643;">
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-                        <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;">
-                            <div id="myvid-detail-avatar" style="width:36px;height:36px;border-radius:50%;overflow:hidden;background:#2a213d;border:1px solid #5a4a72;flex:0 0 36px;"></div>
-                            <div style="min-width:0;">
-                                <div id="myvid-detail-name" style="color:#f3ecdf;font-size:14px;font-weight:700;line-height:1.2;word-break:break-word;"></div>
-                                <div id="myvid-detail-title" style="color:#cdbfe0;font-size:12px;font-weight:400;line-height:1.3;margin-top:4px;word-break:break-word;"></div>
-                            </div>
-                        </div>
-                        <div style="position:relative;flex:0 0 auto;">
-                            <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#f3ecdf;font-size:22px;line-height:1;padding:0 2px;cursor:pointer;">&#8942;</button>
-                            <div id="myvid-detail-menu" style="display:none;position:absolute;right:0;top:28px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')" disabled style="opacity:.45;cursor:not-allowed;">Düzenle</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
-                                <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
-                            </div>
+                    <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;">
+                        <div id="myvid-detail-avatar" style="width:36px;height:36px;border-radius:50%;overflow:hidden;background:#2a213d;border:1px solid #5a4a72;flex:0 0 36px;"></div>
+                        <div style="min-width:0;">
+                            <div id="myvid-detail-name" style="color:#f3ecdf;font-size:14px;font-weight:700;line-height:1.2;word-break:break-word;"></div>
+                            <div id="myvid-detail-title" style="color:#cdbfe0;font-size:12px;font-weight:400;line-height:1.3;margin-top:4px;word-break:break-word;"></div>
                         </div>
                     </div>
                 </div>
