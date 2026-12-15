@@ -7105,12 +7105,25 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
           const tgl = document.getElementById('movie-landscape-toggle') || ensureMovieLandscapeToggle();
           if (pb && tgl && activeMovieModalKey !== 'my') {
             pb.style.position = 'relative';
+            tgl.textContent = '⤢';
             tgl.style.position = 'absolute';
             tgl.style.top = 'auto';
             tgl.style.left = 'auto';
             tgl.style.right = '10px';
             tgl.style.bottom = '10px';
             tgl.style.zIndex = '6';
+            tgl.style.width = '34px';
+            tgl.style.height = '34px';
+            tgl.style.borderRadius = '10px';
+            tgl.style.background = 'rgba(0,0,0,.35)';
+            tgl.style.border = '1px solid #4a3d63';
+            tgl.style.color = '#e8d5a3';
+            tgl.style.display = 'inline-flex';
+            tgl.style.alignItems = 'center';
+            tgl.style.justifyContent = 'center';
+            tgl.style.fontSize = '18px';
+            tgl.style.lineHeight = '1';
+            tgl.style.padding = '0';
             pb.appendChild(tgl);
           }
           if (pb && activeMovieModalKey !== 'my') {
@@ -7531,6 +7544,18 @@ function syncMovieModalLayout(modalId) {
                 tgl.style.right = '10px';
                 tgl.style.bottom = '10px';
                 tgl.style.zIndex = '6';
+                tgl.style.width = '34px';
+                tgl.style.height = '34px';
+                tgl.style.borderRadius = '10px';
+                tgl.style.background = 'rgba(0,0,0,.35)';
+                tgl.style.border = '1px solid #4a3d63';
+                tgl.style.color = '#e8d5a3';
+                tgl.style.display = 'inline-flex';
+                tgl.style.alignItems = 'center';
+                tgl.style.justifyContent = 'center';
+                tgl.style.fontSize = '18px';
+                tgl.style.lineHeight = '1';
+                tgl.style.padding = '0';
               } else if (card) {
                 if (tgl.parentElement !== card) card.appendChild(tgl);
                 tgl.style.position = 'absolute';
