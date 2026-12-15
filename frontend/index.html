@@ -7715,6 +7715,7 @@ function closeMovie() {
     try { const strip = document.getElementById('land-swipe-strip'); if (strip) strip.style.display = 'none'; } catch(_) {}
     try { const ext = document.getElementById('land-swipe-strip-ext'); if (ext) ext.style.display = 'none'; } catch(_) {}
     try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'none'; } catch(_) {}
+    try { const o = document.getElementById('land-swipe-o'); if (o) o.style.display = 'none'; } catch(_) {}
     syncBodyScrollLock();
     modalOverlayEscHandler = null;
     if (window._rentalWatchInterval) { clearInterval(window._rentalWatchInterval); window._rentalWatchInterval = null; }
@@ -12741,7 +12742,8 @@ async function renderFollowedBar() {
     <div style="padding:8px 4px 0 4px;color:#fff;font-size:11px;line-height:1.2;text-align:left;white-space:normal;">Son Bahar Işığı</div>
   </div></div>
             </div>
-            <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#5a4a00;z-index:215;pointer-events:auto;"></div>
+            <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(90,74,0,0.35);z-index:215;pointer-events:auto;"></div>
+            <div id="land-swipe-o" style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;color:#fff;font-size:18px;font-weight:700;pointer-events:none;">O</div>
         </div>
     </div>
 
