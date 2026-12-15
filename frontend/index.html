@@ -7208,7 +7208,7 @@ function syncMovieModalLayout() {
     modal.style.bottom = bottom + 'px';
     modal.style.left = '0px';
     modal.style.right = '0px';
-    modal.style.padding = isMobile ? '0 8px 6px' : '8px 10px 8px';
+    modal.style.padding = isMobile ? '0 6px 0' : '0 10px 0';
     modal.style.background = '#0a070f';
     const card = modal.querySelector('.modal-card');
     if (card) {
@@ -10621,7 +10621,7 @@ async function renderFollowedBar() {
            Modal sadece orta alanda açılır; header ve alt bar görünür kalır. */
         #movie-modal {
             inset: 68px 0 44px 0 !important; /* header altı -> footer üstü */
-            padding: 0 10px 8px !important;
+            padding: 0 10px 0 !important;
             background: #0a070f;
             align-items: flex-start;
             justify-content: center;
@@ -10639,7 +10639,7 @@ async function renderFollowedBar() {
         @media (max-width: 680px) {
             #movie-modal {
                 inset: 68px 0 calc(92px + env(safe-area-inset-bottom, 0px)) 0 !important; /* orta alan: header-altbar arası */
-                padding: 0 8px 6px !important;
+                padding: 0 6px 0 !important;
             }
             .bottom-nav { z-index: 60; }
             #movie-modal .modal-card {
