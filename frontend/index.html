@@ -7324,7 +7324,7 @@ function toggleMovieLandscapeMode() {
     window.__movieForceLandscape = !window.__movieForceLandscape;
     try {
       const strip = document.getElementById('land-swipe-strip');
-      if (strip) strip.style.display = window.__movieForceLandscape ? 'flex' : 'none';
+      if (strip && !window.__movieForceLandscape) strip.style.display = 'none';
     } catch(_) {}
     try { syncMovieModalLayout('movie-modal'); } catch (_) {}
     try { updateMovieNavButtons(); } catch (_) {}
