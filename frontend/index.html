@@ -7020,11 +7020,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                           + '</button>';
                       })()
                     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">'
-                      + '<button type="button" aria-label="' + escapeHtml(t("delete")) + '" title="' + escapeHtml(t("delete")) + '" onclick="ownerDeleteMovieFromModal(\'' + escapeHtml(movie.id) + '\')" style="width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;color:#ff7b7b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
-                        + '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
-                        + '<path d="M4 7h16"></path><path d="M9 7V5h6v2"></path><path d="M7 7l1 12h8l1-12"></path><path d="M10 11v5M14 11v5"></path>'
-                        + '</svg>'
-                      + '</button>'
                       + (function(){
                           var fsx = (window.lastProfileData && Array.isArray(window.lastProfileData.films)) ? window.lastProfileData.films : [];
                           var st = fsx.find(function(x){ return String(x && x.id) === String(movie.id); });
