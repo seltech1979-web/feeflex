@@ -7009,8 +7009,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     + (function(){
                         var d = getFeaturedDaysLeftForMovie(movie.id);
                         var title = escapeHtml((d>0 ? (t("feature_btn") + " (" + d + ")") : t("feature_btn")));
-                        return '<button type="button" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" aria-label="' + title + '" title="' + title + '" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')" style="position:relative;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
-                          + ownerFeatureIconInnerHTML(movie.id)
+                        if (d > 0) {
+                          return '<button type="button" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" aria-label="' + title + '" title="' + title + '" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')" style="position:relative;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">'
+                            + '<span style="position:relative;display:block;width:30px;height:30px;">' + ownerFeatureIconInnerHTML(movie.id) + '</span>'
+                            + '</button>';
+                        }
+                        return '<button type="button" id="modal-owner-feature-btn" data-movie-id="' + escapeHtml(movie.id) + '" aria-label="' + title + '" title="' + title + '" onclick="openFeatureModal(\'' + escapeHtml(movie.id) + '\')" style="padding:6px 10px;border-radius:10px;border:1px solid #b58a1e;background:rgba(27,20,40,.88);color:#f2c45a;font-size:12px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.28);">'
+                          + escapeHtml(t("feature_btn"))
                           + '</button>';
                       })()
                     + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">'
@@ -8613,7 +8618,13 @@ function refreshOwnerFeatureButton(movieId) {
     const title = (days > 0 ? (t('feature_btn') + ' (' + days + ')') : t('feature_btn'));
     btn.setAttribute('aria-label', title);
     btn.setAttribute('title', title);
-    btn.innerHTML = ownerFeatureIconInnerHTML(id);
+    if (days > 0) {
+        btn.style.cssText = 'position:relative;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;';
+        btn.innerHTML = '<span style="position:relative;display:block;width:30px;height:30px;">' + ownerFeatureIconInnerHTML(id) + '</span>';
+    } else {
+        btn.style.cssText = 'padding:6px 10px;border-radius:10px;border:1px solid #b58a1e;background:rgba(27,20,40,.88);color:#f2c45a;font-size:12px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.28);';
+        btn.innerHTML = escapeHtml(t('feature_btn'));
+    }
 }
 
 function closeFeatureModal() {
