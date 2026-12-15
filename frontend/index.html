@@ -6805,7 +6805,7 @@ function showPayoutWalletRequired(action) {
 }
 
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
-    try { window.__movieOrientDebugKey = null; } catch(_) {}
+    try { window.__movieOrientDebugKey = null; window.__movieForceLandscape = false; } catch(_) {}
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
     const _els = getMovieModalEls();
@@ -7317,6 +7317,10 @@ function initMovieSwipeNav() {
     });
 }
 
+function toggleMovieLandscapeMode() {
+    window.__movieForceLandscape = !window.__movieForceLandscape;
+    try { syncMovieModalLayout('movie-modal'); } catch (_) {}
+}
 function syncMovieModalLayout(modalId) {
     const ids = modalId ? [modalId] : ['movie-modal','my-movie-modal'];
     ids.forEach(function(id){
@@ -7324,22 +7328,15 @@ function syncMovieModalLayout(modalId) {
         if (!modal || (modalId ? false : !modal.classList.contains('open'))) return;
         if (modalId && !modal.classList.contains('open')) return;
         try {
-          const mqlLandscape = !!(window.matchMedia && window.matchMedia('(orientation: landscape)').matches);
-          const soType = (screen.orientation && screen.orientation.type) ? screen.orientation.type : '';
-          const isLandscape = window.innerWidth > window.innerHeight || mqlLandscape || /landscape/i.test(soType);
-          const hasPlayer = !!modal.querySelector('.player-block');
-          const isLandscapeVideo = (id === 'movie-modal') && isLandscape && hasPlayer;
-          modal.classList.toggle('landscape-video', isLandscapeVideo);
           if (id === 'movie-modal') {
-            const key = (isLandscape ? 'L' : 'P') + ':' + window.innerWidth + 'x' + window.innerHeight + ':' + (hasPlayer ? '1' : '0') + ':' + (mqlLandscape?'1':'0') + ':' + soType;
-            if (window.__movieOrientDebugKey !== key) {
-              window.__movieOrientDebugKey = key;
-              const t = document.createElement('div');
-              t.textContent = (isLandscape ? 'Yatay' : 'Dikey') + ' ' + window.innerWidth + 'x' + window.innerHeight + (hasPlayer ? ' p+' : ' p-') + ' mql:' + (mqlLandscape?'L':'P') + (soType?(' so:'+soType):'');
-              t.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#1f8f4e;color:#fff;padding:8px 10px;border-radius:10px;z-index:99999;font-size:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:92vw;text-align:center';
-              document.body.appendChild(t);
-              setTimeout(function(){ try{ t.remove(); }catch(_){} }, 3000);
-            }
+            const hasPlayer = !!modal.querySelector('.player-block');
+            const forced = !!window.__movieForceLandscape;
+            const isLandscapeVideo = forced && hasPlayer;
+            modal.classList.toggle('landscape-video', isLandscapeVideo);
+            const tgl = document.getElementById('movie-landscape-toggle');
+            if (tgl) tgl.style.display = hasPlayer ? 'inline-flex' : 'none';
+          } else {
+            modal.classList.remove('landscape-video');
           }
         } catch (_) {}
         const header = document.querySelector('header');
@@ -7412,6 +7409,7 @@ function closeMovie() {
     const wasMy = activeMovieModalKey === 'my';
     window._myUserModalOpen = false;
     window.__movieOrientDebugKey = null;
+    window.__movieForceLandscape = false;
     modalNavMovieIds = null;
     try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
@@ -7425,7 +7423,7 @@ function closeMovie() {
     stopMovieVideos();
 
     if (body) body.innerHTML = "";
-    if (modal) modal.classList.remove("open");
+    if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); }
     syncBodyScrollLock();
     modalOverlayEscHandler = null;
     if (window._rentalWatchInterval) { clearInterval(window._rentalWatchInterval); window._rentalWatchInterval = null; }
@@ -11790,6 +11788,10 @@ async function renderFollowedBar() {
         /* Ana sayfa movie-modal: yatay modda sadece video */
         @media screen {
             #movie-modal.open.landscape-video {
+                top: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
                 padding: 0 !important;
                 background: #000 !important;
                 z-index: 200 !important;
@@ -11816,6 +11818,13 @@ async function renderFollowedBar() {
                 border-radius: 50%;
                 background: rgba(0,0,0,.45);
                 color: #fff;
+            }
+            #movie-modal.open.landscape-video #movie-landscape-toggle {
+                position: fixed !important;
+                top: 10px !important;
+                left: 10px !important;
+                z-index: 210 !important;
+                background: rgba(0,0,0,.45) !important;
             }
             #movie-modal.open.landscape-video #movie-modal-body {
                 height: 100% !important;
@@ -12340,6 +12349,7 @@ async function renderFollowedBar() {
         <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
+            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.35);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⛶</button>
             <div id="movie-modal-body"></div>
         </div>
     </div>
