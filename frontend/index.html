@@ -10061,7 +10061,8 @@ async function toggleFavoriteMovie(movieId, fromModal) {
         renderHomeMovies();
 
         if (fromModal && currentMovieId === movieId) {
-            const modal = document.getElementById("movie-modal");
+            const _els = (typeof getMovieModalEls === 'function') ? getMovieModalEls() : null;
+            const modal = (_els && _els.modal) ? _els.modal : document.getElementById("movie-modal");
             const btn = modal ? modal.querySelector(".fav-btn") : null;
             if (btn) {
                 btn.classList.toggle("favorited", favorited);
@@ -10104,7 +10105,8 @@ async function toggleLikeMovie(movieId, fromModal) {
         renderHomeMovies();
 
         if (fromModal && currentMovieId === movieId) {
-            const modal = document.getElementById("movie-modal");
+            const _els = (typeof getMovieModalEls === 'function') ? getMovieModalEls() : null;
+            const modal = (_els && _els.modal) ? _els.modal : document.getElementById("movie-modal");
             const btn = modal ? modal.querySelector(".like-btn") : null;
             const countEl = modal ? modal.querySelector(".like-btn .action-count") : null;
             if (btn) {
