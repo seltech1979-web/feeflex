@@ -7242,6 +7242,7 @@ function updateMovieNavButtons() {
     const idx = ids.indexOf(String(currentMovieId || ''));
     const show = !!currentMovieId;
     const hasList = idx >= 0 && ids.length > 1;
+    const isLandscapeVideoMode = !!(document.getElementById('movie-modal') && document.getElementById('movie-modal').classList.contains('landscape-video') && activeMovieModalKey === 'main');
 
     // Sol el: sol buton → sonraki (next), sağ buton → önceki (prev)
     // Sağ el: sol buton → önceki (prev), sağ buton → sonraki (next)
@@ -7250,13 +7251,13 @@ function updateMovieNavButtons() {
     const canPrev = hasList && idx > 0;
 
     if (leftBtn) {
-        leftBtn.style.display = show ? 'block' : 'none';
+        leftBtn.style.display = (show && !isLandscapeVideoMode) ? 'block' : 'none';
         leftBtn.disabled = leftIsNext ? !canNext : !canPrev;
         leftBtn.style.opacity = (leftIsNext ? canNext : canPrev) ? '1' : '.35';
         leftBtn.setAttribute('aria-label', leftIsNext ? t('nav_next') : t('nav_prev'));
     }
     if (rightBtn) {
-        rightBtn.style.display = show ? 'block' : 'none';
+        rightBtn.style.display = (show && !isLandscapeVideoMode) ? 'block' : 'none';
         rightBtn.disabled = leftIsNext ? !canPrev : !canNext;
         rightBtn.style.opacity = (leftIsNext ? canPrev : canNext) ? '1' : '.35';
         rightBtn.setAttribute('aria-label', leftIsNext ? t('nav_prev') : t('nav_next'));
@@ -7293,6 +7294,7 @@ function initMovieSwipeNav() {
         modal.addEventListener('touchstart', function (e) {
             if (!currentMovieId) return;
             if (!modal.classList.contains('open')) return;
+            if (modalId === 'movie-modal' && modal.classList.contains('landscape-video')) return;
             const t = e.changedTouches && e.changedTouches[0];
             if (!t) return;
             _movieSwipeX = t.clientX;
@@ -7302,6 +7304,7 @@ function initMovieSwipeNav() {
         modal.addEventListener('touchend', function (e) {
             if (!currentMovieId) return;
             if (!modal.classList.contains('open')) return;
+            if (modalId === 'movie-modal' && modal.classList.contains('landscape-video')) return;
             const t = e.changedTouches && e.changedTouches[0];
             if (!t) return;
             const dx = t.clientX - _movieSwipeX;
@@ -7321,6 +7324,7 @@ function toggleMovieLandscapeMode() {
     window.__movieForceLandscape = !window.__movieForceLandscape;
     try { const strip = document.getElementById('land-swipe-strip'); if (strip && !window.__movieForceLandscape) strip.style.display = 'none'; } catch(_) {}
     try { syncMovieModalLayout('movie-modal'); } catch (_) {}
+    try { updateMovieNavButtons(); } catch (_) {}
 }
 function syncMovieModalLayout(modalId) {
     const ids = modalId ? [modalId] : ['movie-modal','my-movie-modal'];
