@@ -7616,6 +7616,14 @@ function syncMovieModalLayout(modalId) {
 window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-modal'].forEach(function(id){ const m=document.getElementById(id); if(m && m.classList.contains('open')) syncMovieModalLayout(id); }); } catch(_){} try { adjustFollowedBarSpacing(); } catch(_){} });
 
 let __landSwipeToastAt = 0;
+function toggleLandSwipeStripByO(){
+  try {
+    const strip = document.getElementById('land-swipe-strip');
+    const ext = document.getElementById('land-swipe-strip-ext');
+    if (strip) strip.style.display = 'none';
+    if (ext) ext.style.display = 'none';
+  } catch(_) {}
+}
 function showLandscapeSwipeToast(){
   try {
     const m = document.getElementById('movie-modal');
@@ -12743,7 +12751,7 @@ async function renderFollowedBar() {
   </div></div>
             </div>
             <div id="land-swipe-mask" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(90,74,0,0.35);z-index:215;pointer-events:auto;"></div>
-            <div id="land-swipe-o" style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;color:#fff;font-size:18px;font-weight:700;pointer-events:none;">O</div>
+            <div id="land-swipe-o" onclick="toggleLandSwipeStripByO()" style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;color:#fff;font-size:18px;font-weight:700;pointer-events:auto;cursor:pointer;padding:6px 10px;">O</div>
         </div>
     </div>
 
