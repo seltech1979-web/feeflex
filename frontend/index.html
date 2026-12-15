@@ -4412,12 +4412,14 @@ async function loginWithPi(btnEl) {
 
     if (!window.Pi) {
         __mark('abort_no_sdk');
+        try { ffSetButtonLoading(_loginBtn, false); } catch(_) {}
         alert(t("alert_sdk_missing"));
         return;
     }
 
     if (!piReady) {
         __mark('abort_not_ready');
+        try { ffSetButtonLoading(_loginBtn, false); } catch(_) {}
         alert(t("alert_sdk_failed"));
         return;
     }
