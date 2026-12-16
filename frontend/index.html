@@ -7124,7 +7124,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             tgl.style.display = 'inline-flex';
             tgl.style.alignItems = 'center';
             tgl.style.justifyContent = 'center';
-            tgl.style.fontSize = '18px';
+            tgl.style.fontSize = '18px'; tgl.style.fontWeight = '700'; tgl.style.textShadow = '0 0 1px currentColor';
             tgl.style.lineHeight = '1';
             tgl.style.padding = '0';
             pb.appendChild(tgl);
@@ -7446,7 +7446,7 @@ function ensureMovieLandscapeToggle() {
     tgl.style.height = '34px';
     tgl.style.borderRadius = '10px';
     tgl.style.cursor = 'pointer';
-    tgl.style.fontSize = '18px';
+    tgl.style.fontSize = '18px'; tgl.style.fontWeight = '700'; tgl.style.textShadow = '0 0 1px currentColor';
     tgl.style.lineHeight = '1';
     tgl.style.display = 'inline-flex';
     tgl.style.alignItems = 'center';
@@ -7555,7 +7555,7 @@ function syncMovieModalLayout(modalId) {
                 tgl.style.display = 'inline-flex';
                 tgl.style.alignItems = 'center';
                 tgl.style.justifyContent = 'center';
-                tgl.style.fontSize = '18px';
+                tgl.style.fontSize = '18px'; tgl.style.fontWeight = '700'; tgl.style.textShadow = '0 0 1px currentColor';
                 tgl.style.lineHeight = '1';
                 tgl.style.padding = '0';
               } else if (card) {
@@ -12702,7 +12702,7 @@ async function renderFollowedBar() {
         <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
-            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:30;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
+            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:30;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;font-weight:700;text-shadow:0 0 1px currentColor;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
             <div id="movie-modal-body"></div>
             <div id="land-left-mask" style="display:none;"></div>
             <div id="land-right-mask" style="display:none;"></div>
