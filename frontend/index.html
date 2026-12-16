@@ -7619,14 +7619,10 @@ window.addEventListener('resize', function(){ try { ['movie-modal','my-movie-mod
 let __landSwipeToastAt = 0;
 function syncLandscapeMaskLayers(){
   try {
-    const m=document.getElementById('movie-modal');
-    const isRot = !!(m && m.classList.contains('landscape-rot180'));
     const left=document.getElementById('land-left-mask');
     const right=document.getElementById('land-right-mask');
-    const circleSide = isRot ? left : right;
-    const other = isRot ? right : left;
-    if (circleSide) circleSide.style.zIndex = '230';
-    if (other) other.style.zIndex = '210';
+    if (left) left.style.zIndex = '230';
+    if (right) right.style.zIndex = '230';
   } catch(_) {}
 }
 function toggleLandSwipeStripByO(){
@@ -12210,7 +12206,7 @@ async function renderFollowedBar() {
             #land-swipe-strip-inner::-webkit-scrollbar { display: none; }
             #movie-modal.open.landscape-video .video-mask-q { display: none !important; }
             #movie-modal.open.landscape-video #land-left-mask,
-            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:28%; background:transparent; z-index:210; pointer-events:auto; }
+            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:28%; background:transparent; z-index:230; pointer-events:auto; }
             #movie-modal.open.landscape-video #land-left-mask { left:0; }
             #movie-modal.open.landscape-video #land-right-mask { right:0; }
             #movie-modal.open.landscape-video #movie-nav-prev,
