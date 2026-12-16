@@ -7620,7 +7620,15 @@ function toggleLandSwipeStripByO(){
     const ext = document.getElementById('land-swipe-strip-ext');
     if (strip) strip.style.display = 'none';
     if (ext) ext.style.display = 'none';
-    try { const m=document.getElementById('movie-modal'); const pb=m&&m.querySelector('.player-block'); if(pb) pb.style.opacity='1'; } catch(_) {}
+    try {
+      const m=document.getElementById('movie-modal');
+      const pb=m&&m.querySelector('.player-block'); if(pb) pb.style.opacity='1';
+      const isRot = !!(m && m.classList.contains('landscape-rot180'));
+      const closeBtn = m ? m.querySelector('.modal-close') : null;
+      if (closeBtn) closeBtn.style.removeProperty('display');
+      const o = document.getElementById('land-swipe-o');
+      if (o) { o.style.top='50%'; o.style.bottom='auto'; o.style.left=isRot?'10px':'auto'; o.style.right=isRot?'auto':'10px'; o.style.transform='translateY(-50%)'; o.style.display='block'; }
+    } catch(_) {}
   } catch(_) {}
 }
 function showLandscapeSwipeToast(){
@@ -7629,6 +7637,13 @@ function showLandscapeSwipeToast(){
     if (!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) return;
     m.classList.add('landscape-swipe-ready');
     try { const pb = m.querySelector('.player-block'); if (pb) pb.style.opacity = '0.5'; } catch(_) {}
+    try {
+      const isRot = m.classList.contains('landscape-rot180');
+      const closeBtn = m.querySelector('.modal-close');
+      if (closeBtn) closeBtn.style.setProperty('display','none','important');
+      const o = document.getElementById('land-swipe-o');
+      if (o) { o.style.top = isRot ? '10px' : 'auto'; o.style.bottom = isRot ? 'auto' : '10px'; o.style.left = isRot ? '10px' : 'auto'; o.style.right = isRot ? 'auto' : '10px'; o.style.transform = 'none'; o.style.display = 'block'; }
+    } catch(_) {}
     const strip = document.getElementById('land-swipe-strip');
     if (strip) strip.style.display = 'flex';
     const ext = document.getElementById('land-swipe-strip-ext');
