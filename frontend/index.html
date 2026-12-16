@@ -4873,7 +4873,7 @@ function openMovieFromLandStrip(id){
     showStripLoadDebug('Adim2: video tiklandi id=' + id);
     window.__landStripLoading = true;
     window.__openMovieKeepLandscape = true;
-    try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=true; tgl.style.pointerEvents='none'; tgl.style.opacity='0.5'; } } catch(_) {}
+    try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=true; tgl.style.pointerEvents='none'; tgl.style.opacity='0.5'; tgl.style.display='none'; } } catch(_) {}
     try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; if(closeBtn){ closeBtn.style.pointerEvents='none'; closeBtn.style.opacity='0.4'; closeBtn.style.display='none'; } } catch(_) {}
     showStripLoadDebug('Adim3: video bilgileri aliniyor...');
     Promise.resolve(openMovie(id)).then(function(){
@@ -12437,7 +12437,8 @@ async function renderFollowedBar() {
             #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close {
                 display: none !important;
             }
-            #movie-modal.open.landscape-video #movie-landscape-toggle { display: inline-flex !important; }
+            #movie-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle { display: inline-flex !important; }
+            #movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: none !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
