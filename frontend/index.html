@@ -11259,6 +11259,7 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     if (el) el.classList.toggle('followed', !currently);
     var nameSpan = el ? el.querySelector('.creator-name') : null;
     if (nameSpan) {
+        nameSpan.classList.toggle('followed', !currently);
         nameSpan.style.color = !currently ? '#7ee0a0' : '';
     } else if (el && el.tagName === 'BUTTON') {
         const nowFollowing = !currently;
