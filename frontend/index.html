@@ -12410,7 +12410,26 @@ async function renderFollowedBar() {
                 z-index: 9999 !important;
                 background: rgba(0,0,0,.85) !important;
             }
-            #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close { display: block !important; }
+            #movie-modal.open.landscape-video .modal-close {
+                display: flex !important;
+                position: fixed !important;
+                top: 10px !important;
+                bottom: auto !important;
+                right: 10px !important;
+                z-index: 10001 !important;
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: rgba(0,0,0,0.35);
+                border: none;
+                box-shadow: none;
+                color: #fff;
+                align-items: center;
+                justify-content: center;
+            }
+            #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close {
+                display: none !important;
+            }
             #movie-modal.open.landscape-video #movie-landscape-toggle { display: inline-flex !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
