@@ -6832,7 +6832,8 @@ function showPayoutWalletRequired(action) {
 }
 
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
-    try { window.__movieOrientDebugKey = null; window.__movieForceLandscape = false; } catch(_) {}
+    try { window.__movieOrientDebugKey = null; window.__movieForceLandscape = false;
+    window.__landCase = 0; } catch(_) {}
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
     const _els = getMovieModalEls();
