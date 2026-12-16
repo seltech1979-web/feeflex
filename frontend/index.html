@@ -5017,7 +5017,8 @@ function getActiveModalEl(id) {
 }
 let homeGenres = [];
 let homeTop10RewardPoolPi = 0;
-let followedCreatorFilter = '';
+let followedCreatorFilter = ''; followedCreatorFilterUid = '';
+let followedCreatorFilterUid = '';
     followedCreatorNames = new Set(); // logout
     followedCreatorIds = new Set();
 let homeSort = "newest";
@@ -5600,14 +5601,16 @@ function renderHomeMovies() {
     if (!container) return;
 
 
-    const inFollowedMode = (homeSort === 'creator' && !!followedCreatorFilter);
+    const inFollowedMode = (homeSort === 'creator' && (!!followedCreatorFilterUid || !!followedCreatorFilter));
 
     // Server-side paging/filtre/sort kullaniliyor; homeMovies zaten mevcut sayfa.
     let filtered = Array.isArray(homeMovies) ? homeMovies.slice() : [];
 
     if (inFollowedMode) {
-        const fc = followedCreatorFilter.toLowerCase();
+        const fc = String(followedCreatorFilter || '').toLowerCase();
+        const fuid = String(followedCreatorFilterUid || '').trim();
         filtered = filtered.filter(function (m) {
+            if (fuid) return String(m.creator_pi_uid || m.pi_uid || '').trim() === fuid;
             return String(m.creator_username || '').toLowerCase() === fc;
         });
         filtered.sort(function (a, b) {
@@ -5834,7 +5837,7 @@ function selectFollowedCreator(name) {
     const same = followedCreatorFilter && followedCreatorFilter.toLowerCase() === next.toLowerCase();
     if (same && homeSort === 'creator') {
         // Aynı avatara tekrar tıklanınca filtre kalkar, normal moda dön
-        followedCreatorFilter = '';
+        followedCreatorFilter = ''; followedCreatorFilterUid = '';
         homeSort = 'newest';
         moviePage = 0;
     } else {
@@ -5859,7 +5862,7 @@ function setHomeSort(sort) {
 
     // Üretici (4. mod) aktifken herhangi bir sort butonu filtreyi kaldırır ve normal moda döner
     if (homeSort === 'creator' || followedCreatorFilter) {
-        followedCreatorFilter = '';
+        followedCreatorFilter = ''; followedCreatorFilterUid = '';
         renderFollowedBar();
     }
 
@@ -11310,11 +11313,12 @@ async function renderFollowedBar() {
         if (!avatar && name) avatar = followedAvatarCache[name] || '';
         var initial = name.charAt(0).toUpperCase();
         var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        var isSel = followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase();
+        var safeUid = String(pid || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        var isSel = (followedCreatorFilterUid && pid && followedCreatorFilterUid === String(pid)) || (!followedCreatorFilterUid && followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase());
         var avatarHtml = avatar
             ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
             : initial;
-        return '<div class="followed-item' + (isSel ? ' selected' : '') + '" title="' + safeName + '" onclick="selectFollowedCreator(this.dataset.name)" data-name="' + safeName + '" style="cursor:pointer;">' +
+        return '<div class="followed-item' + (isSel ? ' selected' : '') + '" title="' + safeName + '" onclick="selectFollowedCreator(this.dataset.name,this.dataset.uid)" data-name="' + safeName + '" data-uid="' + safeUid + '" style="cursor:pointer;">' +
             '<div class="followed-avatar" style="' + (isSel ? 'border:1px solid #e3b341;box-shadow:0 0 0 1px #160f20,0 0 0 3px lime;' : '') + '">' + avatarHtml + '</div>' +
             '<div class="followed-name" style="' + (isSel ? 'color:#e3b341;font-weight:700;' : '') + '">' + safeName + '</div>' +
             '</div>';
