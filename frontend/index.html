@@ -13,14 +13,14 @@
     <meta property="og:title" content="FeeFlix - Watch. Create. Earn.">
     <meta property="og:description" content="Filmleri izle, kendi filmini yükle, Pi kazan.">
     <meta property="og:url" content="https://feeflix.onrender.com/">
-    <meta property="og:image" content="https://feeflix.onrender.com/assets/FeeFlix_Logo_1024_under_1MB.jpeg">
+    <meta property="og:image" content="https://feeflix.onrender.com/assets/NewLogo1024x1024.jpeg">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="FeeFlix - Watch. Create. Earn.">
     <meta name="twitter:description" content="Filmleri izle, kendi filmini yükle, Pi kazan.">
-    <meta name="twitter:image" content="https://feeflix.onrender.com/assets/FeeFlix_Logo_1024_under_1MB.jpeg">
+    <meta name="twitter:image" content="https://feeflix.onrender.com/assets/NewLogo1024x1024.jpeg">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" href="/assets/FeeFlix_Logo_1024_under_1MB.jpeg">
-    <link rel="apple-touch-icon" href="/assets/FeeFlix_Logo_1024_under_1MB.jpeg">
+    <link rel="icon" href="/assets/NewLogo1024x1024.jpeg">
+    <link rel="apple-touch-icon" href="/assets/NewLogo1024x1024.jpeg">
     <link rel="preconnect" href="https://sdk.minepi.com" crossorigin>
     <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 
@@ -4482,9 +4482,7 @@ async function loginWithPi(btnEl) {
             handleIncompletePayment(_pendingPay).catch(function(e){ console.error('pending incomplete payment:', e); });
         }
 
-        __mark('before_welcome_alert');
-        alert(t("alert_welcome", { name: result.user.username }));
-        __mark('after_welcome_alert_total');
+        // Hoş geldin uyarısı kaldırıldı
 
         // Açık film penceresi varsa girişten sonra yenile: "Tam film izle" aktif olsun
         if (currentMovieId) {
@@ -12530,7 +12528,7 @@ async function renderFollowedBar() {
 <body>
     <header>
         <a class="brand" href="#" aria-label="FeeFlix">
-            <img src="/assets/FeeFlix_Logo_1024_under_1MB.jpeg" alt="FeeFlix Logo" class="brand-logo">
+            <img src="/assets/NewLogo1024x1024.jpeg" alt="FeeFlix Logo" class="brand-logo">
             <span class="brand-text" aria-hidden="true"><span class="brand-fee">Fee</span><span class="brand-flix">Flix</span></span>
         </a>
 
