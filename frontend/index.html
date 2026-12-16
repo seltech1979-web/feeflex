@@ -11177,8 +11177,11 @@ async function getFollowedCreators() {
     var list = (data.follows || []).map(function(f) {
         var name = f.followed_creator || '';
         var id = f.followed_pi_uid || '';
-        var avatar = f.avatar_url || (name ? (followedAvatarCache[name] || '') : '');
-        if (name && avatar) followedAvatarCache[name] = avatar;
+        var avatar = f.avatar_url || '';
+        if (!avatar && id) avatar = followedAvatarCache['uid:' + id] || '';
+        // uid varsa isim fallback yapma; ayni isimli farkli hesaplar karisir
+        if (!avatar && !id && name) avatar = followedAvatarCache[name] || '';
+        if (name && avatar && !id) followedAvatarCache[name] = avatar;
         if (id && avatar) followedAvatarCache['uid:' + id] = avatar;
         return { n: name, a: avatar, id: id };
     });
