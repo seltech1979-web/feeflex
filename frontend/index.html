@@ -4897,7 +4897,8 @@ function openMovieFromLandStrip(id){
       try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
     }).finally(function(){
       window.__landStripLoading = false;
-      try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=false; tgl.style.pointerEvents=''; tgl.style.opacity=''; } } catch(_) {}
+      try { ensureMovieLandscapeToggle(); } catch(_) {}
+      try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=false; tgl.style.pointerEvents=''; tgl.style.opacity=''; tgl.style.display='inline-flex'; } } catch(_) {}
       try { const m=document.getElementById('movie-modal'); const closeBtn=m?m.querySelector('.modal-close'):null; if(closeBtn){ closeBtn.style.pointerEvents=''; closeBtn.style.opacity=''; if(!(m&&m.classList.contains('landscape-swipe-ready'))) closeBtn.style.removeProperty('display'); } } catch(_) {}
       try{ showLandCaseDebug(); }catch(_){}
     });
