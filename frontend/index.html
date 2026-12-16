@@ -6756,9 +6756,11 @@ async function loadMovies() {
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
 
         // Avatar seçiliyken sadece o üreticinin filmleri gelsin
-        if (followedCreatorFilter) {
+        if (followedCreatorFilterUid || followedCreatorFilter) {
+            const fuid = String(followedCreatorFilterUid || '').trim();
             const fc = String(followedCreatorFilter || '').toLowerCase();
             homeMovies = homeMovies.filter(function (m) {
+                if (fuid) return String(m.creator_pi_uid || m.pi_uid || '').trim() === fuid;
                 return String(m.creator_username || '').toLowerCase() === fc;
             });
         }
