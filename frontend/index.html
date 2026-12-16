@@ -12413,9 +12413,10 @@ async function renderFollowedBar() {
             #movie-modal.open.landscape-video .modal-close {
                 display: flex !important;
                 position: fixed !important;
-                top: 10px !important;
-                bottom: auto !important;
+                top: auto !important;
+                bottom: 10px !important;
                 right: 10px !important;
+                left: auto !important;
                 z-index: 10001 !important;
                 width: 36px;
                 height: 36px;
@@ -12426,6 +12427,12 @@ async function renderFollowedBar() {
                 color: #fff;
                 align-items: center;
                 justify-content: center;
+            }
+            #movie-modal.open.landscape-video.landscape-rot180 .modal-close {
+                top: 10px !important;
+                bottom: auto !important;
+                right: 10px !important;
+                left: auto !important;
             }
             #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close {
                 display: none !important;
