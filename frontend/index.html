@@ -7190,7 +7190,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         try {
           const pb = body.querySelector('.player-block');
           const tgl = document.getElementById('movie-landscape-toggle') || ensureMovieLandscapeToggle();
-          if (pb && tgl && activeMovieModalKey !== 'my') {
+          const __isLandNow = !!(modal && modal.classList.contains('landscape-video'));
+          if (pb && tgl && activeMovieModalKey !== 'my' && !__isLandNow) {
             pb.style.position = 'relative';
             tgl.textContent = '⤢';
             tgl.style.position = 'absolute';
@@ -7213,6 +7214,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             tgl.style.padding = '0';
             pb.appendChild(tgl);
           }
+          if (__isLandNow) { try { syncMovieModalLayout('movie-modal'); } catch(_) {} }
           if (pb && activeMovieModalKey !== 'my') {
             pb.style.position = 'relative';
             pb.querySelectorAll('.video-mask-q').forEach(function(n){ n.remove(); });
