@@ -7751,10 +7751,12 @@ function toggleLandSwipeStripByO(){
     if (ext) ext.style.display = 'none';
     try {
       const m=document.getElementById('movie-modal');
+      if (m) m.classList.remove('landscape-swipe-ready');
       const pb=m&&m.querySelector('.player-block'); if(pb) pb.style.opacity='1';
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
       const closeBtn = m ? m.querySelector('.modal-close') : null;
       if (closeBtn) closeBtn.style.removeProperty('display');
+      const tgl=document.getElementById('movie-landscape-toggle'); if(tgl && !window.__landStripLoading){ tgl.disabled=false; tgl.style.pointerEvents=''; tgl.style.opacity=''; tgl.style.display='inline-flex'; }
       const o = document.getElementById('land-swipe-o');
       if (o) { o.style.top=isRot?'10px':'auto'; o.style.bottom=isRot?'auto':'10px'; o.style.left=isRot?'10px':'auto'; o.style.right=isRot?'auto':'10px'; o.style.transform='none'; o.style.display='none'; }
     } catch(_) {}
