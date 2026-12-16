@@ -7373,6 +7373,7 @@ function navigateMovieModalRight() {
 }
 
 function navigateMovieModal(step) {
+    window.__landCase = 0; window.__movieForceLandscape = false;
     if (!currentMovieId) return;
     const ids = getVisibleMovieIds();
     if (!ids.length) return;
