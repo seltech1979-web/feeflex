@@ -7647,6 +7647,16 @@ document.addEventListener('touchmove', function(){
   ext.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; startX=t.clientX; startY=t.clientY; startSL=inner.scrollLeft; }, {passive:true});
   ext.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; const dx=t.clientX-startX; const dy=t.clientY-startY; inner.scrollLeft = startSL - dx; if(Math.abs(dx)>10 || Math.abs(dy)>10){ try{ showLandscapeSwipeToast(); }catch(_){} } }, {passive:true});
 })();
+(function bindLandPurpleSwipe(){
+  const els=[document.getElementById('land-left-mask'),document.getElementById('land-right-mask')].filter(Boolean);
+  let x=0,y=0;
+  els.forEach(function(el){
+    if(el.dataset.boundSwipe==='1') return;
+    el.dataset.boundSwipe='1';
+    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; }, {passive:true});
+    el.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){ showLandscapeSwipeToast(); } }, {passive:true});
+  });
+})();
 (function bindLandSwipeCapture(){
   const mask = document.getElementById('land-swipe-mask');
   if (!mask || mask.dataset.landSwipeCaptureBound === '1') return;
@@ -12149,7 +12159,7 @@ async function renderFollowedBar() {
             #land-swipe-strip-inner::-webkit-scrollbar { display: none; }
             #movie-modal.open.landscape-video .video-mask-q { display: none !important; }
             #movie-modal.open.landscape-video #land-left-mask,
-            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:25%; background:#6a1b9a; z-index:210; pointer-events:none; }
+            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:25%; background:#6a1b9a; z-index:210; pointer-events:auto; }
             #movie-modal.open.landscape-video #land-left-mask { left:0; }
             #movie-modal.open.landscape-video #land-right-mask { right:0; }
             #movie-modal.open.landscape-video #movie-nav-prev,
