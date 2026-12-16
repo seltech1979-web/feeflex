@@ -7114,7 +7114,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             tgl.style.left = 'auto';
             tgl.style.right = '10px';
             tgl.style.bottom = '10px';
-            tgl.style.zIndex = '6';
+            tgl.style.zIndex = '30';
             tgl.style.width = '34px';
             tgl.style.height = '34px';
             tgl.style.borderRadius = '10px';
@@ -7438,7 +7438,7 @@ function ensureMovieLandscapeToggle() {
     tgl.style.left = '10px';
     tgl.style.right = 'auto';
     tgl.style.bottom = 'auto';
-    tgl.style.zIndex = '6';
+    tgl.style.zIndex = '30';
     tgl.style.background = 'rgba(0,0,0,.85)';
     tgl.style.border = '1px solid #4a3d63';
     tgl.style.color = '#e8d5a3';
@@ -7545,7 +7545,7 @@ function syncMovieModalLayout(modalId) {
                 tgl.style.left = 'auto';
                 tgl.style.right = '10px';
                 tgl.style.bottom = '10px';
-                tgl.style.zIndex = '6';
+                tgl.style.zIndex = '30';
                 tgl.style.width = '34px';
                 tgl.style.height = '34px';
                 tgl.style.borderRadius = '10px';
@@ -7565,7 +7565,7 @@ function syncMovieModalLayout(modalId) {
                 tgl.style.left = '10px';
                 tgl.style.right = 'auto';
                 tgl.style.bottom = 'auto';
-                tgl.style.zIndex = '6';
+                tgl.style.zIndex = '30';
               }
             }
             if (isLandscapeVideo) { try { renderLandscapeStripForMovieModal(); } catch(_) {} }
@@ -7725,7 +7725,7 @@ function closeMovie() {
         tgl.style.left = '10px';
         tgl.style.right = 'auto';
         tgl.style.bottom = 'auto';
-        tgl.style.zIndex = '6';
+        tgl.style.zIndex = '30';
       }
     } catch(_) {}
     if (body) body.innerHTML = "";
@@ -12702,7 +12702,7 @@ async function renderFollowedBar() {
         <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:18px;height:60vh;border-radius:0;border:none;background:transparent;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
-            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
+            <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:30;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
             <div id="movie-modal-body"></div>
             <div id="land-left-mask" style="display:none;"></div>
             <div id="land-right-mask" style="display:none;"></div>
