@@ -7620,6 +7620,7 @@ function toggleLandSwipeStripByO(){
     const ext = document.getElementById('land-swipe-strip-ext');
     if (strip) strip.style.display = 'none';
     if (ext) ext.style.display = 'none';
+    try { const m=document.getElementById('movie-modal'); const pb=m&&m.querySelector('.player-block'); if(pb) pb.style.opacity='1'; } catch(_) {}
   } catch(_) {}
 }
 function showLandscapeSwipeToast(){
@@ -7627,6 +7628,7 @@ function showLandscapeSwipeToast(){
     const m = document.getElementById('movie-modal');
     if (!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) return;
     m.classList.add('landscape-swipe-ready');
+    try { const pb = m.querySelector('.player-block'); if (pb) pb.style.opacity = '0.5'; } catch(_) {}
     const strip = document.getElementById('land-swipe-strip');
     if (strip) strip.style.display = 'flex';
     const ext = document.getElementById('land-swipe-strip-ext');
