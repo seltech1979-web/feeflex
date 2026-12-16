@@ -7667,8 +7667,11 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    el.textContent = step + ' | strip=' + (stripOpen?'acik':'kapali');
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali');
+    el.textContent = txt;
     el.style.display = (c ? 'block' : 'none');
+    const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
+    const rm=document.getElementById('land-right-mask'); if(rm) rm.textContent='SAG MOR\n'+txt;
   }catch(_){}
 }
 function showLandSwipeDebug(msg){
@@ -7729,11 +7732,11 @@ document.addEventListener('touchmove', function(){
   els.forEach(function(el){
     if(el.dataset.boundSwipe==='1') return;
     el.dataset.boundSwipe='1';
-    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ const name = (el.id==='land-right-mask') ? 'üst touchstart' : 'alt touchstart'; showLandSwipeDebug(name); }catch(_){} }, {passive:true});
+    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ const name = (el.id==='land-right-mask') ? 'üst touchstart' : 'alt touchstart'; showLandSwipeDebug(name); el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + name; }catch(_){} }, {passive:true});
     el.addEventListener('touchmove', function(e){
       const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
       if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){
-        const __dbgName = (el.id==='land-right-mask') ? 'üst algılandı' : 'alt algılandı'; showLandSwipeDebug(__dbgName);
+        const __dbgName = (el.id==='land-right-mask') ? 'üst algılandı' : 'alt algılandı'; showLandSwipeDebug(__dbgName); try{ el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + __dbgName; }catch(_){}
         const strip = document.getElementById('land-swipe-strip');
         const stripOpen = !!(strip && strip.style.display !== 'none');
         const m = document.getElementById('movie-modal');
