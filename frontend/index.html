@@ -7403,6 +7403,14 @@ let _movieSwipeY = 0;
 let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
+    // Benim videolarım modalındayken sadece kendi videolarım listesi
+    try {
+        if (activeMovieModalKey === 'my' && window.lastProfileData && Array.isArray(window.lastProfileData.films)) {
+            const vids = window.lastProfileData.films.slice().sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); });
+            const ids = vids.map(function(m){ return String(m && m.id || ''); }).filter(Boolean);
+            if (ids.length) return ids;
+        }
+    } catch (_) {}
     // Ana sayfada o anda görünen listeyle birebir aynı sıra
     if (Array.isArray(homeVisibleMovieIds) && homeVisibleMovieIds.length) {
         return homeVisibleMovieIds.slice();
