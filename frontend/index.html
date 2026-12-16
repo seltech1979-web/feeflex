@@ -4860,10 +4860,19 @@ function renderLandscapeStripForMovieModal() {
     const img = poster
       ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" />'
       : '<div class="monthly-thumb placeholder">▶</div>';
-    return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '">'
+    const avatar = escapeHtml(String(m.creator_avatar || m.avatar_url || ''));
+    const avatarHtml = avatar
+      ? '<img src="' + avatar + '" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;display:block;">'
+      : '<div style="width:30px;height:30px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:12px;color:#e8d5a3;">?</div>';
+    const views = Number(m.view_count || 0);
+    return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
       + '<span class="monthly-rank">' + (idx+1) + '</span>'
       + img
-      + '<div class="monthly-name">' + safeTitle + '</div>'
+      + '<div style="display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;padding:6px 4px 2px 4px;background:transparent;min-height:38px;">'
+      +   '<div style="width:30px;height:30px;border-radius:50%;overflow:hidden;flex:0 0 30px;">' + avatarHtml + '</div>'
+      +   '<div style="font-size:11px;line-height:1.2;color:#f2e9d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + safeTitle + '</div>'
+      +   '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;white-space:nowrap;padding-left:4px;">' + views + '</div>'
+      + '</div>'
       + '</div>';
   }).join('');
   inner.innerHTML = cards || inner.innerHTML;
@@ -7640,13 +7649,15 @@ function syncLandscapeMaskLayers(){
   try {
     const left=document.getElementById('land-left-mask');
     const right=document.getElementById('land-right-mask');
-    const c = window.__landCase || 0;
-    if (left) {
-      left.style.zIndex = '9000';
-      left.style.background = (c===2) ? 'transparent' : '#6a1b9a';
-      left.style.color = (c===2) ? '#0f0' : '#fff';
-      left.style.textShadow = '0 1px 2px rgba(0,0,0,.9)';
-    }
+    [left,right].forEach(function(el){
+      if(!el) return;
+      el.style.zIndex = '9000';
+      el.style.background = 'transparent';
+      el.style.color = '#0f0';
+      el.style.textShadow = '0 1px 2px rgba(0,0,0,.9)';
+    });
+  } catch(_) {}
+}
     if (right) {
       right.style.zIndex = '9000';
       right.style.background = (c===3) ? 'transparent' : '#6a1b9a';
@@ -7698,7 +7709,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=rotfix';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=stripinfo';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
