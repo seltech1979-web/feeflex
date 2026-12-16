@@ -11304,7 +11304,10 @@ async function renderFollowedBar() {
     bar.style.display = 'block';
     items.innerHTML = followed.map(function (f) {
         var name = (typeof f === 'object' && f) ? (f.n || '?') : (f || '?');
+        var pid = (typeof f === 'object' && f) ? (f.id || '') : '';
         var avatar = (typeof f === 'object' && f) ? (f.a || '') : '';
+        if (!avatar && pid) avatar = followedAvatarCache['uid:' + pid] || '';
+        if (!avatar && name) avatar = followedAvatarCache[name] || '';
         var initial = name.charAt(0).toUpperCase();
         var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         var isSel = followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase();
