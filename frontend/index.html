@@ -4867,26 +4867,33 @@ function openMovieFromLandStrip(id){
     const strip = document.getElementById('land-swipe-strip');
     const stripOpen = !!(strip && strip.style.display !== 'none');
     const inLandscape = !!(modal && modal.classList.contains('open') && modal.classList.contains('landscape-video'));
-    if (!(inLandscape && stripOpen)) { openMovie(id); return; }
+    showStripLoadDebug('Adim0: strip=' + (stripOpen?'acik':'kapali') + ' landscape=' + (inLandscape?'evet':'hayir'));
+    if (!(inLandscape && stripOpen)) { showStripLoadDebug('Adim0: kosul yok -> normal openMovie'); openMovie(id); return; }
+    showStripLoadDebug('Adim1: strip acik -> devam');
+    showStripLoadDebug('Adim2: video tiklandi id=' + id);
     window.__landStripLoading = true;
     window.__openMovieKeepLandscape = true;
     try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=true; tgl.style.pointerEvents='none'; tgl.style.opacity='0.5'; } } catch(_) {}
     try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; if(closeBtn){ closeBtn.style.pointerEvents='none'; closeBtn.style.opacity='0.4'; closeBtn.style.display='none'; } } catch(_) {}
+    showStripLoadDebug('Adim3: video bilgileri aliniyor...');
     Promise.resolve(openMovie(id)).then(function(){
       const m = document.getElementById('movie-modal');
       const ok = !!(m && m.classList.contains('open') && m.classList.contains('landscape-video') && String(currentMovieId||'') === String(id||''));
+      showStripLoadDebug('Adim4: arka plan yatay=' + ((m&&m.classList.contains('landscape-video'))?'evet':'hayir') + ' yuklenen=' + (String(currentMovieId||'')) );
       if (ok) {
-        // doğru yüklendi: şeridi kapat, case adım 0/step2'ye dön
+        showStripLoadDebug('Adim5: dogru video yuklendi -> serit kapatiliyor');
         try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
         try { if(m) m.classList.remove('landscape-swipe-ready'); } catch(_) {}
         try { const pb=m?m.querySelector('.player-block'):null; if(pb) pb.style.opacity='1'; } catch(_) {}
         try { const closeBtn=m?m.querySelector('.modal-close'):null; if(closeBtn){ closeBtn.style.removeProperty('display'); closeBtn.style.pointerEvents=''; closeBtn.style.opacity=''; } } catch(_) {}
+        showStripLoadDebug('Adim5: tamam -> Adim0');
       } else {
-        // yüklenemedi/doğrulanamadı: şeridi kapat
+        showStripLoadDebug('Adim5: dogrulanamadi -> serit kapat / Adim0');
         try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
         try { if(modal) modal.classList.remove('landscape-swipe-ready'); } catch(_) {}
       }
-    }).catch(function(){
+    }).catch(function(e){
+      showStripLoadDebug('Hata: ' + ((e&&e.message)||e));
       try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
     }).finally(function(){
       window.__landStripLoading = false;
@@ -4894,7 +4901,7 @@ function openMovieFromLandStrip(id){
       try { const m=document.getElementById('movie-modal'); const closeBtn=m?m.querySelector('.modal-close'):null; if(closeBtn){ closeBtn.style.pointerEvents=''; closeBtn.style.opacity=''; if(!(m&&m.classList.contains('landscape-swipe-ready'))) closeBtn.style.removeProperty('display'); } } catch(_) {}
       try{ showLandCaseDebug(); }catch(_){}
     });
-  } catch(_) { window.__landStripLoading = false; try { openMovie(id); } catch(__) {} }
+  } catch(_) { window.__landStripLoading = false; showStripLoadDebug('Hata: openMovieFromLandStrip'); try { openMovie(id); } catch(__) {} }
 }
 function renderLandscapeStripForMovieModal() {
   const inner = document.getElementById('land-swipe-strip-inner');
@@ -7754,6 +7761,14 @@ function toggleLandSwipeStripByO(){
   } catch(_) {}
 }
 setInterval(function(){ try{ if(document.getElementById('movie-modal')?.classList.contains('landscape-video')) showLandCaseDebug(); }catch(_){} }, 400);
+function showStripLoadDebug(msg){
+  try{
+    let el=document.getElementById('strip-load-debug');
+    if(!el){ el=document.createElement('div'); el.id='strip-load-debug'; el.style.cssText='position:fixed;left:10px;bottom:70px;z-index:10001;background:rgba(0,0,0,.85);color:#0ff;padding:6px 8px;font:12px monospace;border-radius:6px;pointer-events:none;max-width:70vw;white-space:pre-wrap;'; document.body.appendChild(el); }
+    el.textContent = String(msg||'');
+    el.style.display = msg ? 'block' : 'none';
+  }catch(_){}
+}
 function showLandCaseDebug(){
   try{ try{ syncLandscapeMaskLayers(); }catch(_){}
     let el=document.getElementById('land-case-debug');
