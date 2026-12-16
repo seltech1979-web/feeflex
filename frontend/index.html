@@ -7498,13 +7498,13 @@ function toggleMovieLandscapeMode() {
       try { if (modal) modal.classList.add('landscape-rot180'); } catch(_) {}
       try { syncLandscapeMaskLayers(); } catch(_) {}
       try { const strip=document.getElementById('land-swipe-strip'); if(strip) { strip.style.transform='translate(-50%,-50%) rotate(270deg)'; strip.style.left='60vw'; } } catch(_) {}
-      try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; if (closeBtn) closeBtn.style.removeProperty('display'); } catch(_) {}
+      try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; const stripOpen = !!(document.getElementById('land-swipe-strip') && document.getElementById('land-swipe-strip').style.display !== 'none'); if (closeBtn){ if(stripOpen) closeBtn.style.setProperty('display','none','important'); else closeBtn.style.removeProperty('display'); } } catch(_) {}
     } else {
       // 2. durumdayken tekrar basınca 1. duruma dön
       try { if (modal) modal.classList.remove('landscape-rot180'); if (!(document.getElementById('land-swipe-strip') && document.getElementById('land-swipe-strip').style.display !== 'none')) modal.classList.remove('landscape-swipe-ready'); } catch(_) {}
       try { syncLandscapeMaskLayers(); } catch(_) {}
       try { const strip=document.getElementById('land-swipe-strip'); if(strip) { strip.style.transform='translate(-50%,-50%) rotate(90deg)'; strip.style.left='40vw'; } } catch(_) {}
-      try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; if (closeBtn) closeBtn.style.removeProperty('display'); } catch(_) {}
+      try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; const stripOpen = !!(document.getElementById('land-swipe-strip') && document.getElementById('land-swipe-strip').style.display !== 'none'); if (closeBtn){ if(stripOpen) closeBtn.style.setProperty('display','none','important'); else closeBtn.style.removeProperty('display'); } } catch(_) {}
       try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'block'; } catch(_) {}
       window.__movieForceLandscape = true;
     }
