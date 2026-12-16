@@ -11187,7 +11187,12 @@ async function getFollowedCreators() {
     return list;
 }
 function isCreatorFollowed(name, piUid) {
-    if (piUid && typeof followedCreatorIds !== 'undefined' && followedCreatorIds.has(String(piUid).trim())) return true;
+    const uid = String(piUid || '').trim();
+    if (uid) {
+        if (typeof followedCreatorIds !== 'undefined' && followedCreatorIds.has(uid)) return true;
+        // UID biliniyorsa isim fallback yapma (ayni isimli farkli hesaplari karistirir)
+        return false;
+    }
     return !!(name && followedCreatorNames.has(String(name).toLowerCase()));
 }
 
