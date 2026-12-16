@@ -5829,21 +5829,25 @@ function syncFollowedFilterUi() {
     });
 }
 
-function selectFollowedCreator(name) {
+function selectFollowedCreator(name, uid) {
     const next = String(name || '').trim();
-    if (!next) return;
-    const same = followedCreatorFilter && followedCreatorFilter.toLowerCase() === next.toLowerCase();
-    if (same && homeSort === 'creator') {
-        // Aynı avatara tekrar tıklanınca filtre kalkar, normal moda dön
-        followedCreatorFilter = ''; followedCreatorFilterUid = '';
+    const nextUid = String(uid || '').trim();
+    if (!nextUid && !next) return;
+    const same = homeSort === 'creator' && (
+        (nextUid && followedCreatorFilterUid === nextUid) ||
+        (!nextUid && !followedCreatorFilterUid && followedCreatorFilter && followedCreatorFilter.toLowerCase() === next.toLowerCase())
+    );
+    if (same) {
+        followedCreatorFilter = '';
+        followedCreatorFilterUid = '';
         homeSort = 'newest';
         moviePage = 0;
     } else {
         followedCreatorFilter = next;
-        homeSort = 'creator'; // 4. mod: takip edilen üretici
+        followedCreatorFilterUid = nextUid;
+        homeSort = 'creator';
         moviePage = 0;
     }
-    // Avatar seçildiğinde arama kutusunu temizle ki eski kelimeyle filtreleme yapmasın
     movieSearch = '';
     const searchEl = document.getElementById('movie-search');
     if (searchEl) searchEl.value = '';
@@ -11200,14 +11204,18 @@ function isCreatorFollowed(name, piUid) {
 }
 
 async function saveFollowedCreator(name, add, avatar, piUid) {
-    if (avatar && name) followedAvatarCache[name] = avatar;
-    if (avatar && piUid) followedAvatarCache['uid:' + piUid] = avatar;
+    var uid = String(piUid || '').trim();
+    if (avatar && uid) followedAvatarCache['uid:' + uid] = avatar;
     var token = getSessionToken();
     if (!token) {
         alert(t("alert_login_required") || "Giriş gerekli");
         return false;
     }
-    var payload = { followed_creator: name || null, followed_pi_uid: piUid || null, avatar_url: avatar || null };
+    if (!uid) {
+        alert("Takip için üretici kimliği (pi_uid) gerekli.");
+        return false;
+    }
+    var payload = { followed_creator: name || null, followed_pi_uid: uid, avatar_url: avatar || null };
     var res = await fetch(API_BASE + "/api/follows", {
         method: add ? "POST" : "DELETE",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
@@ -11219,11 +11227,9 @@ async function saveFollowedCreator(name, add, avatar, piUid) {
         alert((data && data.error) || ("Takip kaydedilemedi. (" + res.status + ")"));
         return false;
     }
-    const key = String(name || '').toLowerCase();
-    const uid = String(piUid || '').trim();
     if (typeof followedCreatorIds === 'undefined') followedCreatorIds = new Set();
-    if (add) { if (key) followedCreatorNames.add(key); if (uid) followedCreatorIds.add(uid); }
-    else { if (key) followedCreatorNames.delete(key); if (uid) followedCreatorIds.delete(uid); }
+    if (add) { if (uid) followedCreatorIds.add(uid); }
+    else { if (uid) followedCreatorIds.delete(uid); }
     return true;
 }
 

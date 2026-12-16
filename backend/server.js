@@ -1923,7 +1923,7 @@ app.get("/api/profile", async (req, res) => {
             const { pool } = require('./db');
             if (pool) {
                 const [followersRes, followingRes] = await Promise.all([
-                    pool.query(`select count(*)::int as c from user_follows where followed_pi_uid = $1 or (followed_pi_uid is null and lower(followed_creator) = lower($2))`, [user.uid, user.username || '']),
+                    pool.query(`select count(*)::int as c from user_follows where followed_pi_uid = $1`, [user.uid]),
                     pool.query(`select count(*)::int as c from user_follows where follower_id = $1`, [user.uid])
                 ]);
                 followStats = {
@@ -3451,69 +3451,35 @@ app.post("/api/follows", async (req, res) => {
         if (!user) return res.status(401).json({ success: false, error: "Giriş gerekli." });
         const { followed_creator, followed_pi_uid, avatar_url } = req.body || {};
         const creatorName = String(followed_creator || "").trim();
-        const creatorUid = followed_pi_uid ? String(followed_pi_uid).trim() : null;
-        if (!creatorName && !creatorUid) return res.status(400).json({ success: false, error: "followed_creator veya followed_pi_uid gerekli." });
-
-        const selfByUid = creatorUid && String(user.uid) === creatorUid;
-        const selfByName = !creatorUid && creatorName && String(user.username || '').trim().toLowerCase() === creatorName.toLowerCase();
-        if (selfByUid || selfByName) {
+        const creatorUid = String(followed_pi_uid || "").trim();
+        if (!creatorUid) return res.status(400).json({ success: false, error: "followed_pi_uid gerekli." });
+        if (String(user.uid) === creatorUid) {
             return res.status(400).json({ success: false, error: "Kendini takip edemezsin." });
         }
 
-        if (creatorUid) {
-            const existingByUid = await pool.query(
-                `select id from user_follows where follower_id = $1 and followed_pi_uid = $2 limit 1`,
-                [user.uid, creatorUid]
+        const existingByUid = await pool.query(
+            `select id from user_follows where follower_id = $1 and followed_pi_uid = $2 limit 1`,
+            [user.uid, creatorUid]
+        );
+        if (existingByUid.rows.length) {
+            await pool.query(
+                `update user_follows
+                 set followed_creator = coalesce($3, followed_creator),
+                     avatar_url = coalesce($4, avatar_url)
+                 where follower_id = $1 and followed_pi_uid = $2`,
+                [user.uid, creatorUid, creatorName || null, avatar_url || null]
             );
-            if (existingByUid.rows.length) {
-                await pool.query(
-                    `update user_follows
-                     set followed_creator = coalesce($3, followed_creator),
-                         avatar_url = coalesce($4, avatar_url)
-                     where follower_id = $1 and followed_pi_uid = $2`,
-                    [user.uid, creatorUid, creatorName || null, avatar_url || null]
-                );
-            } else {
-                // Aynı isimle eski kayıt varsa (uid'siz) çakışmayı silmeden uid'ye yükselt.
-                // Sadece followed_pi_uid boşsa yükselt; aynı isimli farklı kullanıcıyı ezme.
-                const existingByName = creatorName ? await pool.query(
-                    `select id from user_follows where follower_id = $1 and followed_creator = $2 and (followed_pi_uid is null or followed_pi_uid = '') limit 1`,
-                    [user.uid, creatorName]
-                ) : { rows: [] };
-                if (existingByName.rows.length) {
-                    await pool.query(
-                        `update user_follows
-                         set followed_pi_uid = $3, avatar_url = coalesce($4, avatar_url)
-                         where id = $5`,
-                        [user.uid, creatorName, creatorUid, avatar_url || null, existingByName.rows[0].id]
-                    );
-                } else {
-                    await pool.query(
-                        `insert into user_follows (follower_id, followed_creator, followed_pi_uid, avatar_url)
-                         values ($1, $2, $3, $4)`,
-                        [user.uid, creatorName || creatorUid, creatorUid, avatar_url || null]
-                    );
-                }
-            }
             return res.json({ success: true });
         }
 
-        // Geriye dönük uyumluluk: sadece isimle gelen eski istemciler
-        const existing = await pool.query(
-            `select id from user_follows where follower_id = $1 and followed_creator = $2 limit 1`,
-            [user.uid, creatorName]
+        await pool.query(
+            `insert into user_follows (follower_id, followed_creator, followed_pi_uid, avatar_url)
+             values ($1, $2, $3, $4)
+             on conflict (follower_id, followed_pi_uid) where followed_pi_uid is not null do update
+             set followed_creator = coalesce(excluded.followed_creator, user_follows.followed_creator),
+                 avatar_url = coalesce(excluded.avatar_url, user_follows.avatar_url)`,
+            [user.uid, creatorName || 'Bilinmiyor', creatorUid, avatar_url || null]
         );
-        if (!existing.rows.length) {
-            await pool.query(
-                `insert into user_follows (follower_id, followed_creator, avatar_url) values ($1, $2, $3)`,
-                [user.uid, creatorName, avatar_url || null]
-            );
-        } else if (avatar_url) {
-            await pool.query(
-                `update user_follows set avatar_url = $3 where follower_id = $1 and followed_creator = $2`,
-                [user.uid, creatorName, avatar_url || null]
-            );
-        }
         return res.json({ success: true });
     } catch (error) {
         return res.status(500).json({ success: false, error: "Takip edilemedi." });
@@ -3524,22 +3490,14 @@ app.delete("/api/follows", async (req, res) => {
     try {
         const user = await getAuthUser(req);
         if (!user) return res.status(401).json({ success: false, error: "Giriş gerekli." });
-        const { followed_creator, followed_pi_uid } = req.body || {};
-        const creatorName = String(followed_creator || "").trim();
-        const creatorUid = followed_pi_uid ? String(followed_pi_uid).trim() : null;
-        if (!creatorName && !creatorUid) return res.status(400).json({ success: false, error: "followed_creator veya followed_pi_uid gerekli." });
+        const { followed_pi_uid } = req.body || {};
+        const creatorUid = String(followed_pi_uid || "").trim();
+        if (!creatorUid) return res.status(400).json({ success: false, error: "followed_pi_uid gerekli." });
 
-        if (creatorUid) {
-            await pool.query(
-                `delete from user_follows where follower_id = $1 and (followed_pi_uid = $2 or (followed_pi_uid is null and followed_creator = $3))`,
-                [user.uid, creatorUid, creatorName]
-            );
-        } else {
-            await pool.query(
-                `delete from user_follows where follower_id = $1 and followed_creator = $2`,
-                [user.uid, creatorName]
-            );
-        }
+        await pool.query(
+            `delete from user_follows where follower_id = $1 and followed_pi_uid = $2`,
+            [user.uid, creatorUid]
+        );
         return res.json({ success: true });
     } catch (error) {
         return res.status(500).json({ success: false, error: "Takip bırakılamadı." });
