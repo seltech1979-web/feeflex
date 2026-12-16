@@ -11323,7 +11323,8 @@ async function renderFollowedBar() {
         var pid = (typeof f === 'object' && f) ? (f.id || '') : '';
         var avatar = (typeof f === 'object' && f) ? (f.a || '') : '';
         if (!avatar && pid) avatar = followedAvatarCache['uid:' + pid] || '';
-        if (!avatar && name) avatar = followedAvatarCache[name] || '';
+        // uid varsa isim fallback yapma; ayni isimli farkli hesaplarin avatarlari karisir
+        if (!avatar && !pid && name) avatar = followedAvatarCache[name] || '';
         var initial = name.charAt(0).toUpperCase();
         var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         var uidRaw = String(pid || '').trim();
