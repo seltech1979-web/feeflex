@@ -4880,15 +4880,19 @@ function renderLandscapeStripForMovieModal() {
       : '<div class="monthly-thumb placeholder">▶</div>';
     const avatar = escapeHtml(String(m.creator_avatar || m.avatar_url || ''));
     const avatarHtml = avatar
-      ? '<img src="' + avatar + '" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;display:block;">'
-      : '<div style="width:30px;height:30px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:12px;color:#e8d5a3;">?</div>';
+      ? '<img src="' + avatar + '" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;">'
+      : '<div style="width:40px;height:40px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:14px;color:#e8d5a3;">?</div>';
     const views = formatCompactCount(m.view_count || 0);
+    const creator = escapeHtml(String(m.creator_username || m.creator_pi_uid || ''));
     return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
       + '<span class="monthly-rank">' + (idx+1) + '</span>'
       + img
-      + '<div style="display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 4px 2px 4px;margin:0;background:transparent;min-height:38px;">'
-      +   '<div style="width:30px;height:30px;border-radius:50%;overflow:hidden;flex:0 0 30px;">' + avatarHtml + '</div>'
-      +   '<div style="font-size:11px;line-height:1.2;color:#f2e9d2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;">' + safeTitle + '</div>'
+      + '<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 4px 2px 4px;margin:0;background:transparent;min-height:38px;">'
+      +   '<div style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:0 0 40px;">' + avatarHtml + '</div>'
+      +   '<div style="min-width:0;">'
+      +     '<div style="font-size:11px;line-height:1.2;color:#f2e9d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + safeTitle + '</div>'
+      +     '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + creator + '</div>'
+      +   '</div>'
       +   '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;white-space:nowrap;padding-left:4px;">' + views + '</div>'
       + '</div>'
       + '</div>';
