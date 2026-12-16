@@ -7873,7 +7873,7 @@ function showLandscapeSwipeToast(){
       const isRot = !!(m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
       if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
-      try{ showLandSwipeDebug((activeMask.id==='land-right-mask'?'ust':'alt')+' touchstart(g)'); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+'touchstart(g)'; }catch(_){}
+      try{ showLandSwipeDebug((activeMask.id==='land-right-mask'?'ust':'alt')+' touchstart(g)'); }catch(_){}
     }
   }
   function onMove(cx,cy){
@@ -7897,7 +7897,7 @@ function showLandscapeSwipeToast(){
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
       if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
       const name = (activeMask.id==='land-right-mask') ? 'ust algilandi(g)' : 'alt algilandi(g)';
-      try{ showLandSwipeDebug(name); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+name; }catch(_){}
+      try{ showLandSwipeDebug(name); }catch(_){}
       if (stripOpen) {
         if (activeMask.id === hideSide) { try { toggleLandSwipeStripByO(); } catch(_) {} gestureLock = true; activeMask=null; }
       } else {
@@ -7925,7 +7925,7 @@ function showLandscapeSwipeToast(){
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
       if (stripOpen && el.id !== hideSide) return;
-      try{ const name = (el.id==='land-right-mask') ? 'ust touchstart' : 'alt touchstart'; showLandSwipeDebug(name); el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + name; }catch(_){}
+      try{ const name = (el.id==='land-right-mask') ? 'ust touchstart' : 'alt touchstart'; showLandSwipeDebug(name); }catch(_){}
     }, {passive:true});
   });
 })();
