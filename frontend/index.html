@@ -7783,7 +7783,7 @@ function closeMovie() {
     } catch(_) {}
     if (body) body.innerHTML = "";
     if (modal) { modal.classList.remove("open"); modal.classList.remove("landscape-video"); modal.classList.remove("landscape-swipe-ready"); modal.classList.remove("landscape-rot180"); }
-    try { const strip = document.getElementById('land-swipe-strip'); if (strip) strip.style.display = 'none'; } catch(_) {}
+    try { const strip = document.getElementById('land-swipe-strip'); if (strip) { strip.style.display = 'none'; strip.style.transform = 'translate(-50%,-50%) rotate(90deg)'; strip.style.left = '40vw'; } } catch(_) {}
     try { const ext = document.getElementById('land-swipe-strip-ext'); if (ext) ext.style.display = 'none'; } catch(_) {}
     try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'none'; } catch(_) {}
     try { const o = document.getElementById('land-swipe-o'); if (o) o.style.display = 'none'; } catch(_) {}
