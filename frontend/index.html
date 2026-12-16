@@ -4858,7 +4858,7 @@ function renderLandscapeStripForMovieModal() {
     const safeTitle = escapeHtml(title);
     const poster = m.poster_url ? escapeHtml(m.poster_url) : '';
     const img = poster
-      ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" />'
+      ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" style="display:block;margin:0;" />'
       : '<div class="monthly-thumb placeholder">▶</div>';
     const avatar = escapeHtml(String(m.creator_avatar || m.avatar_url || ''));
     const avatarHtml = avatar
@@ -4868,7 +4868,7 @@ function renderLandscapeStripForMovieModal() {
     return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
       + '<span class="monthly-rank">' + (idx+1) + '</span>'
       + img
-      + '<div style="display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;padding:6px 4px 2px 4px;background:transparent;min-height:38px;">'
+      + '<div style="display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 4px 2px 4px;margin:0;background:transparent;min-height:38px;">'
       +   '<div style="width:30px;height:30px;border-radius:50%;overflow:hidden;flex:0 0 30px;">' + avatarHtml + '</div>'
       +   '<div style="font-size:11px;line-height:1.2;color:#f2e9d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + safeTitle + '</div>'
       +   '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;white-space:nowrap;padding-left:4px;">' + views + '</div>'
@@ -7709,7 +7709,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=stripinfo';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=nogap';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
