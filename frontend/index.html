@@ -4928,7 +4928,7 @@ function renderLandscapeStripForMovieModal() {
     const views = formatCompactCount(m.view_count || 0);
     const creator = escapeHtml(String(m.creator_username || m.creator_pi_uid || ''));
     return '<div class="monthly-card" onclick="openMovieFromLandStrip(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
-      + '<span class="monthly-rank">' + (idx+1) + '</span>'
+      + ''
       + img
       + '<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 4px 2px 4px;margin:0;background:transparent;min-height:38px;">'
       +   '<div style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:0 0 40px;">' + avatarHtml + '</div>'
