@@ -7685,6 +7685,14 @@ document.addEventListener('touchmove', function(){
   ext.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; startX=t.clientX; startY=t.clientY; startSL=inner.scrollLeft; }, {passive:true});
   ext.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; const dx=t.clientX-startX; const dy=t.clientY-startY; inner.scrollLeft = startSL - dx; if(Math.abs(dx)>10 || Math.abs(dy)>10){ try{ showLandscapeSwipeToast(); }catch(_){} } }, {passive:true});
 })();
+(function bindLandStripSwipeDebug(){
+  const strip=document.getElementById('land-swipe-strip');
+  if(!strip || strip.dataset.boundSwipeDebug==='1') return;
+  strip.dataset.boundSwipeDebug='1';
+  let x=0,y=0;
+  strip.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ showLandSwipeDebug('strip touchstart'); }catch(_){} }, {passive:true});
+  strip.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; if(Math.abs(t.clientX-x)>10||Math.abs(t.clientY-y)>10){ try{ showLandSwipeDebug('strip algılandı'); }catch(_){} const stripOpen = strip.style.display !== 'none'; if(stripOpen){ try{ toggleLandSwipeStripByO(); }catch(_){} } } }, {passive:true});
+})();
 (function bindLandPurpleSwipe(){
   const els=[document.getElementById('land-left-mask'),document.getElementById('land-right-mask')].filter(Boolean);
   let x=0,y=0;
