@@ -7570,7 +7570,9 @@ function toggleMovieLandscapeMode() {
 
     if (!isActive) {
       window.__movieForceLandscape = true;
-      window.__landCase = 2; // case1 -> case2
+      window.__landCase = 2;
+      try { if (typeof window.__feeflixStartYtCounting === 'function') window.__feeflixStartYtCounting(); } catch(_) {} // case1 -> case2
+      try { if (typeof window.__feeflixStartYtCounting === 'function') window.__feeflixStartYtCounting(); } catch(_) {}
       try { syncLandscapeMaskLayers(); } catch(_) {}
       try {
         if (modal) { modal.classList.remove('landscape-swipe-ready'); modal.classList.remove('landscape-rot180'); }
