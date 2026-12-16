@@ -4482,9 +4482,7 @@ async function loginWithPi(btnEl) {
             handleIncompletePayment(_pendingPay).catch(function(e){ console.error('pending incomplete payment:', e); });
         }
 
-        __mark('before_welcome_alert');
-        alert(t("alert_welcome", { name: result.user.username }));
-        __mark('after_welcome_alert_total');
+        // Hoş geldin uyarısı kaldırıldı
 
         // Açık film penceresi varsa girişten sonra yenile: "Tam film izle" aktif olsun
         if (currentMovieId) {
