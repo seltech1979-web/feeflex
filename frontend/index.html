@@ -7646,6 +7646,15 @@ function toggleLandSwipeStripByO(){
     } catch(_) {}
   } catch(_) {}
 }
+function showLandSwipeDebug(msg){
+  try{
+    let el=document.getElementById('land-swipe-debug');
+    if(!el){ el=document.createElement('div'); el.id='land-swipe-debug'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:10000;background:rgba(0,0,0,.8);color:#0f0;padding:6px 8px;font:12px monospace;border-radius:6px;pointer-events:none;'; document.body.appendChild(el); }
+    el.textContent=msg;
+    el.style.display='block';
+    clearTimeout(window.__landDbgT); window.__landDbgT=setTimeout(function(){ el.style.display='none'; },1200);
+  }catch(_){}
+}
 function showLandscapeSwipeToast(){
   try {
     const m = document.getElementById('movie-modal');
@@ -7690,6 +7699,7 @@ document.addEventListener('touchmove', function(){
     el.addEventListener('touchmove', function(e){
       const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
       if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){
+        showLandSwipeDebug('algılandı');
         const strip = document.getElementById('land-swipe-strip');
         const stripOpen = !!(strip && strip.style.display !== 'none');
         if (stripOpen) { try { toggleLandSwipeStripByO(); } catch(_) {} }
