@@ -9133,7 +9133,10 @@ async function handleAvatarUpload(input) {
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Avatar yüklenemedi.');
         if (data.avatarUrl) currentUserAvatar = String(data.avatarUrl);
+        try { if (currentUsername && currentUserAvatar) followedAvatarCache[currentUsername] = currentUserAvatar; } catch(_) {}
+        try { if (window.lastProfileData && window.lastProfileData.user && window.lastProfileData.user.piUid && currentUserAvatar) followedAvatarCache['uid:' + window.lastProfileData.user.piUid] = currentUserAvatar; } catch(_) {}
         try { updateLoginButton(); } catch (_) {}
+        try { renderFollowedBar(); } catch (_) {}
         await loadProfile();
     } catch (err) {
         alert(err.message || 'Avatar yüklenemedi.');
