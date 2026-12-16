@@ -7706,8 +7706,15 @@ document.addEventListener('touchmove', function(){
         const __dbgName = (el.id==='land-right-mask') ? 'üst algılandı' : 'alt algılandı'; showLandSwipeDebug(__dbgName);
         const strip = document.getElementById('land-swipe-strip');
         const stripOpen = !!(strip && strip.style.display !== 'none');
-        if (stripOpen) { try { toggleLandSwipeStripByO(); } catch(_) {} }
-        else { showLandscapeSwipeToast(); }
+        const m = document.getElementById('movie-modal');
+        const isRot = !!(m && m.classList.contains('landscape-rot180'));
+        const hideSide = isRot ? 'land-left-mask' : 'land-right-mask'; // 1.dönme sağ, 2.dönme sol
+        if (stripOpen) {
+          if (el.id === hideSide) { try { toggleLandSwipeStripByO(); } catch(_) {} }
+          // ters tarafta şerit açıksa kapatma yapma
+        } else {
+          showLandscapeSwipeToast();
+        }
       }
     }, {passive:true});
   });
