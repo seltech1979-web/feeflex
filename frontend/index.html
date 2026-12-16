@@ -7495,12 +7495,12 @@ function toggleMovieLandscapeMode() {
       } catch(_) {}
     } else if (!isRot180) {
       try { if (modal) modal.classList.add('landscape-rot180'); } catch(_) {}
-      try { const strip=document.getElementById('land-swipe-strip'); if(strip) strip.style.transform='translate(-50%,-50%) rotate(270deg)'; } catch(_) {}
+      try { const strip=document.getElementById('land-swipe-strip'); if(strip) { strip.style.transform='translate(-50%,-50%) rotate(270deg)'; strip.style.left='60vw'; } } catch(_) {}
       try { const o=document.getElementById('land-swipe-o'); if(o){ o.style.top='50%'; o.style.bottom='auto'; o.style.left='10px'; o.style.right='auto'; o.style.transform='translateY(-50%)'; } } catch(_) {}
     } else {
       // 2. durumdayken tekrar basınca 1. duruma dön
       try { if (modal) modal.classList.remove('landscape-rot180'); modal.classList.remove('landscape-swipe-ready'); } catch(_) {}
-      try { const strip=document.getElementById('land-swipe-strip'); if(strip) strip.style.transform='translate(-50%,-50%) rotate(90deg)'; } catch(_) {}
+      try { const strip=document.getElementById('land-swipe-strip'); if(strip) { strip.style.transform='translate(-50%,-50%) rotate(90deg)'; strip.style.left='40vw'; } } catch(_) {}
       try { const o=document.getElementById('land-swipe-o'); if(o){ o.style.top='50%'; o.style.bottom='auto'; o.style.right='10px'; o.style.left='auto'; o.style.transform='translateY(-50%)'; o.style.display='block'; } } catch(_) {}
       try { const mask = document.getElementById('land-swipe-mask'); if (mask) mask.style.display = 'block'; } catch(_) {}
       window.__movieForceLandscape = true;
@@ -12147,7 +12147,7 @@ async function renderFollowedBar() {
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 0 12px !important; }
+            #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #movie-modal-body > .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
             #movie-modal.open.landscape-video.landscape-rot180 .modal-close {
                 top: 10px !important;
