@@ -7687,7 +7687,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=lock1';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=lock2';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
