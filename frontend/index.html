@@ -7687,7 +7687,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=lock2';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=th100';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
@@ -7794,7 +7794,7 @@ document.addEventListener('touchmove', function(){
       if (stripOpen0 && cand.id !== hideSide0) return;
       activeMask = cand; /* x,y touchstart'tan korunur */
     }
-    if(Math.abs(cx-x)>8 || Math.abs(cy-y)>8){
+    if(Math.abs(cx-x)>100 || Math.abs(cy-y)>100){
       const strip = document.getElementById('land-swipe-strip');
       const stripOpen = !!(strip && strip.style.display !== 'none');
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
