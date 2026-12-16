@@ -7672,6 +7672,7 @@ function toggleLandSwipeStripByO(){
     } catch(_) {}
   } catch(_) {}
 }
+setInterval(function(){ try{ if(document.getElementById('movie-modal')?.classList.contains('landscape-video')) showLandCaseDebug(); }catch(_){} }, 400);
 function showLandCaseDebug(){
   try{ try{ syncLandscapeMaskLayers(); }catch(_){}
     let el=document.getElementById('land-case-debug');
