@@ -7532,7 +7532,7 @@ function toggleMovieLandscapeMode() {
         const wasOpen = !!(strip && strip.style.display !== 'none');
         if (strip) { strip.style.transform='translate(-50%,-50%) rotate(270deg)'; strip.style.left='60vw'; strip.style.display = wasOpen ? 'flex' : 'none'; }
         if (modal) { if (wasOpen) modal.classList.add('landscape-swipe-ready'); else modal.classList.remove('landscape-swipe-ready'); }
-        const pb = modal ? modal.querySelector('.player-block') : null; if (pb) pb.style.opacity = wasOpen ? '0.5' : '1';
+        const pb = modal ? modal.querySelector('.player-block') : null; if (pb) pb.style.opacity = wasOpen ? '0.25' : '1';
         const closeBtn = modal ? modal.querySelector('.modal-close') : null;
         if (closeBtn) { if (wasOpen) closeBtn.style.setProperty('display','none','important'); else closeBtn.style.removeProperty('display'); }
       } catch(_) {}
@@ -7547,7 +7547,7 @@ function toggleMovieLandscapeMode() {
         const wasOpen = !!(strip && strip.style.display !== 'none');
         if (strip) { strip.style.transform='translate(-50%,-50%) rotate(90deg)'; strip.style.left='40vw'; strip.style.display = wasOpen ? 'flex' : 'none'; }
         if (modal) { if (wasOpen) modal.classList.add('landscape-swipe-ready'); else modal.classList.remove('landscape-swipe-ready'); }
-        const pb = modal ? modal.querySelector('.player-block') : null; if (pb) pb.style.opacity = wasOpen ? '0.5' : '1';
+        const pb = modal ? modal.querySelector('.player-block') : null; if (pb) pb.style.opacity = wasOpen ? '0.25' : '1';
         const closeBtn = modal ? modal.querySelector('.modal-close') : null;
         if (closeBtn) { if (wasOpen) closeBtn.style.setProperty('display','none','important'); else closeBtn.style.removeProperty('display'); }
       } catch(_) {}
@@ -7746,7 +7746,7 @@ function showLandscapeSwipeToast(){
     m.classList.add('landscape-swipe-ready');
     try{ showLandCaseDebug(); }catch(_){}
     try { syncLandscapeMaskLayers(); } catch(_) {}
-    try { const pb = m.querySelector('.player-block'); if (pb) pb.style.opacity = '0.5'; } catch(_) {}
+    try { const pb = m.querySelector('.player-block'); if (pb) pb.style.opacity = '0.25'; } catch(_) {}
     try {
       const isRot = m.classList.contains('landscape-rot180');
       const closeBtn = m.querySelector('.modal-close');
@@ -12360,7 +12360,7 @@ async function renderFollowedBar() {
                 right: auto !important;
                 left: 10px !important;
             }
-#land-swipe-strip-inner .monthly-card { flex: 0 0 calc((60vw - 20px) * 1.5) !important; width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw + 100px) !important; min-height: calc(60vw + 100px) !important; background: #555 !important; border-radius: 10px !important; overflow: hidden !important; display: inline-flex !important; flex-direction: column !important; justify-content: flex-start !important; }
+#land-swipe-strip-inner .monthly-card { flex: 0 0 calc((60vw - 20px) * 1.5) !important; width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw + 100px) !important; min-height: calc(60vw + 100px) !important; background: transparent !important; border-radius: 10px !important; overflow: hidden !important; display: inline-flex !important; flex-direction: column !important; justify-content: flex-start !important; }
             #land-swipe-strip-inner .monthly-thumb { width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw - 20px) !important; min-height: calc(60vw - 20px) !important; border-radius: 10px !important; object-fit: cover !important; flex: 0 0 auto !important; }
             #land-swipe-strip-inner { scrollbar-width: none; -ms-overflow-style: none; }
             #land-swipe-strip-inner::-webkit-scrollbar { display: none; }
