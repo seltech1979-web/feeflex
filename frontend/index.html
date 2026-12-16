@@ -7660,16 +7660,18 @@ function showLandCaseDebug(){
     let el=document.getElementById('land-case-debug');
     if(!el){ el=document.createElement('div'); el.id='land-case-debug'; el.style.cssText='position:fixed;left:10px;bottom:40px;z-index:10000;background:rgba(0,0,0,.85);color:#ff0;padding:6px 8px;font:12px monospace;border-radius:6px;pointer-events:none;max-width:70vw;'; document.body.appendChild(el); }
     const c = window.__landCase || 0;
+    const m = document.getElementById('movie-modal');
+    const land = !!(m && m.classList.contains('open') && m.classList.contains('landscape-video'));
     const stripOpen = !!(document.getElementById('land-swipe-strip') && document.getElementById('land-swipe-strip').style.display !== 'none');
     let step = '';
-    if (c===0) step = 'kapali';
+    if (c===0) step = 'case0';
     else if (c===2 && !stripOpen) step = 'case2 adim2: sag/sol kaydirma bekleniyor';
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali');
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=58b2073';
     el.textContent = txt;
-    el.style.display = (c ? 'block' : 'none');
+    el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
     const rm=document.getElementById('land-right-mask'); if(rm) rm.textContent='SAG MOR\n'+txt;
   }catch(_){}
