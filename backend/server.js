@@ -3454,6 +3454,12 @@ app.post("/api/follows", async (req, res) => {
         const creatorUid = followed_pi_uid ? String(followed_pi_uid).trim() : null;
         if (!creatorName && !creatorUid) return res.status(400).json({ success: false, error: "followed_creator veya followed_pi_uid gerekli." });
 
+        const selfByUid = creatorUid && String(user.uid) === creatorUid;
+        const selfByName = !creatorUid && creatorName && String(user.username || '').trim().toLowerCase() === creatorName.toLowerCase();
+        if (selfByUid || selfByName) {
+            return res.status(400).json({ success: false, error: "Kendini takip edemezsin." });
+        }
+
         if (creatorUid) {
             const existingByUid = await pool.query(
                 `select id from user_follows where follower_id = $1 and followed_pi_uid = $2 limit 1`,
