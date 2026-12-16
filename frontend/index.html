@@ -4861,6 +4861,41 @@ function getMonthlyTopRankMap() {
 }
 
 
+function openMovieFromLandStrip(id){
+  try {
+    const modal = document.getElementById('movie-modal');
+    const strip = document.getElementById('land-swipe-strip');
+    const stripOpen = !!(strip && strip.style.display !== 'none');
+    const inLandscape = !!(modal && modal.classList.contains('open') && modal.classList.contains('landscape-video'));
+    if (!(inLandscape && stripOpen)) { openMovie(id); return; }
+    window.__landStripLoading = true;
+    window.__openMovieKeepLandscape = true;
+    try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=true; tgl.style.pointerEvents='none'; tgl.style.opacity='0.5'; } } catch(_) {}
+    try { const closeBtn = modal ? modal.querySelector('.modal-close') : null; if(closeBtn){ closeBtn.style.pointerEvents='none'; closeBtn.style.opacity='0.4'; closeBtn.style.display='none'; } } catch(_) {}
+    Promise.resolve(openMovie(id)).then(function(){
+      const m = document.getElementById('movie-modal');
+      const ok = !!(m && m.classList.contains('open') && m.classList.contains('landscape-video') && String(currentMovieId||'') === String(id||''));
+      if (ok) {
+        // doğru yüklendi: şeridi kapat, case adım 0/step2'ye dön
+        try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
+        try { if(m) m.classList.remove('landscape-swipe-ready'); } catch(_) {}
+        try { const pb=m?m.querySelector('.player-block'):null; if(pb) pb.style.opacity='1'; } catch(_) {}
+        try { const closeBtn=m?m.querySelector('.modal-close'):null; if(closeBtn){ closeBtn.style.removeProperty('display'); closeBtn.style.pointerEvents=''; closeBtn.style.opacity=''; } } catch(_) {}
+      } else {
+        // yüklenemedi/doğrulanamadı: şeridi kapat
+        try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
+        try { if(modal) modal.classList.remove('landscape-swipe-ready'); } catch(_) {}
+      }
+    }).catch(function(){
+      try { const st=document.getElementById('land-swipe-strip'); if(st) st.style.display='none'; } catch(_) {}
+    }).finally(function(){
+      window.__landStripLoading = false;
+      try { const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=false; tgl.style.pointerEvents=''; tgl.style.opacity=''; } } catch(_) {}
+      try { const m=document.getElementById('movie-modal'); const closeBtn=m?m.querySelector('.modal-close'):null; if(closeBtn){ closeBtn.style.pointerEvents=''; closeBtn.style.opacity=''; if(!(m&&m.classList.contains('landscape-swipe-ready'))) closeBtn.style.removeProperty('display'); } } catch(_) {}
+      try{ showLandCaseDebug(); }catch(_){}
+    });
+  } catch(_) { window.__landStripLoading = false; try { openMovie(id); } catch(__) {} }
+}
 function renderLandscapeStripForMovieModal() {
   const inner = document.getElementById('land-swipe-strip-inner');
   if (!inner) return;
@@ -4884,7 +4919,7 @@ function renderLandscapeStripForMovieModal() {
       : '<div style="width:40px;height:40px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:14px;color:#e8d5a3;">?</div>';
     const views = formatCompactCount(m.view_count || 0);
     const creator = escapeHtml(String(m.creator_username || m.creator_pi_uid || ''));
-    return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
+    return '<div class="monthly-card" onclick="openMovieFromLandStrip(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
       + '<span class="monthly-rank">' + (idx+1) + '</span>'
       + img
       + '<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 4px 2px 4px;margin:0;background:transparent;min-height:38px;">'
@@ -6863,20 +6898,29 @@ function showPayoutWalletRequired(action) {
 }
 
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
-    try { window.__movieOrientDebugKey = null; window.__movieForceLandscape = false;
-    window.__landCase = 0; } catch(_) {}
+    const keepLandscape = !!window.__openMovieKeepLandscape;
+    window.__openMovieKeepLandscape = false;
+    try {
+      window.__movieOrientDebugKey = null;
+      if (!keepLandscape) {
+        window.__movieForceLandscape = false;
+        window.__landCase = 0;
+      }
+    } catch(_) {}
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
     const _els = getMovieModalEls();
     const modal = _els.modal || document.getElementById("movie-modal");
     const body = _els.body || document.getElementById("movie-modal-body");
     if (activeMovieModalKey === 'my') { currentMyVidDetailId = String(id || ''); }
-    try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
+    try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) { if (!(keepLandscape && modal && modal.classList.contains('landscape-video'))) dc.style.display = ''; } } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
-    const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
-    modal.style.padding = (headerH + 2) + 'px 10px 10px';
-    const modalCard = modal.querySelector('.modal-card');
-    if (modalCard) { modalCard.style.minHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; modalCard.style.maxHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; }
+    if (!(keepLandscape && modal && modal.classList.contains('landscape-video'))) {
+      const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
+      modal.style.padding = (headerH + 2) + 'px 10px 10px';
+      const modalCard = modal.querySelector('.modal-card');
+      if (modalCard) { modalCard.style.minHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; modalCard.style.maxHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; }
+    }
 
     currentMovieId = id;
     currentTrailerOnly = trailerOnly === true;
@@ -7117,7 +7161,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 : '') +
             '<div class="modal-actions">' + action + '</div>' +
             credit +
-            '<div class="inline-comments" id="inline-comments">' +
+            '<div class="inline-comments" id="inline-comments" style="display:none">' +
                 '<h3 class="inline-comments-title">' + escapeHtml(t("comments_title")) + '</h3>' +
                 '<div id="inline-comments-list" class="inline-comments-list"><p class="muted">' + escapeHtml(t("comment_empty")) + '</p></div>' +
                 '<div class="comments-composer inline-comments-composer">' +
