@@ -12148,6 +12148,10 @@ async function renderFollowedBar() {
             #land-swipe-strip-inner { scrollbar-width: none; -ms-overflow-style: none; }
             #land-swipe-strip-inner::-webkit-scrollbar { display: none; }
             #movie-modal.open.landscape-video .video-mask-q { display: none !important; }
+            #movie-modal.open.landscape-video #land-left-mask,
+            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:25%; background:#6a1b9a; z-index:210; pointer-events:none; }
+            #movie-modal.open.landscape-video #land-left-mask { left:0; }
+            #movie-modal.open.landscape-video #land-right-mask { right:0; }
             #movie-modal.open.landscape-video #movie-nav-prev,
             #movie-modal.open.landscape-video #movie-nav-next { display: none !important; pointer-events: none !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #movie-landscape-toggle {
@@ -12688,6 +12692,8 @@ async function renderFollowedBar() {
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:6;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">⤢</button>
             <div id="movie-modal-body"></div>
+            <div id="land-left-mask" style="display:none;"></div>
+            <div id="land-right-mask" style="display:none;"></div>
             <div id="land-swipe-strip" style="display:none;position:fixed;top:50%;left:40vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;z-index:220;width:100vh;height:80vw;padding:0 12px 30vw 12px;border-radius:0;overflow-x:auto;overflow-y:hidden;background:red;backdrop-filter:blur(2px);gap:10px;align-items:flex-start;white-space:nowrap;scrollbar-width:none;-ms-overflow-style:none;">
               <div id="land-swipe-strip-inner" class="monthly-strip" style="display:contents;"><div class="land-swipe-card" style="display:inline-flex;flex-direction:column;justify-content:flex-start;width:calc((60vw - 20px) * 1.5);height:60vw;min-height:60vw;align-self:stretch;background:#555;border:none;flex:0 0 auto;overflow:hidden;">
     <div style="width:calc((60vw - 20px) * 1.5);height:calc(60vw - 20px);min-height:calc(60vw - 20px);border-radius:10px;background:#333 url('https://picsum.photos/300/450?random=1') center/cover no-repeat;flex:0 0 auto;"></div>
