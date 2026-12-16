@@ -11228,9 +11228,10 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     var myUid = String((typeof currentUserId !== 'undefined' && currentUserId) ? currentUserId : '').trim();
     var targetUid = String(piUid || '').trim();
     if (myUid && targetUid && myUid === targetUid) {
+        alert("Bu sensin");
         return;
     }
-    var currently = isCreatorFollowed(name, piUid);
+        var currently = isCreatorFollowed(name, piUid);
     // cache bayat olabilir; unfollow yanlÄ±ÅŸlÄ±kla follow'a dÃ¶nÃ¼ÅŸmesin diye sunucudan tazele
     if (!currently) {
         await getFollowedCreators();
