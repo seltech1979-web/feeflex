@@ -7800,8 +7800,7 @@ function showLandSwipeDebug(msg){
     let el=document.getElementById('land-swipe-debug');
     if(!el){ el=document.createElement('div'); el.id='land-swipe-debug'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:10000;background:rgba(0,0,0,.8);color:#0f0;padding:6px 8px;font:12px monospace;border-radius:6px;pointer-events:none;'; document.body.appendChild(el); }
     el.textContent=msg;
-    el.style.display='block';
-    clearTimeout(window.__landDbgT); window.__landDbgT=setTimeout(function(){ el.style.display='none'; },1200);
+    el.style.display='none';
   }catch(_){}
 }
 function showLandscapeSwipeToast(){
