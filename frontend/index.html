@@ -7629,7 +7629,7 @@ function syncMovieModalLayout(modalId) {
             modal.classList.toggle('landscape-video', isLandscapeVideo);
             const tgl = document.getElementById('movie-landscape-toggle') || (modal.classList.contains('open') ? ensureMovieLandscapeToggle() : null);
             if (tgl) {
-              tgl.style.display = (!isMyUserGrid && modal.classList.contains('open')) ? 'inline-flex' : 'none';
+              tgl.style.display = (!isMyUserGrid && modal.classList.contains('open') && (!!modal.querySelector('.player-block') || isLandscapeVideo)) ? 'inline-flex' : 'none';
               tgl.textContent = isLandscapeVideo ? '⛶' : '⤢';
               const card = modal.querySelector('.modal-card');
               const pb = modal.querySelector('.player-block');
