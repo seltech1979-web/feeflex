@@ -7687,7 +7687,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=oneactor';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=recover';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
@@ -7780,12 +7780,23 @@ document.addEventListener('touchmove', function(){
     }
   }
   function onMove(cx,cy){
-    if(!activeMask) return;
-    if(Math.abs(cx-x)>10 || Math.abs(cy-y)>10){
+    const m=document.getElementById('movie-modal');
+    if(!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) { activeMask=null; return; }
+    if(!activeMask){
+      // touchstart kaçtıysa hareket noktasından maskeyi yakala
+      const cand = maskAt(cx,cy);
+      if(!cand) return;
+      const strip0 = document.getElementById('land-swipe-strip');
+      const stripOpen0 = !!(strip0 && strip0.style.display !== 'none');
+      const isRot0 = !!(m.classList.contains('landscape-rot180'));
+      const hideSide0 = isRot0 ? 'land-left-mask' : 'land-right-mask';
+      if (stripOpen0 && cand.id !== hideSide0) return;
+      activeMask = cand; x = cx; y = cy; return;
+    }
+    if(Math.abs(cx-x)>8 || Math.abs(cy-y)>8){
       const strip = document.getElementById('land-swipe-strip');
       const stripOpen = !!(strip && strip.style.display !== 'none');
-      const m = document.getElementById('movie-modal');
-      const isRot = !!(m && m.classList.contains('landscape-rot180'));
+      const isRot = !!(m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
       if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
       const name = (activeMask.id==='land-right-mask') ? 'ust algilandi(g)' : 'alt algilandi(g)';
