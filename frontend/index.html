@@ -7167,7 +7167,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 : '') +
             '<div class="modal-actions">' + action + '</div>' +
             credit +
-            '<div class="inline-comments" id="inline-comments" style="display:none">' +
+            '<div class="inline-comments" id="inline-comments">' +
                 '<h3 class="inline-comments-title">' + escapeHtml(t("comments_title")) + '</h3>' +
                 '<div id="inline-comments-list" class="inline-comments-list"><p class="muted">' + escapeHtml(t("comment_empty")) + '</p></div>' +
                 '<div class="comments-composer inline-comments-composer">' +
@@ -9132,7 +9132,9 @@ async function handleAvatarUpload(input) {
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Avatar yüklenemedi.');
-        loadProfile();
+        if (data.avatarUrl) currentUserAvatar = String(data.avatarUrl);
+        try { updateLoginButton(); } catch (_) {}
+        await loadProfile();
     } catch (err) {
         alert(err.message || 'Avatar yüklenemedi.');
     } finally {
