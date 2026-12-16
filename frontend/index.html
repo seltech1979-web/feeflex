@@ -7687,7 +7687,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=th100';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=lock3';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
@@ -7729,9 +7729,7 @@ function showLandscapeSwipeToast(){
     if (mask) mask.style.display = 'block';
   } catch(_) {}
 }
-document.addEventListener('touchmove', function(){
-  try { showLandscapeSwipeToast(); } catch(_) {}
-}, {passive:true});
+// removed: global touchmove was reopening strip during same gesture
 (function bindLandExtScroll(){
   const ext = document.getElementById('land-swipe-strip-ext');
   const inner = document.getElementById('land-swipe-strip-inner');
@@ -7739,7 +7737,7 @@ document.addEventListener('touchmove', function(){
   ext.dataset.bound = '1';
   let startX=0, startY=0, startSL=0;
   ext.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; startX=t.clientX; startY=t.clientY; startSL=inner.scrollLeft; }, {passive:true});
-  ext.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; const dx=t.clientX-startX; const dy=t.clientY-startY; inner.scrollLeft = startSL - dx; if(Math.abs(dx)>10 || Math.abs(dy)>10){ try{ showLandscapeSwipeToast(); }catch(_){} } }, {passive:true});
+  ext.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; const dx=t.clientX-startX; const dy=t.clientY-startY; inner.scrollLeft = startSL - dx; }, {passive:true});
 })();
 (function bindLandStripSwipeDebug(){
   const strip=document.getElementById('land-swipe-strip');
@@ -7842,7 +7840,7 @@ document.addEventListener('touchmove', function(){
   const bindTargets = targets.length ? targets : [mask];
   bindTargets.forEach(function(el){
     el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; }, {passive:true});
-    el.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){ showLandscapeSwipeToast(); } }, {passive:true});
+    el.addEventListener('touchmove', function(e){ /* disabled */ }, {passive:true});
   });
 })();
 window.addEventListener('orientationchange', function(){
