@@ -7691,11 +7691,11 @@ document.addEventListener('touchmove', function(){
   els.forEach(function(el){
     if(el.dataset.boundSwipe==='1') return;
     el.dataset.boundSwipe='1';
-    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ showLandSwipeDebug('touchstart'); }catch(_){} }, {passive:true});
+    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ const name = (el.id==='land-right-mask') ? 'üst touchstart' : 'alt touchstart'; showLandSwipeDebug(name); }catch(_){} }, {passive:true});
     el.addEventListener('touchmove', function(e){
       const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
       if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){
-        showLandSwipeDebug('algılandı');
+        const __dbgName = (el.id==='land-right-mask') ? 'üst algılandı' : 'alt algılandı'; showLandSwipeDebug(__dbgName);
         const strip = document.getElementById('land-swipe-strip');
         const stripOpen = !!(strip && strip.style.display !== 'none');
         if (stripOpen) { try { toggleLandSwipeStripByO(); } catch(_) {} }
