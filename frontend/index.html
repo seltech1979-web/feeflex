@@ -7731,6 +7731,50 @@ document.addEventListener('touchmove', function(){
   strip.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ showLandSwipeDebug('strip touchstart'); }catch(_){} }, {passive:true});
   strip.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; if(Math.abs(t.clientX-x)>10||Math.abs(t.clientY-y)>10){ try{ showLandSwipeDebug('strip algılandı'); }catch(_){} const stripOpen = strip.style.display !== 'none'; if(stripOpen){ try{ toggleLandSwipeStripByO(); }catch(_){} } } }, {passive:true});
 })();
+
+(function bindLandGlobalSwipeFallback(){
+  if (window.__landGlobalSwipeBound) return;
+  window.__landGlobalSwipeBound = true;
+  let x=0,y=0,activeMask=null;
+  function maskAt(cx,cy){
+    const ids=['land-left-mask','land-right-mask'];
+    for (const id of ids){
+      const el=document.getElementById(id); if(!el) continue;
+      const st=getComputedStyle(el);
+      if(st.display==='none' || st.visibility==='hidden') continue;
+      const r=el.getBoundingClientRect();
+      if(cx>=r.left && cx<=r.right && cy>=r.top && cy<=r.bottom) return el;
+    }
+    return null;
+  }
+  function onStart(cx,cy){
+    const m=document.getElementById('movie-modal');
+    if(!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) { activeMask=null; return; }
+    activeMask = maskAt(cx,cy);
+    x=cx; y=cy;
+    if(activeMask){ try{ showLandSwipeDebug((activeMask.id==='land-right-mask'?'üst':'alt')+' touchstart(g)'); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+'touchstart(g)'; }catch(_){} }
+  }
+  function onMove(cx,cy){
+    if(!activeMask) return;
+    if(Math.abs(cx-x)>10 || Math.abs(cy-y)>10){
+      const name = (activeMask.id==='land-right-mask') ? 'üst algılandı(g)' : 'alt algılandı(g)';
+      try{ showLandSwipeDebug(name); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+name; }catch(_){}
+      const strip = document.getElementById('land-swipe-strip');
+      const stripOpen = !!(strip && strip.style.display !== 'none');
+      const m = document.getElementById('movie-modal');
+      const isRot = !!(m && m.classList.contains('landscape-rot180'));
+      const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
+      if (stripOpen) {
+        if (activeMask.id === hideSide) { try { toggleLandSwipeStripByO(); } catch(_) {} }
+      } else {
+        showLandscapeSwipeToast();
+      }
+      activeMask=null;
+    }
+  }
+  document.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; onStart(t.clientX,t.clientY); }, {passive:true,capture:true});
+  document.addEventListener('touchmove', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; onMove(t.clientX,t.clientY); }, {passive:true,capture:true});
+})();
 (function bindLandPurpleSwipe(){
   const els=[document.getElementById('land-left-mask'),document.getElementById('land-right-mask')].filter(Boolean);
   let x=0,y=0;
