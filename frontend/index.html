@@ -7674,12 +7674,9 @@ document.addEventListener('touchmove', function(){
     el.addEventListener('touchmove', function(e){
       const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
       if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){
-        const m=document.getElementById('movie-modal');
-        const isRot = !!(m && m.classList.contains('landscape-rot180'));
-        const left=document.getElementById('land-left-mask');
-        const right=document.getElementById('land-right-mask');
-        const circleSide = isRot ? left : right;
-        if (el === circleSide) { try { toggleLandSwipeStripByO(); } catch(_) {} }
+        const strip = document.getElementById('land-swipe-strip');
+        const stripOpen = !!(strip && strip.style.display !== 'none');
+        if (stripOpen) { try { toggleLandSwipeStripByO(); } catch(_) {} }
         else { showLandscapeSwipeToast(); }
       }
     }, {passive:true});
