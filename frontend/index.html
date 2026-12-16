@@ -7788,9 +7788,9 @@ function showLandCaseDebug(){
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
     const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=cntfmt';
     el.textContent = txt;
-    el.style.display = (land ? 'block' : 'none');
-    const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
-    const rm=document.getElementById('land-right-mask'); if(rm) rm.textContent='SAG MOR\n'+txt;
+    el.style.display = 'none';
+    const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='';
+    const rm=document.getElementById('land-right-mask'); if(rm) rm.textContent='';
   }catch(_){}
 }
 function showLandSwipeDebug(msg){
