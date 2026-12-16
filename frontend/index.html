@@ -7771,7 +7771,7 @@ function showStripLoadDebug(msg){
     let el=document.getElementById('strip-load-debug');
     if(!el){ el=document.createElement('div'); el.id='strip-load-debug'; el.style.cssText='position:fixed;left:10px;bottom:70px;z-index:10001;background:rgba(0,0,0,.85);color:#0ff;padding:6px 8px;font:12px monospace;border-radius:6px;pointer-events:none;max-width:70vw;white-space:pre-wrap;'; document.body.appendChild(el); }
     el.textContent = String(msg||'');
-    el.style.display = msg ? 'block' : 'none';
+    el.style.display = 'none'; // geçici gizli
   }catch(_){}
 }
 function showLandCaseDebug(){
