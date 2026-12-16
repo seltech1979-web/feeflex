@@ -11228,9 +11228,10 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     var myUid = String((typeof currentUserId !== 'undefined' && currentUserId) ? currentUserId : '').trim();
     var targetUid = String(piUid || '').trim();
     if (myUid && targetUid && myUid === targetUid) {
+        alert("Bu sensin");
         return;
     }
-    var currently = isCreatorFollowed(name, piUid);
+        var currently = isCreatorFollowed(name, piUid);
     // cache bayat olabilir; unfollow yanlışlıkla follow'a dönüşmesin diye sunucudan tazele
     if (!currently) {
         await getFollowedCreators();
@@ -11256,13 +11257,14 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
     }
     const ok = await saveFollowedCreator(name, !currently, avatar, piUid);
     if (!ok) return;
-    if (el) el.classList.toggle('followed', !currently);
+    await getFollowedCreators(); // sunucu gercegiyle senkronla
+    const nowFollowing = isCreatorFollowed(name, piUid);
+    if (el) el.classList.toggle('followed', nowFollowing);
     var nameSpan = el ? el.querySelector('.creator-name') : null;
     if (nameSpan) {
-        nameSpan.classList.toggle('followed', !currently);
-        nameSpan.style.color = !currently ? '#7ee0a0' : '';
+        nameSpan.classList.toggle('followed', nowFollowing);
+        nameSpan.style.color = nowFollowing ? '#7ee0a0' : '';
     } else if (el && el.tagName === 'BUTTON') {
-        const nowFollowing = !currently;
         el.textContent = nowFollowing ? 'Takip Ediliyor' : 'Takip Et';
         el.style.background = nowFollowing ? '#7ee0a0' : '#3a2e52';
         el.style.color = nowFollowing ? '#0b2515' : '#fff';
@@ -11321,7 +11323,10 @@ async function renderFollowedBar() {
         var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         var uidRaw = String(pid || '').trim();
         var safeUid = uidRaw.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        var isSel = followedCreatorFilterUid ? (uidRaw && followedCreatorFilterUid === uidRaw) : (!!followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase());
+        var sameNameCount = followed.filter(function(x){ return String((x&&x.n)||'').toLowerCase() === String(name).toLowerCase(); }).length;
+        var isSel = followedCreatorFilterUid
+            ? (uidRaw && followedCreatorFilterUid === uidRaw)
+            : (!!followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase() && sameNameCount <= 1);
         var avatarHtml = avatar
             ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
             : initial;
