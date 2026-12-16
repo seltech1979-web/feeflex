@@ -7373,7 +7373,7 @@ function navigateMovieModalRight() {
 }
 
 function navigateMovieModal(step) {
-    window.__landCase = 0; window.__movieForceLandscape = false;
+    resetLandscapeCaseState();
     if (!currentMovieId) return;
     const ids = getVisibleMovieIds();
     if (!ids.length) return;
@@ -7627,6 +7627,17 @@ function syncLandscapeMaskLayers(){
     if (right) right.style.zIndex = '230';
   } catch(_) {}
 }
+function resetLandscapeCaseState(){
+  window.__landCase = 0;
+  window.__movieForceLandscape = false;
+}
+document.addEventListener('click', function(e){
+  try {
+    if (e.target && e.target.closest && e.target.closest('header') && e.target.closest('button,a,[role="button"]')) {
+      resetLandscapeCaseState();
+    }
+  } catch(_) {}
+}, true);
 function toggleLandSwipeStripByO(){
   try {
     const strip = document.getElementById('land-swipe-strip');
