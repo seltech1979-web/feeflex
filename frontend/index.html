@@ -7366,7 +7366,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                         ytLastTick = now;
                     }
                 }, 1000);
-                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } } };
+                window.__feeflixStartYtCounting = startYtCounting;
+                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } window.__feeflixStartYtCounting = null; } };
             }
         }
 
@@ -7800,6 +7801,21 @@ function showLandSwipeDebug(msg){
     el.textContent=msg;
     el.style.display='none';
   }catch(_){}
+}
+function startIframeVideo(btn){
+  try{
+    const wrap = btn && btn.closest ? btn.closest('.player-wrap') : null;
+    const iframe = wrap ? wrap.querySelector('iframe') : (document.querySelector('#movie-modal iframe.player') || null);
+    if (iframe) {
+      const src = iframe.getAttribute('src') || '';
+      if (src && src.indexOf('autoplay=1') === -1) {
+        iframe.setAttribute('src', src + (src.indexOf('?')>-1 ? '&' : '?') + 'autoplay=1');
+      }
+      try { iframe.focus(); } catch(_) {}
+    }
+    if (btn) btn.style.display = 'none';
+    try { if (typeof window.__feeflixStartYtCounting === 'function') window.__feeflixStartYtCounting(); } catch(_) {}
+  } catch(_) {}
 }
 function showLandscapeSwipeToast(){
   const now = Date.now();
