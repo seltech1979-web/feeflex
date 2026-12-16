@@ -7686,7 +7686,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=maskfix';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=sidefix';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
@@ -7769,18 +7769,26 @@ document.addEventListener('touchmove', function(){
     if(!m || !m.classList.contains('open') || !m.classList.contains('landscape-video')) { activeMask=null; return; }
     activeMask = maskAt(cx,cy);
     x=cx; y=cy;
-    if(activeMask){ try{ showLandSwipeDebug((activeMask.id==='land-right-mask'?'üst':'alt')+' touchstart(g)'); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+'touchstart(g)'; }catch(_){} }
+    if(activeMask){
+      const strip = document.getElementById('land-swipe-strip');
+      const stripOpen = !!(strip && strip.style.display !== 'none');
+      const isRot = !!(m.classList.contains('landscape-rot180'));
+      const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
+      if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
+      try{ showLandSwipeDebug((activeMask.id==='land-right-mask'?'ust':'alt')+' touchstart(g)'); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+'touchstart(g)'; }catch(_){}
+    }
   }
   function onMove(cx,cy){
     if(!activeMask) return;
     if(Math.abs(cx-x)>10 || Math.abs(cy-y)>10){
-      const name = (activeMask.id==='land-right-mask') ? 'üst algılandı(g)' : 'alt algılandı(g)';
-      try{ showLandSwipeDebug(name); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+name; }catch(_){}
       const strip = document.getElementById('land-swipe-strip');
       const stripOpen = !!(strip && strip.style.display !== 'none');
       const m = document.getElementById('movie-modal');
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
+      if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
+      const name = (activeMask.id==='land-right-mask') ? 'ust algilandi(g)' : 'alt algilandi(g)';
+      try{ showLandSwipeDebug(name); activeMask.textContent=(activeMask.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n')+name; }catch(_){}
       if (stripOpen) {
         if (activeMask.id === hideSide) { try { toggleLandSwipeStripByO(); } catch(_) {} }
       } else {
@@ -7798,19 +7806,30 @@ document.addEventListener('touchmove', function(){
   els.forEach(function(el){
     if(el.dataset.boundSwipe==='1') return;
     el.dataset.boundSwipe='1';
-    el.addEventListener('touchstart', function(e){ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return; x=t.clientX; y=t.clientY; try{ const name = (el.id==='land-right-mask') ? 'üst touchstart' : 'alt touchstart'; showLandSwipeDebug(name); el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + name; }catch(_){} }, {passive:true});
+    el.addEventListener('touchstart', function(e){
+      const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+      const strip = document.getElementById('land-swipe-strip');
+      const stripOpen = !!(strip && strip.style.display !== 'none');
+      const m = document.getElementById('movie-modal');
+      const isRot = !!(m && m.classList.contains('landscape-rot180'));
+      const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
+      if (stripOpen && el.id !== hideSide) return; // case2: sol yok, case3: sag yok
+      x=t.clientX; y=t.clientY;
+      try{ const name = (el.id==='land-right-mask') ? 'ust touchstart' : 'alt touchstart'; showLandSwipeDebug(name); el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + name; }catch(_){}
+    }, {passive:true});
     el.addEventListener('touchmove', function(e){
       const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+      const strip = document.getElementById('land-swipe-strip');
+      const stripOpen = !!(strip && strip.style.display !== 'none');
+      const m = document.getElementById('movie-modal');
+      const isRot = !!(m && m.classList.contains('landscape-rot180'));
+      const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
+      if (stripOpen && el.id !== hideSide) return; // case2: sol yok, case3: sag yok
       if(Math.abs(t.clientX-x)>10 || Math.abs(t.clientY-y)>10){
-        const __dbgName = (el.id==='land-right-mask') ? 'üst algılandı' : 'alt algılandı'; showLandSwipeDebug(__dbgName); try{ el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + __dbgName; }catch(_){}
-        const strip = document.getElementById('land-swipe-strip');
-        const stripOpen = !!(strip && strip.style.display !== 'none');
-        const m = document.getElementById('movie-modal');
-        const isRot = !!(m && m.classList.contains('landscape-rot180'));
-        const hideSide = isRot ? 'land-left-mask' : 'land-right-mask'; // 1.dönme sağ, 2.dönme sol
+        const __dbgName = (el.id==='land-right-mask') ? 'ust algilandi' : 'alt algilandi';
+        try{ showLandSwipeDebug(__dbgName); el.textContent = (el.id==='land-right-mask'?'SAG MOR\n':'SOL MOR\n') + __dbgName; }catch(_){}
         if (stripOpen) {
           if (el.id === hideSide) { try { toggleLandSwipeStripByO(); } catch(_) {} }
-          // ters tarafta şerit açıksa kapatma yapma
         } else {
           showLandscapeSwipeToast();
         }
