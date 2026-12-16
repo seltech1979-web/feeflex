@@ -11319,8 +11319,9 @@ async function renderFollowedBar() {
         if (!avatar && name) avatar = followedAvatarCache[name] || '';
         var initial = name.charAt(0).toUpperCase();
         var safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        var safeUid = String(pid || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        var isSel = (followedCreatorFilterUid && pid && followedCreatorFilterUid === String(pid)) || (!followedCreatorFilterUid && followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase());
+        var uidRaw = String(pid || '').trim();
+        var safeUid = uidRaw.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        var isSel = followedCreatorFilterUid ? (uidRaw && followedCreatorFilterUid === uidRaw) : (!!followedCreatorFilter && followedCreatorFilter.toLowerCase() === String(name).toLowerCase());
         var avatarHtml = avatar
             ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
             : initial;
