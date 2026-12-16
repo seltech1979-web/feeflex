@@ -4670,6 +4670,24 @@ async function startSubscription(btnEl) {
 
 // ---- Film kataloğu ----
 
+function formatCompactCount(n) {
+    n = Number(n || 0);
+    if (!isFinite(n) || n < 0) n = 0;
+    if (n < 1000) return String(Math.round(n));
+    if (n < 1000000) {
+        const v = n / 1000;
+        const t = v >= 10 ? String(Math.round(v)) : String(v.toFixed(1)).replace(/.0$/, '').replace('.', ',');
+        return t + 'B';
+    }
+    if (n < 1000000000) {
+        const v = n / 1000000;
+        const t = v >= 10 ? String(Math.round(v)) : String(v.toFixed(1)).replace(/.0$/, '').replace('.', ',');
+        return t + 'M';
+    }
+    const v = n / 1000000000;
+    const t = v >= 10 ? String(Math.round(v)) : String(v.toFixed(1)).replace(/.0$/, '').replace('.', ',');
+    return t + 'Mr';
+}
 function formatDuration(seconds) {
     if (!seconds) return "";
 
@@ -4864,7 +4882,7 @@ function renderLandscapeStripForMovieModal() {
     const avatarHtml = avatar
       ? '<img src="' + avatar + '" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;display:block;">'
       : '<div style="width:30px;height:30px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:12px;color:#e8d5a3;">?</div>';
-    const views = Number(m.view_count || 0);
+    const views = formatCompactCount(m.view_count || 0);
     return '<div class="monthly-card" onclick="openMovie(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
       + '<span class="monthly-rank">' + (idx+1) + '</span>'
       + img
@@ -7709,7 +7727,7 @@ function showLandCaseDebug(){
     else if (c===2 && stripOpen) step = 'case2 adim3: SAG mor kaydirma bekleniyor (serit kapat)';
     else if (c===3 && !stripOpen) step = 'case3 adim2: sag/sol kaydirma bekleniyor';
     else if (c===3 && stripOpen) step = 'case3 adim3: SOL mor kaydirma bekleniyor (serit kapat)';
-    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=nogap';
+    const txt = step + ' | strip=' + (stripOpen?'acik':'kapali') + ' | v=cntfmt';
     el.textContent = txt;
     el.style.display = (land ? 'block' : 'none');
     const lm=document.getElementById('land-left-mask'); if(lm) lm.textContent='SOL MOR\n'+txt;
