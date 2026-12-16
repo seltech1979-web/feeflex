@@ -11226,8 +11226,8 @@ async function toggleFollowCreator(name, el, avatar, piUid) {
         return;
     }
     var currently = isCreatorFollowed(name, piUid);
-    // cache boşsa sunucudan tazele
-    if (!currently && followedCreatorNames.size === 0 && (typeof followedCreatorIds === 'undefined' || followedCreatorIds.size === 0)) {
+    // cache bayat olabilir; unfollow yanlışlıkla follow'a dönüşmesin diye sunucudan tazele
+    if (!currently) {
         await getFollowedCreators();
         currently = isCreatorFollowed(name, piUid);
     }
