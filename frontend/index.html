@@ -7026,18 +7026,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     } catch(_) {}
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
-    // Profil gridinden film detayina gecildiyse, kapaninca grid'e donmek icin durumu sakla.
-    if (activeMovieModalKey === 'my') {
-        window.__returnToMyGridAfterMovieClose = !!(window._myUserModalOpen);
-        window.__returnToCreatorGridAfterMovieClose = (!window._myUserModalOpen && !!window.__creatorProfileModalOpen)
-            ? { name: String(followedCreatorFilter || ''), uid: String(followedCreatorFilterUid || ''), avatar: '' }
-            : null;
-        window._myUserModalOpen = false;
-        window.__creatorProfileModalOpen = false;
-    } else {
-        window.__returnToMyGridAfterMovieClose = false;
-        window.__returnToCreatorGridAfterMovieClose = null;
-    }
     const _els = getMovieModalEls();
     const modal = _els.modal || document.getElementById("movie-modal");
     const body = _els.body || document.getElementById("movie-modal-body");
@@ -8224,34 +8212,20 @@ function closeMovie() {
     if (wasOpen) restoreModalFocus();
     activeMovieModalKey = 'main';
     setScreenCode(window.__currentView || 'home');
-    const returnToMyGrid = !!window.__returnToMyGridAfterMovieClose;
-    const returnToCreatorGrid = window.__returnToCreatorGridAfterMovieClose && typeof window.__returnToCreatorGridAfterMovieClose === 'object'
-        ? window.__returnToCreatorGridAfterMovieClose
-        : null;
-    window.__returnToMyGridAfterMovieClose = false;
-    window.__returnToCreatorGridAfterMovieClose = null;
-
-    if (!window.__skipReopenMyUserModal) {
-        if (wasMy && returnToMyGrid) {
-            try { openMyUserModal(); } catch (_) {}
-        } else if (wasMy && returnToCreatorGrid) {
-            try { openCreatorProfileModal(returnToCreatorGrid.name || followedCreatorFilter || '', returnToCreatorGrid.uid || followedCreatorFilterUid || '', returnToCreatorGrid.avatar || ''); } catch (_) {}
-        } else if (wasMy && !wasMyGridOpen) {
-            // Eski davranis: "my" detay kapandiysa profil gridine don
-            try { openMyUserModal(); } catch (_) {}
-        } else {
-            if (wasMyGridOpen) {
-                try { const mm = document.getElementById('movie-modal'); if (mm) mm.classList.remove('open'); } catch (_) {}
-                try { const mymm = document.getElementById('my-movie-modal'); if (mymm) mymm.classList.remove('open'); } catch (_) {}
-                syncBodyScrollLock();
-            }
-            try {
-                const cv = window.__currentView || 'home';
-                document.querySelectorAll('.bottom-item').forEach(function (item) {
-                    item.classList.toggle('active', item.getAttribute('data-view') === cv);
-                });
-            } catch (_) {}
+    if (wasMy && !wasMyGridOpen && !window.__skipReopenMyUserModal) {
+        try { openMyUserModal(); } catch (_) {}
+    } else if (!window.__skipReopenMyUserModal) {
+        if (wasMyGridOpen) {
+            try { const mm = document.getElementById('movie-modal'); if (mm) mm.classList.remove('open'); } catch (_) {}
+            try { const mymm = document.getElementById('my-movie-modal'); if (mymm) mymm.classList.remove('open'); } catch (_) {}
+            syncBodyScrollLock();
         }
+        try {
+            const cv = window.__currentView || 'home';
+            document.querySelectorAll('.bottom-item').forEach(function (item) {
+                item.classList.toggle('active', item.getAttribute('data-view') === cv);
+            });
+        } catch (_) {}
     }
 }
 
@@ -10235,8 +10209,6 @@ function renderUserGridModal(data) {
     window._myUserModalOpen = isSelf;
     window.__creatorProfileModalOpen = !isSelf;
     window.__nextMovieModalKey = null;
-    window.__returnToMyGridAfterMovieClose = false;
-    window.__returnToCreatorGridAfterMovieClose = null;
     setScreenCode('myGrid');
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
