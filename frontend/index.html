@@ -5850,7 +5850,7 @@ function renderHomeMovies() {
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
         const watchedThisMonthCard = isWatchedAnyTime(movie.id);
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? 'lime' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const viewIcon = '<span id="modal-view-icon" style="display:inline-flex;align-items:center;">' + '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? 'lime' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + '</span>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
         const creatorHtml = '';
 
@@ -7397,6 +7397,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                         if (res && res.success) {
                             try { watchedMovieIdsAll.add(String(movie.id)); } catch (_) {}
                             try { watchedMovieIdsThisMonth.add(String(movie.id)); } catch (_) {}
+                            try {
+                                const mvIcon = document.getElementById('modal-view-icon');
+                                if (mvIcon) {
+                                    const svg = mvIcon.querySelector('svg');
+                                    if (svg) svg.setAttribute('stroke', 'lime');
+                                }
+                            } catch (_) {}
                         }
                         if (res && res.counted) {
                             const m = homeMovies.find(function (x) { return x.id === movie.id; });
