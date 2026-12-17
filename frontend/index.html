@@ -7064,6 +7064,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
         modal.classList.add("open");
         try { syncMovieModalLayout(); } catch (_) {}
+        setScreenCode(activeMovieModalKey === 'my' ? 'myMovie' : 'movie');
         syncBodyScrollLock();
         focusModal(modal);
     } else {
@@ -8208,6 +8209,7 @@ function closeMovie() {
     }
     if (wasOpen) restoreModalFocus();
     activeMovieModalKey = 'main';
+    setScreenCode(window.__currentView || 'home');
     if (wasMy && !wasMyGridOpen && !window.__skipReopenMyUserModal) {
         try { openMyUserModal(); } catch (_) {}
     } else if (!window.__skipReopenMyUserModal) {
@@ -9801,6 +9803,7 @@ function closeMyVidDetail() {
   currentMyVidDetailId = null;
   myVidDetailMovie = null;
   window._myVidDetailPlaying = false;
+  if (window._myUserModalOpen) setScreenCode('myGrid');
 }
 function toggleMyVidDetailMenu(e) {
   if (e) e.stopPropagation();
@@ -9932,6 +9935,7 @@ async function openMyVidDetail(movieId) {
   if (menu) menu.style.display = 'none';
   try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
   ov.style.display = 'flex';
+  setScreenCode('myVidDetail');
   try { syncMyVidDetailLayout(); } catch(_) {}
   renderMyVidDetailCard(film);
 
@@ -10044,6 +10048,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     window._myUserModalOpen = false;
     window.__nextMovieModalKey = null;
     window.__creatorProfileModalOpen = true;
+    setScreenCode('creatorProfile');
     window.__pendingCreatorFilterAfterModalClose = { name: creatorName, uid: creatorUid };
     // Tek tık: modal açılır + modal kapanınca ana sayfada bu üreticinin listesi görünsün (eski filtre davranışı)
     followedCreatorFilter = creatorName;
@@ -10205,6 +10210,7 @@ async function openMyUserModal(opts) {
     try { stopMovieVideos(); } catch (_) {}
 
     window._myUserModalOpen = true;
+    setScreenCode('myGrid');
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
     try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
@@ -11208,6 +11214,32 @@ async function loadRevenue() {
 
 // ---- Görünümler (alt menü) ----
 
+const SCREEN_CODES = {
+  home: '#1',
+  movies: '#2',
+  revenue: '#3',
+  profile: '#4',
+  settings: '#5',
+  creator: '#6',
+  moderation: '#7',
+  'creator-apply': '#8',
+  movie: '#20',
+  myGrid: '#21',
+  creatorProfile: '#22',
+  myVidDetail: '#23',
+  comments: '#24',
+  history: '#25',
+  myMovie: '#26',
+  payoutLedger: '#27',
+  notif: '#28'
+};
+function setScreenCode(key) {
+  try {
+    const el = document.getElementById('screen-debug-code');
+    if (el) el.textContent = (SCREEN_CODES[key] || ('#' + String(key)));
+  } catch (_) {}
+}
+
 function showView(view) {
     window.__currentView = view;
     // Alt nav / sayfa geçişinde video modalı kapat
@@ -11230,6 +11262,7 @@ function showView(view) {
         "creator-apply": document.getElementById("creator-apply"),
         moderation: document.getElementById("moderasyon")
     };
+    setScreenCode(view);
 
     const showHome = view === "home";
 
@@ -12978,6 +13011,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
+            <span id="screen-debug-code" style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
                 <span id="mod-total-badge" class="notif-badge" style="display:none;">0</span>
