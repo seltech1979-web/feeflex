@@ -9869,6 +9869,7 @@ function renderMyVidDetailCard(movie) {
     +     '<button type="button" id="myvid-detail-play-overlay" onclick="playMyVidDetailCard()" aria-label="Oynat" style="position:absolute;inset:0;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;">'
     +       '<span style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;">▶</span>'
     +     '</button>'
+    +     '<button type="button" onclick="event.stopPropagation(); openMyVidDetailLandscape();" aria-label="Yatay video" title="Yatay video" style="position:absolute;right:10px;bottom:10px;z-index:5;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">?</button>'
     +   '</div>'
     +   '<div class="movie-actions">'
     +     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(id) + '\'); setTimeout(function(){ if(currentMyVidDetailId===\'' + escapeHtml(id) + '\' && myVidDetailMovie){ myVidDetailMovie.like_count = Number((homeMovies.find(x=>x.id===\'' + escapeHtml(id) + '\')||myVidDetailMovie).like_count||myVidDetailMovie.like_count||0); renderMyVidDetailCard(myVidDetailMovie);} }, 300);">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>'
@@ -9887,6 +9888,24 @@ function renderMyVidDetailCard(movie) {
   }
 }
 
+function openMyVidDetailLandscape() {
+  const id = String(currentMyVidDetailId || (myVidDetailMovie && myVidDetailMovie.id) || '');
+  if (!id) return;
+  const list = Array.isArray(window.__profileModalMovieIds) ? window.__profileModalMovieIds.filter(Boolean).map(String) : [];
+  modalNavMovieIds = list.length ? list.slice() : [id];
+  try { closeMyVidDetail(); } catch (_) {}
+  try { window.__skipReopenMyUserModal = true; } catch (_) {}
+  Promise.resolve(openMovie(id, false, false, false)).then(function(){
+    try { window.__skipReopenMyUserModal = false; } catch (_) {}
+    try {
+      const m = document.getElementById('movie-modal');
+      if (m && !m.classList.contains('landscape-video')) toggleMovieLandscapeMode();
+    } catch (_) {}
+  }).catch(function(){
+    try { window.__skipReopenMyUserModal = false; } catch (_) {}
+  });
+}
+
 async function openMyVidDetail(movieId) {
   const id = String(movieId||'');
   const d = window.lastProfileData;
@@ -9900,6 +9919,7 @@ async function openMyVidDetail(movieId) {
   const menu = document.getElementById('myvid-detail-menu');
   if (!ov) return;
   if (menu) menu.style.display = 'none';
+  try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
   ov.style.display = 'flex';
   try { syncMyVidDetailLayout(); } catch(_) {}
   renderMyVidDetailCard(film);
@@ -10079,6 +10099,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     movies.sort(function(a,b){
         return String(b.created_at||'').localeCompare(String(a.created_at||''));
     });
+    window.__profileModalMovieIds = movies.map(function(x){ return String(x && x.id || ''); }).filter(Boolean);
 
     try {
     const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
@@ -10188,6 +10209,7 @@ async function openMyUserModal(opts) {
     const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : (t('no_wallet_yet') || 'Cüzdan yok');
     const videos = Array.isArray(d.films) ? d.films.slice() : [];
     videos.sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); });
+    window.__profileModalMovieIds = videos.map(function(x){ return String(x && x.id || ''); }).filter(Boolean);
     const videoCount = Number.isFinite(Number(d.videoCount)) ? Number(d.videoCount) : videos.length;
     const followerCount = Number(d.followerCount || 0);
     const followingCount = Number(d.followingCount || 0);
