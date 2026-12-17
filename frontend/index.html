@@ -9917,6 +9917,116 @@ async function deleteMyFilmFromMyModal(movieId, title) {
     }
 }
 
+async function openCreatorProfileModal(name, uid, avatar) {
+    const creatorName = String(name || '').trim();
+    const creatorUid = String(uid || '').trim();
+    if (!creatorUid && !creatorName) return;
+
+    const modal = document.getElementById('movie-modal');
+    const body = document.getElementById('movie-modal-body');
+    if (!modal || !body) return;
+    try { stopMovieVideos(); } catch (_) {}
+
+    window._myUserModalOpen = false;
+    window.__nextMovieModalKey = null;
+    try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
+
+    const safeName = escapeHtml(creatorName || '?');
+    const initial = escapeHtml((creatorName || '?').charAt(0).toUpperCase());
+    const avatarUrl = String(avatar || (creatorUid ? (followedAvatarCache['uid:' + creatorUid] || '') : '') || followedAvatarCache[creatorName] || '').trim();
+    const avatarHtml = avatarUrl
+        ? '<img src="' + escapeHtml(avatarUrl) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
+        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2a213d;color:#f3ecdf;font-size:34px;font-weight:800;">' + initial + '</div>';
+
+    body.innerHTML = '<div style="padding:24px;text-align:center;color:#cdbfe0;">Y?kleniyor...</div>';
+    modal.classList.add('open');
+
+    let movies = [];
+    try {
+        const token = getSessionToken();
+        const headers = token ? { "Authorization": "Bearer " + token } : {};
+        const params = new URLSearchParams();
+        params.set('lang', currentLang || 'tr');
+        params.set('sort', 'all');
+        params.set('page', '0');
+        params.set('limit', '500');
+        const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
+        const result = await response.json();
+        const list = (response.ok && result && Array.isArray(result.movies)) ? result.movies : [];
+        const fuid = creatorUid;
+        const fc = creatorName.toLowerCase();
+        movies = list.filter(function(m){
+            if (fuid) {
+                const mu = String(m.creator_pi_uid || m.pi_uid || '').trim();
+                if (mu) return mu === fuid;
+                return !!fc && String(m.creator_username || '').toLowerCase() === fc;
+            }
+            return !!fc && String(m.creator_username || '').toLowerCase() === fc;
+        });
+    } catch (_) {
+        movies = [];
+    }
+
+    movies.sort(function(a,b){
+        return String(b.created_at||'').localeCompare(String(a.created_at||''));
+    });
+
+    const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
+    const followed = isCreatorFollowed(creatorName, creatorUid);
+    const followLabel = followed ? (t('unfollow') || 'Takibi B?rak') : (t('follow') || 'Takip Et');
+    const creatorNameJs = creatorName.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+    const creatorUidJs = creatorUid.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+    const avatarJs = avatarUrl.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+
+    const cards = movies.map(function(f){
+        const poster = f.poster_url ? String(f.poster_url) : '';
+        const videoUrl = f.video_url ? String(f.video_url) : '';
+        const title = String(f.title || '');
+        const safeTitle = escapeHtml(title);
+        const idJs = String(f.id || '').replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+        let mediaHtml = '';
+        if (poster) {
+            mediaHtml = '<img src="' + escapeHtml(poster) + '" alt="' + safeTitle + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;background:#241a35;">';
+        } else if (videoUrl) {
+            mediaHtml = '<video src="' + escapeHtml(videoUrl) + '#t=0.1" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;background:#241a35;"></video>';
+        } else {
+            mediaHtml = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#241a35;color:#cdbfe0;font-size:11px;padding:6px;text-align:center;">' + safeTitle + '</div>';
+        }
+        const _topRank = monthlyRankMap[String(f.id || '')];
+        const topBadge = _topRank
+            ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;">Top ' + escapeHtml(String(_topRank)) + '/10</span>'
+            : '';
+        return '<div class="myvid-card" style="width:100%;min-width:0;">'
+            + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
+            +   '<div onclick="openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
+            +   topBadge
+            + '</div>'
+            + '</div>';
+    }).join('');
+
+    body.innerHTML = ''
+        + '<div style="padding:14px 12px 16px;">'
+        +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
+        +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
+        +     '<div style="min-width:0;flex:1;">'
+        +       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
+        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + safeName + '</div>'
+        +         '<button type="button" onclick="closeMovie()" aria-label="Kapat" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
+        +       '</div>'
+        +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
+        +         '<span><strong>' + movies.length + '</strong> <span style="color:#cdbfe0;">video</span></span>'
+        +         '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:12px;font-weight:700;cursor:pointer;">' + escapeHtml(followLabel) + '</button>'
+        +       '</div>'
+        +     '</div>'
+        +   '</div>'
+        +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
+        +   (movies.length
+            ? '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">' + cards + '</div>'
+            : '<div style="padding:20px 0;color:#cdbfe0;font-size:13px;text-align:center;">Video yok</div>')
+        + '</div>';
+}
+
 async function openMyUserModal(opts) {
     const token = getSessionToken();
     if (!token) { const btn = document.getElementById('pi-login-btn'); if (btn) loginWithPi(btn); return; }
@@ -11404,7 +11514,8 @@ async function renderFollowedBar() {
         var avatarHtml = avatar
             ? '<img src="' + escapeHtml(avatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
             : initial;
-        return '<div class="followed-item' + (isSel ? ' selected' : '') + '" title="' + safeName + '" onclick="selectFollowedCreator(this.dataset.name,this.dataset.uid)" data-name="' + safeName + '" data-uid="' + safeUid + '" style="cursor:pointer;">' +
+        var safeAvatar = String(avatar || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        return '<div class="followed-item' + (isSel ? ' selected' : '') + '" title="' + safeName + '" onclick="openCreatorProfileModal(this.dataset.name,this.dataset.uid,this.dataset.avatar)" data-name="' + safeName + '" data-uid="' + safeUid + '" data-avatar="' + safeAvatar + '" style="cursor:pointer;">' +
             '<div class="followed-avatar" style="' + (isSel ? 'border:1px solid #e3b341;box-shadow:0 0 0 1px #160f20,0 0 0 3px lime;' : '') + '">' + avatarHtml + '</div>' +
             '<div class="followed-name" style="' + (isSel ? 'color:#e3b341;font-weight:700;' : '') + '">' + safeName + '</div>' +
             '</div>';
