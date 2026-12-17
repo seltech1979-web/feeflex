@@ -7298,14 +7298,14 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
           const pb = body.querySelector('.player-block');
           const tgl = document.getElementById('movie-landscape-toggle') || ensureMovieLandscapeToggle();
           const __isLandNow = !!(modal && modal.classList.contains('landscape-video'));
-          if (pb && tgl && activeMovieModalKey !== 'my' && !__isLandNow) {
+          if (pb && tgl && !__isLandNow) {
             pb.style.position = 'relative';
-            tgl.textContent = '⛶';
+            tgl.textContent = '?';
             tgl.style.position = 'absolute';
-            tgl.style.top = 'auto';
+            tgl.style.top = '10px';
             tgl.style.left = 'auto';
             tgl.style.right = '10px';
-            tgl.style.bottom = '10px';
+            tgl.style.bottom = 'auto';
             tgl.style.zIndex = '30';
             tgl.style.width = '34px';
             tgl.style.height = '34px';
@@ -7316,48 +7316,14 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             tgl.style.display = 'inline-flex';
             tgl.style.alignItems = 'center';
             tgl.style.justifyContent = 'center';
-            tgl.style.fontSize = '18px'; tgl.style.fontWeight = '700'; tgl.style.textShadow = '0 0 1px currentColor';
+            tgl.style.fontSize = '20px';
+            tgl.style.fontWeight = '700';
             tgl.style.lineHeight = '1';
             tgl.style.padding = '0';
+            tgl.style.cursor = 'pointer';
             pb.appendChild(tgl);
-          }
-          if (__isLandNow) { try { syncMovieModalLayout('movie-modal'); } catch(_) {} }
-          if (pb && activeMovieModalKey !== 'my') {
-            pb.style.position = 'relative';
-            pb.querySelectorAll('.video-mask-q').forEach(function(n){ n.remove(); });
-            let target = pb.querySelector('.player-wrap');
-            if (!target) {
-              const vid = pb.querySelector('video.player');
-              if (vid) {
-                target = document.createElement('div');
-                target.className = 'player-wrap';
-                target.style.position = 'relative';
-                target.style.width = vid.classList.contains('portrait') ? '100%' : '100%';
-                if (vid.classList.contains('portrait')) {
-                  target.style.maxWidth = '380px';
-                  target.style.margin = '0 auto';
-                }
-                vid.parentNode.insertBefore(target, vid);
-                target.appendChild(vid);
-              }
-            }
-            if (!target) target = pb;
-            target.style.position = 'relative';
-            const mk = function(pos){
-              const d = document.createElement('div');
-              d.className = 'video-mask-q';
-              d.style.position = 'absolute';
-              d.style.left = '0';
-              d.style.right = '0';
-              d.style.height = '25%';
-              d.style.background = 'transparent';
-              d.style.zIndex = '20';
-              d.style.pointerEvents = 'auto';
-              if (pos === 'top') d.style.top = '0'; else d.style.bottom = '0';
-              return d;
-            };
-            target.appendChild(mk('top'));
-            target.appendChild(mk('bottom'));
+          } else if (tgl) {
+            tgl.style.display = 'none';
           }
         } catch(_) {}
 
@@ -7940,7 +7906,7 @@ function toggleLandSwipeStripByO(){
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
       const closeBtn = m ? m.querySelector('.modal-close') : null;
       if (closeBtn) closeBtn.style.removeProperty('display');
-      const tgl=document.getElementById('movie-landscape-toggle'); if(tgl && !window.__landStripLoading){ tgl.disabled=false; tgl.style.pointerEvents=''; tgl.style.opacity=''; tgl.style.display='inline-flex'; }
+      const tgl=document.getElementById('movie-landscape-toggle'); if(tgl){ tgl.disabled=false; tgl.style.pointerEvents=''; tgl.style.opacity=''; tgl.style.display='none'; }
       const o = document.getElementById('land-swipe-o');
       if (o) { o.style.top=isRot?'10px':'auto'; o.style.bottom=isRot?'auto':'10px'; o.style.left=isRot?'10px':'auto'; o.style.right=isRot?'auto':'10px'; o.style.transform='none'; o.style.display='none'; }
     } catch(_) {}
@@ -12852,8 +12818,8 @@ async function renderFollowedBar() {
             #movie-modal.open.landscape-video .modal-close {
                 display: flex !important;
                 position: fixed !important;
-                top: auto !important;
-                bottom: 10px !important;
+                top: 10px !important;
+                bottom: auto !important;
                 right: 10px !important;
                 left: auto !important;
                 z-index: 10001 !important;
@@ -12868,10 +12834,10 @@ async function renderFollowedBar() {
                 justify-content: center;
             }
             #movie-modal.open.landscape-video.landscape-rot180 .modal-close {
-                top: 10px !important;
-                bottom: auto !important;
-                right: 10px !important;
-                left: auto !important;
+                top: auto !important;
+                bottom: 10px !important;
+                right: auto !important;
+                left: 10px !important;
             }
             #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close {
                 display: none !important;
@@ -12885,7 +12851,7 @@ async function renderFollowedBar() {
                 z-index: 9999 !important;
                 background: rgba(0,0,0,.85) !important;
             }
-            #movie-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle { display: inline-flex !important; }
+            #movie-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle { display: none !important; }
             #movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: none !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
