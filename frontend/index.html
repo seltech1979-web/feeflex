@@ -7761,18 +7761,16 @@ function toggleMovieLandscapeMode() {
       else {
         // Fallback: player-block iceren gorunur modal/card'i bul
         const pbs = Array.from(document.querySelectorAll('.player-block'));
-        const pb = pbs.find(function(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>20 && r.height>20; }) || pbs.find(function(el){ return !!(el && el.offsetParent !== null); }) || null;
-        const m = pb ? pb.closest('.modal') : null;
+        let pb = pbs.find(function(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>20 && r.height>20; }) || null;
+        if (!pb) pb = pbs.find(function(el){ return !!(el && el.offsetParent !== null); }) || null;
+        if (!pb) pb = pbs[pbs.length-1] || null;
+        let m = pb ? pb.closest('.modal') : null;
+        if (!m) {
+          m = Array.from(document.querySelectorAll('.modal')).find(function(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>50 && r.height>50 && getComputedStyle(el).display !== 'none'; }) || null;
+        }
         if (m && (m.id === 'my-movie-modal' || m.id === 'movie-modal')) {
           modal = m; isMy = (m.id === 'my-movie-modal'); activeMovieModalKey = isMy ? 'my' : 'main';
           if (!m.classList.contains('open')) m.classList.add('open');
-        } else {
-          // Son cared: acik gorunen herhangi bir modal
-          const anyOpen = Array.from(document.querySelectorAll('.modal')).find(function(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>50 && r.height>50 && getComputedStyle(el).display !== 'none'; });
-          if (anyOpen && (anyOpen.id === 'my-movie-modal' || anyOpen.id === 'movie-modal')) {
-            modal = anyOpen; isMy = (anyOpen.id === 'my-movie-modal'); activeMovieModalKey = isMy ? 'my' : 'main';
-            if (!anyOpen.classList.contains('open')) anyOpen.classList.add('open');
-          }
         }
       }
     } catch(_) {}
@@ -11356,7 +11354,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 23; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 24; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13181,7 +13179,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P23</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P24</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
