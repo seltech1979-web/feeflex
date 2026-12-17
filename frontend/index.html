@@ -10029,6 +10029,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try { loadMovies(); } catch (_) {}
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
+    try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
 
     const safeName = escapeHtml(creatorName || '?');
     const initial = escapeHtml((creatorName || '?').charAt(0).toUpperCase());
@@ -10079,6 +10080,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
         return String(b.created_at||'').localeCompare(String(a.created_at||''));
     });
 
+    try {
     const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
     const followed = isCreatorFollowed(creatorName, creatorUid);
     const followLabel = followed ? (t('unfollow') || 'Takibi B?rak') : (t('follow') || 'Takip Et');
@@ -10148,6 +10150,10 @@ async function openCreatorProfileModal(name, uid, avatar) {
             ? '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">' + cards + '</div>'
             : '<div style="padding:20px 0;color:#cdbfe0;font-size:13px;text-align:center;">' + escapeHtml(t('no_videos') || 'No videos') + '</div>')
         + '</div>';
+    } catch (err) {
+        console.error('openCreatorProfileModal render error:', err);
+        body.innerHTML = '<div style="padding:24px;text-align:center;color:#cdbfe0;">' + escapeHtml((t('loading') || 'Loading...')) + '</div>';
+    }
 }
 
 async function openMyUserModal(opts) {
@@ -10169,6 +10175,7 @@ async function openMyUserModal(opts) {
     window._myUserModalOpen = true;
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
+    try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
 
     const u = d.user || {};
     const avatarUrl = String(u.avatarUrl || currentUserAvatar || '').trim();
