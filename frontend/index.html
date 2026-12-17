@@ -7178,7 +7178,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             return '<div class="player-block">' +
                        (label ? '<p class="player-label">' + label + '</p>' : '') +
                        media +
-                       '<div class="watch-timer-debug" style="margin-top:6px;color:#f2c45a;font-size:12px;font-weight:700;">t=0s</div>' +
+                       '<div class="watch-timer-debug" style="margin-top:6px;color:#f2c45a;font-size:12px;font-weight:700;">t=0s | api=-</div>' +
                    '</div>';
         }
 
@@ -7269,7 +7269,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 (activeMovieModalKey === 'my'
                     ? '<span class="rating-summary" id="rating-summary" style="margin-left:auto;">' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ' ' + escapeHtml(t("rating_count_label")) + ')</span>'
                     : '<span class="rating-summary" id="rating-summary">' + escapeHtml(t("rating_avg")) + ' ' + escapeHtml(avgRating.toFixed(1)) + ' (' + escapeHtml(String(ratingCount)) + ' ' + escapeHtml(t("rating_count_label")) + ')</span>') +
-                '<span class="watch-timer-debug" style="margin-left:8px;color:#f2c45a;font-size:12px;font-weight:700;">t=0s</span>' +
+                '<span class="watch-timer-debug" style="margin-left:8px;color:#f2c45a;font-size:12px;font-weight:700;">t=0s | api=-</span>' +
             '</div>';
 
         const actionsHtml =
@@ -7472,7 +7472,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     if (!movie || !movie.id) return;
                     const dur = Number(movie.duration_seconds || 0) || 0;
                     const sec = Math.floor(watchedSeconds || 0);
-                    try { document.querySelectorAll('.watch-timer-debug').forEach(function(el){ el.textContent = 't=' + sec + 's'; }); } catch(_) {}
+                    try { var apiTxt = (window.__feeflixApiDebug || '-'); document.querySelectorAll('.watch-timer-debug').forEach(function(el){ el.textContent = 't=' + sec + 's | api=' + apiTxt; }); } catch(_) {}
                     const now = Date.now();
                     if (!force && (now - _lastProgressSentAt) < 3000) return;
                     _lastProgressSentAt = now;
@@ -7571,10 +7571,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                         return;
                     }
                     // API sadece baslangic/ilerleme sinyali icin kullanilir
+                    let _apiDbg = 'no-player';
                     if (ytApiPlayer && ytApiPlayer.getCurrentTime) {
                         try {
                             const t = Number(ytApiPlayer.getCurrentTime() || 0);
                             const d = Number(ytApiPlayer.getDuration ? ytApiPlayer.getDuration() : 0) || 0;
+                            const st = (ytApiPlayer.getPlayerState ? ytApiPlayer.getPlayerState() : '?');
+                            _apiDbg = t.toFixed(1) + 's st=' + st;
                             if (d > 0 && movie && !movie.duration_seconds) movie.duration_seconds = Math.floor(d);
                             if (ytApiLastTime === null) ytApiLastTime = t;
                             if (!ytApiStartedByTime && t > 0 && Math.abs(t - ytApiLastTime) >= 0.25) {
@@ -7584,8 +7587,14 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                             // playing state sinyali
                             if (ytApiPlayer.getPlayerState && ytApiPlayer.getPlayerState() === 1) startYtCounting();
                             ytApiLastTime = t;
-                        } catch(_) {}
+                        } catch(e) { _apiDbg = 'err'; }
+                    } else if (window.YT && window.YT.Player) {
+                        _apiDbg = 'api-ready-no-player';
+                    } else {
+                        _apiDbg = 'api-yok';
                     }
+                    window.__feeflixApiDebug = _apiDbg;
+                    try { var _sec = Math.floor(watchedSeconds||0); document.querySelectorAll('.watch-timer-debug').forEach(function(el){ el.textContent = 't=' + _sec + 's | api=' + _apiDbg; }); } catch(_) {}
                     // Sonuc bizim timer'dan
                     if (ytCounting && ytLastTick !== null && !document.hidden) {
                         const now = Date.now();
@@ -11544,7 +11553,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 86; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 87; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13412,7 +13421,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P86</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P87</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
