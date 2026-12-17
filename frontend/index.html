@@ -5001,22 +5001,23 @@ function renderLandscapeStripForMovieModal() {
     const img = poster
       ? '<img class="monthly-thumb" src="' + poster + '" alt="' + safeTitle + '" loading="lazy" style="display:block;margin:0;" />'
       : '<div class="monthly-thumb placeholder">▶</div>';
-    const avatar = escapeHtml(String(m.creator_avatar || m.avatar_url || ''));
+    const avatar = escapeHtml(String(m.creator_avatar || m.avatar_url || m.creatorAvatar || ''));
+    const creatorInitial = escapeHtml(String((m.creator_username || '?').trim().charAt(0).toUpperCase() || '?'));
     const avatarHtml = avatar
-      ? '<img src="' + avatar + '" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;">'
-      : '<div style="width:40px;height:40px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:14px;color:#e8d5a3;">?</div>';
+      ? '<img src="' + avatar + '" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;background:#2a213d;">'
+      : '<div style="width:40px;height:40px;border-radius:50%;background:#3a2f52;display:flex;align-items:center;justify-content:center;font-size:14px;color:#e8d5a3;font-weight:700;">' + creatorInitial + '</div>';
     const views = formatCompactCount(m.view_count || 0);
     const creator = escapeHtml(String(m.creator_username || m.creator_pi_uid || ''));
     return '<div class="monthly-card" onclick="openMovieFromLandStrip(\'' + escapeHtml(String(m.id || '')) + '\')" title="' + safeTitle + '" style="display:flex;flex-direction:column;background:transparent;">'
       + ''
       + img
       + '<div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 4px 2px 4px;margin:0;background:transparent;min-height:38px;">'
-      +   '<div style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:0 0 40px;">' + avatarHtml + '</div>'
+      +   '<div style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:0 0 40px;background:#2a213d;">' + avatarHtml + '</div>'
       +   '<div style="min-width:0;">'
       +     '<div style="font-size:11px;line-height:1.2;color:#f2e9d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + safeTitle + '</div>'
       +     '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + creator + '</div>'
       +   '</div>'
-      +   '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;white-space:nowrap;padding-left:4px;">' + views + '</div>'
+      +   '<div style="font-size:10px;line-height:1.2;color:#cfc2a6;white-space:nowrap;padding-left:4px;display:inline-flex;align-items:center;gap:4px;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span>' + escapeHtml(String(views)) + '</span></div>'
       + '</div>'
       + '</div>';
   }).join('');
