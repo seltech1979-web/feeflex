@@ -9492,10 +9492,10 @@ async function openFeatureModal(movieId) {
     const modal = document.createElement('div');
     modal.id = 'feature-modal';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
-    modal.innerHTML = '<div style="background:#1b1428;border:1px solid #3a2f52;border-radius:14px;max-width:560px;width:100%;padding:18px;color:#f3ecdf;">'
-        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">'
+    modal.innerHTML = '<div style="position:relative;background:#1b1428;border:1px solid #3a2f52;border-radius:14px;max-width:560px;width:100%;padding:18px;color:#f3ecdf;">'
+        + '<button type="button" class="modal-close" onclick="closeFeatureModal()" aria-label="' + escapeHtml(t('close') || 'Close') + '">&times;</button>'
+        + '<div style="margin-bottom:12px;padding-right:42px;">'
         +   '<h3 style="margin:0;font-size:20px;">' + escapeHtml(t('feature_modal_title')) + '</h3>'
-        +   '<button type="button" onclick="closeFeatureModal()" aria-label="Kapat" style="font-size:24px;line-height:1;background:none;border:none;color:#f3ecdf;cursor:pointer;padding:0;box-shadow:none;">&times;</button>'
         + '</div>'
         + '<div style="display:flex;gap:14px;margin-bottom:14px;align-items:flex-start;">'
         +   (poster ? '<img src="' + escapeHtml(poster) + '" alt="" style="width:110px;height:165px;object-fit:cover;border-radius:8px;flex:0 0 auto;">' : '')
@@ -10031,7 +10031,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try { syncFollowedFilterUi(); } catch (_) {}
     try { syncHomeSearchGenreLock(); } catch (_) {}
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
-    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
 
     const safeName = escapeHtml(creatorName || '?');
     const initial = escapeHtml((creatorName || '?').charAt(0).toUpperCase());
@@ -10129,9 +10129,8 @@ async function openCreatorProfileModal(name, uid, avatar) {
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + displayAvatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
-        +       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
+        +       '<div style="padding-right:42px;">'
         +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(displayName) + '</div>'
-        +         '<button type="button" onclick="closeMovie()" aria-label="' + escapeHtml(t('close') || 'Close') + '" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
         +       '</div>'
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
         +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
@@ -10168,7 +10167,7 @@ async function openMyUserModal(opts) {
 
     window._myUserModalOpen = true;
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
-    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
 
     const u = d.user || {};
     const avatarUrl = String(u.avatarUrl || currentUserAvatar || '').trim();
@@ -10227,9 +10226,8 @@ async function openMyUserModal(opts) {
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
-        +       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
+        +       '<div style="padding-right:42px;">'
         +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(username) + '</div>'
-        +         '<button type="button" onclick="closeMovie()" aria-label="Kapat" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
         +       '</div>'
         +       '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>'
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;color:#f3ecdf;font-size:13px;">'
@@ -12231,8 +12229,8 @@ async function renderFollowedBar() {
             position: absolute;
             top: 10px;
             right: 10px;
-            width: 34px;
-            height: 34px;
+            width: 34px !important;
+            height: 34px !important;
             border-radius: 10px;
             background: rgba(0,0,0,.85);
             border: 1px solid #4a3d63;
@@ -12240,9 +12238,20 @@ async function renderFollowedBar() {
             font-size: 18px;
             line-height: 1;
             padding: 0;
-            display: inline-flex;
+            display: flex !important;
             align-items: center;
             justify-content: center;
+            z-index: 50;
+            cursor: pointer;
+            margin: 0;
+        }
+        .modal-card > .modal-close {
+            position: sticky;
+            top: 10px;
+            right: auto;
+            margin-left: auto;
+            margin-right: 0;
+            margin-bottom: -34px;
         }
         .modal-actions {
             display: flex;
@@ -12788,21 +12797,6 @@ async function renderFollowedBar() {
                 background: #000 !important;
                 overflow: hidden !important;
             }
-            #movie-modal.open.landscape-video .modal-close {
-                display: none !important;
-                position: fixed !important;
-                top: auto !important;
-                bottom: 10px !important;
-                right: 10px !important;
-                z-index: 9999 !important;
-                width: 36px;
-                height: 36px;
-                border-radius: 50%;
-                background: transparent;
-                border: none;
-                box-shadow: none;
-                color: #fff;
-            }
             #movie-modal.open.landscape-video #movie-landscape-toggle {
                 display: none !important;
                 position: fixed !important;
@@ -12812,33 +12806,6 @@ async function renderFollowedBar() {
                 z-index: 9999 !important;
                 background: rgba(0,0,0,.85) !important;
             }
-            #movie-modal.open.landscape-video .modal-close {
-                display: flex !important;
-                position: fixed !important;
-                top: auto !important;
-                bottom: 10px !important;
-                right: 10px !important;
-                left: auto !important;
-                z-index: 10001 !important;
-                width: 34px;
-                height: 34px;
-                border-radius: 10px;
-                background: rgba(0,0,0,.85);
-                border: 1px solid #4a3d63;
-                box-shadow: none;
-                color: #e8d5a3;
-                align-items: center;
-                justify-content: center;
-            }
-            #movie-modal.open.landscape-video.landscape-rot180 .modal-close {
-                top: 10px !important;
-                bottom: auto !important;
-                right: 10px !important;
-                left: auto !important;
-            }
-            #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close {
-                display: none !important;
-            }
             #movie-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle { display: inline-flex !important; }
             #movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: none !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
@@ -12846,12 +12813,6 @@ async function renderFollowedBar() {
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #movie-modal-body > .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 .modal-close {
-                top: 10px !important;
-                bottom: auto !important;
-                right: auto !important;
-                left: 10px !important;
-            }
 #land-swipe-strip-inner .monthly-card { flex: 0 0 calc((60vw - 20px) * 1.5) !important; width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw + 100px) !important; min-height: calc(60vw + 100px) !important; background: transparent !important; border-radius: 10px !important; overflow: hidden !important; display: inline-flex !important; flex-direction: column !important; justify-content: flex-start !important; }
             #land-swipe-strip-inner .monthly-thumb { width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw - 20px) !important; min-height: calc(60vw - 20px) !important; border-radius: 10px !important; object-fit: cover !important; flex: 0 0 auto !important; }
             #land-swipe-strip-inner { scrollbar-width: none; -ms-overflow-style: none; }
@@ -12997,10 +12958,10 @@ async function renderFollowedBar() {
                     <input type="hidden" id="genre-filter" value="">
                 </div>
                 <div id="genre-filter-popup" class="genre-filter-popup" style="display:none;" onclick="if(event.target===this) closeGenrePopup()">
-                    <div class="genre-filter-popup-card">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div class="genre-filter-popup-card" style="position:relative;">
+                        <div style="margin-bottom:10px;padding-right:42px;">
                             <strong id="genre-filter-popup-title" style="color:#f3ecdf;font-size:15px;" data-i18n="genre_select_title">Tür Seç</strong>
-                            <button type="button" onclick="closeGenrePopup()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;padding:0 2px;">&times;</button>
+                            <button type="button" class="modal-close" onclick="closeGenrePopup()" data-i18n-aria="close" aria-label="Kapat">&times;</button>
                         </div>
                         <div id="genre-filter-popup-list" class="genre-filter-popup-list"></div>
                     </div>
@@ -13374,7 +13335,7 @@ async function renderFollowedBar() {
     </style>
     <div id="myvid-detail-overlay" style="display:none;position:fixed;inset:68px 0 0 0;z-index:90;background:rgba(10,7,15,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMyVidDetail()">
         <div id="myvid-detail-card" style="width:min(380px,96vw);max-height:92vh;overflow-y:auto;background:#211a30;border:1px solid #382b4b;border-radius:12px;position:relative;">
-            <button type="button" onclick="closeMyVidDetail()" aria-label="Kapat" style="position:absolute;top:8px;right:8px;z-index:6;background:rgba(20,16,31,.55);border:none;color:#f3ecdf;font-size:24px;line-height:1;width:30px;height:30px;border-radius:8px;cursor:pointer;">&times;</button>
+            <button type="button" class="modal-close" onclick="closeMyVidDetail()" data-i18n-aria="close" aria-label="Kapat">&times;</button>
             <div style="position:absolute;top:8px;left:8px;z-index:6;">
                 <button type="button" id="myvid-detail-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:rgba(20,16,31,.55);border:none;color:#f3ecdf;font-size:20px;line-height:1;width:30px;height:30px;border-radius:8px;cursor:pointer;">&#8942;</button>
                 <div id="myvid-detail-menu" style="display:none;position:absolute;left:0;top:34px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
