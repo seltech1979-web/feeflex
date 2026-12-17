@@ -7579,6 +7579,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     }
                 });
                 let ytApiPlayer = null;
+                let ytApiLastTime = null;
+                let ytApiStartedByTime = false;
                 try {
                     ensureYouTubeIframeApi().then(function(YT){
                         try {
@@ -7588,17 +7590,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                                 events: {
                                     onStateChange: function(e){
                                         try {
-                                            if (e && e.data === 1) startYtCounting(); // playing
+                                            if (e && e.data === 1) startYtCounting(); // playing -> start our timer
                                             if (e && e.data === 2) { stopYtCounting(false); reportWatchProgressMaybe(true); } // paused
-                                            if (e && e.data === 0) { // ended
-                                                try {
-                                                    const d = ytApiPlayer && ytApiPlayer.getDuration ? Number(ytApiPlayer.getDuration()||0) : 0;
-                                                    const t = ytApiPlayer && ytApiPlayer.getCurrentTime ? Number(ytApiPlayer.getCurrentTime()||0) : 0;
-                                                    if (d > 0) watchedSeconds = Math.max(watchedSeconds, Math.floor(t || d));
-                                                } catch(_) {}
-                                                reportWatchProgressMaybe(true);
-                                                stopYtCounting(false);
-                                            }
+                                            if (e && e.data === 0) { reportWatchProgressMaybe(true); stopYtCounting(false); } // ended
                                         } catch(_) {}
                                     }
                                 }
@@ -7607,27 +7601,42 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     });
                 } catch(_) {}
 
+                function stopYtWatchByUi() {
+                    stopYtCounting(false);
+                    reportWatchProgressMaybe(true);
+                }
+                document.querySelectorAll('.topbar button, .topbar a, .bottom-nav button, .bottom-nav a').forEach(function(el){
+                    if (el.__ytStopBound) return;
+                    el.__ytStopBound = true;
+                    el.addEventListener('click', stopYtWatchByUi, true);
+                });
+                window.addEventListener('beforeunload', stopYtWatchByUi);
+
                 ytTimer = setInterval(function () {
                     if (tracked || currentMovieId !== movie.id) { clearInterval(ytTimer); ytTimer = null; return; }
+                    // API sadece baslangic/ilerleme sinyali icin kullanilir
                     if (ytApiPlayer && ytApiPlayer.getCurrentTime) {
                         try {
                             const t = Number(ytApiPlayer.getCurrentTime() || 0);
                             const d = Number(ytApiPlayer.getDuration ? ytApiPlayer.getDuration() : 0) || 0;
-                            if (t > 0) watchedSeconds = Math.max(watchedSeconds, Math.floor(t));
                             if (d > 0 && movie && !movie.duration_seconds) movie.duration_seconds = Math.floor(d);
+                            if (ytApiLastTime === null) ytApiLastTime = t;
+                            if (!ytApiStartedByTime && t > 0 && Math.abs(t - ytApiLastTime) >= 0.25) {
+                                ytApiStartedByTime = true;
+                                startYtCounting();
+                            }
+                            // playing state sinyali
+                            if (ytApiPlayer.getPlayerState && ytApiPlayer.getPlayerState() === 1) startYtCounting();
+                            ytApiLastTime = t;
                         } catch(_) {}
                     }
+                    // Sonuc bizim timer'dan
                     if (ytCounting && ytLastTick !== null && !document.hidden) {
                         const now = Date.now();
                         addWatched((now - ytLastTick) / 1000);
                         ytLastTick = now;
-                    } else if (ytApiPlayer && ytApiPlayer.getPlayerState && ytApiPlayer.getPlayerState() === 1) {
-                        // API says playing but our flag missed it
-                        startYtCounting();
                     }
-                    if (ytApiPlayer && ytApiPlayer.getCurrentTime) {
-                        try { reportWatchProgressMaybe(false); } catch(_) {}
-                    }
+                    reportWatchProgressMaybe(false);
                 }, 1000);
                 window.__feeflixStartYtCounting = startYtCounting;
                 setTimeout(function(){ if (currentMovieId === movie.id && !tracked && !document.hidden) startYtCounting(); }, 1500);
@@ -11580,7 +11589,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 79; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 80; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13448,7 +13457,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P79</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P80</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
