@@ -8211,6 +8211,11 @@ function closeMovie() {
     if (wasMy && !wasMyGridOpen && !window.__skipReopenMyUserModal) {
         try { openMyUserModal(); } catch (_) {}
     } else if (!window.__skipReopenMyUserModal) {
+        if (wasMyGridOpen) {
+            try { const mm = document.getElementById('movie-modal'); if (mm) mm.classList.remove('open'); } catch (_) {}
+            try { const mymm = document.getElementById('my-movie-modal'); if (mymm) mymm.classList.remove('open'); } catch (_) {}
+            syncBodyScrollLock();
+        }
         try {
             const cv = window.__currentView || 'home';
             document.querySelectorAll('.bottom-item').forEach(function (item) {
@@ -9870,7 +9875,7 @@ function renderMyVidDetailCard(movie) {
     +     '<button type="button" id="myvid-detail-play-overlay" onclick="playMyVidDetailCard()" aria-label="Oynat" style="position:absolute;inset:0;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;">'
     +       '<span style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;">▶</span>'
     +     '</button>'
-    +     '<button type="button" onclick="event.stopPropagation(); openMyVidDetailLandscape();" aria-label="Yatay video" title="Yatay video" style="position:absolute;right:10px;bottom:10px;z-index:5;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">?</button>'
+    +     '<button type="button" onclick="event.preventDefault(); event.stopPropagation(); openMyVidDetailLandscape();" aria-label="Yatay video" title="Yatay video" style="position:absolute;right:10px;bottom:10px;z-index:20;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;">?</button>'
     +   '</div>'
     +   '<div class="movie-actions">'
     +     '<button type="button" class="movie-action like-btn' + (liked ? ' liked' : '') + '" aria-label="' + escapeHtml(t("like")) + '" onclick="event.stopPropagation(); toggleLikeMovie(\'' + escapeHtml(id) + '\'); setTimeout(function(){ if(currentMyVidDetailId===\'' + escapeHtml(id) + '\' && myVidDetailMovie){ myVidDetailMovie.like_count = Number((homeMovies.find(x=>x.id===\'' + escapeHtml(id) + '\')||myVidDetailMovie).like_count||myVidDetailMovie.like_count||0); renderMyVidDetailCard(myVidDetailMovie);} }, 300);">' + likeIcon + '<span class="action-count">' + escapeHtml(String(likeCount)) + '</span></button>'
@@ -9889,22 +9894,27 @@ function renderMyVidDetailCard(movie) {
   }
 }
 
-function openMyVidDetailLandscape() {
+async function openMyVidDetailLandscape() {
   const id = String(currentMyVidDetailId || (myVidDetailMovie && myVidDetailMovie.id) || '');
   if (!id) return;
   const list = Array.isArray(window.__profileModalMovieIds) ? window.__profileModalMovieIds.filter(Boolean).map(String) : [];
   modalNavMovieIds = list.length ? list.slice() : [id];
   try { closeMyVidDetail(); } catch (_) {}
   try { window.__skipReopenMyUserModal = true; } catch (_) {}
-  Promise.resolve(openMovie(id, false, false, false)).then(function(){
-    try { window.__skipReopenMyUserModal = false; } catch (_) {}
-    try {
-      const m = document.getElementById('movie-modal');
-      if (m && !m.classList.contains('landscape-video')) toggleMovieLandscapeMode();
-    } catch (_) {}
-  }).catch(function(){
-    try { window.__skipReopenMyUserModal = false; } catch (_) {}
-  });
+  try {
+    await openMovie(id, false, false, false);
+  } catch (e) {
+    console.error('openMyVidDetailLandscape openMovie error', e);
+  }
+  try { window.__skipReopenMyUserModal = false; } catch (_) {}
+  try {
+    const m = document.getElementById('movie-modal');
+    if (m && m.classList.contains('open') && !m.classList.contains('landscape-video')) {
+      toggleMovieLandscapeMode();
+    }
+  } catch (e) {
+    console.error('openMyVidDetailLandscape toggle error', e);
+  }
 }
 
 async function openMyVidDetail(movieId) {
