@@ -9943,6 +9943,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     modal.classList.add('open');
 
     let movies = [];
+    let creatorProfile = null;
     try {
         const token = getSessionToken();
         const headers = token ? { "Authorization": "Bearer " + token } : {};
@@ -9951,9 +9952,17 @@ async function openCreatorProfileModal(name, uid, avatar) {
         params.set('sort', 'all');
         params.set('page', '0');
         params.set('limit', '500');
-        const response = await fetch(API_BASE + "/api/movies?" + params.toString(), { headers });
-        const result = await response.json();
-        const list = (response.ok && result && Array.isArray(result.movies)) ? result.movies : [];
+        const profileParams = new URLSearchParams();
+        if (creatorUid) profileParams.set('pi_uid', creatorUid);
+        if (creatorName) profileParams.set('username', creatorName);
+        const [moviesResp, profileResp] = await Promise.all([
+            fetch(API_BASE + "/api/movies?" + params.toString(), { headers }),
+            fetch(API_BASE + "/api/creators/public-profile?" + profileParams.toString(), { headers })
+        ]);
+        const result = await moviesResp.json().catch(function(){ return null; });
+        const profileResult = await profileResp.json().catch(function(){ return null; });
+        if (profileResult && profileResult.success && profileResult.profile) creatorProfile = profileResult.profile;
+        const list = (moviesResp.ok && result && Array.isArray(result.movies)) ? result.movies : [];
         const fuid = creatorUid;
         const fc = creatorName.toLowerCase();
         movies = list.filter(function(m){
@@ -9978,6 +9987,15 @@ async function openCreatorProfileModal(name, uid, avatar) {
     const creatorNameJs = creatorName.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
     const creatorUidJs = creatorUid.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
     const avatarJs = avatarUrl.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+    const videoCount = Number((creatorProfile && creatorProfile.videoCount) != null ? creatorProfile.videoCount : movies.length);
+    const followerCount = Number((creatorProfile && creatorProfile.followerCount) || 0);
+    const followingCount = Number((creatorProfile && creatorProfile.followingCount) || 0);
+    const displayName = String((creatorProfile && creatorProfile.username) || creatorName || '?');
+    const displayAvatar = String((creatorProfile && creatorProfile.avatar_url) || avatarUrl || '').trim();
+    const displayInitial = escapeHtml((displayName || '?').charAt(0).toUpperCase());
+    const displayAvatarHtml = displayAvatar
+        ? '<img src="' + escapeHtml(displayAvatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
+        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2a213d;color:#f3ecdf;font-size:34px;font-weight:800;">' + displayInitial + '</div>';
 
     const cards = movies.map(function(f){
         const poster = f.poster_url ? String(f.poster_url) : '';
@@ -10008,14 +10026,18 @@ async function openCreatorProfileModal(name, uid, avatar) {
     body.innerHTML = ''
         + '<div style="padding:14px 12px 16px;">'
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
-        +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
+        +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + displayAvatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
         +       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
-        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + safeName + '</div>'
+        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(displayName) + '</div>'
         +         '<button type="button" onclick="closeMovie()" aria-label="Kapat" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
         +       '</div>'
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
-        +         '<span><strong>' + movies.length + '</strong> <span style="color:#cdbfe0;">video</span></span>'
+        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">video</span></span>'
+        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">takip?i</span></span>'
+        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">takip</span></span>'
+        +       '</div>'
+        +       '<div style="margin-top:10px;">'
         +         '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:12px;font-weight:700;cursor:pointer;">' + escapeHtml(followLabel) + '</button>'
         +       '</div>'
         +     '</div>'

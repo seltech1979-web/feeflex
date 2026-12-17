@@ -3368,6 +3368,71 @@ app.get("/api/users/lookup-by-pi-uid", async (req, res) => {
     }
 });
 
+app.get("/api/creators/public-profile", async (req, res) => {
+    try {
+        const piUid = String(req.query.pi_uid || '').trim();
+        const username = String(req.query.username || '').trim();
+        if (!piUid && !username) return res.status(400).json({ success: false, error: "pi_uid or username gerekli." });
+
+        let resolvedUid = piUid;
+        let resolvedName = username;
+        let avatarUrl = '';
+
+        if (!resolvedUid && resolvedName) {
+            const found = await getUserByUsername(resolvedName);
+            if (found) {
+                resolvedUid = String(found.uid || '').trim();
+                resolvedName = String(found.username || resolvedName).trim();
+                avatarUrl = String(found.avatar_url || '').trim();
+            }
+        } else if (resolvedUid) {
+            const found = await getUserByPiUid(resolvedUid);
+            if (found) {
+                resolvedName = String(found.username || resolvedName).trim();
+                avatarUrl = String(found.avatar_url || '').trim();
+            }
+        }
+
+        let followerCount = 0;
+        let followingCount = 0;
+        let videoCount = 0;
+
+        if (pool) {
+            if (resolvedUid) {
+                const [followersRes, followingRes, videosRes] = await Promise.all([
+                    pool.query(`select count(*)::int as c from user_follows where followed_pi_uid = $1`, [resolvedUid]),
+                    pool.query(`select count(*)::int as c from user_follows where follower_id = $1`, [resolvedUid]),
+                    pool.query(`select count(*)::int as c from movies where creator_pi_uid = $1 and status = 'published' and video_url is not null and btrim(video_url) <> ''`, [resolvedUid])
+                ]);
+                followerCount = Number((followersRes.rows[0] && followersRes.rows[0].c) || 0);
+                followingCount = Number((followingRes.rows[0] && followingRes.rows[0].c) || 0);
+                videoCount = Number((videosRes.rows[0] && videosRes.rows[0].c) || 0);
+            } else if (resolvedName) {
+                const videosRes = await pool.query(
+                    `select count(*)::int as c from movies where lower(creator_username) = lower($1) and status = 'published' and video_url is not null and btrim(video_url) <> ''`,
+                    [resolvedName]
+                );
+                videoCount = Number((videosRes.rows[0] && videosRes.rows[0].c) || 0);
+            }
+        }
+
+        return res.json({
+            success: true,
+            profile: {
+                username: resolvedName || '',
+                pi_uid: resolvedUid || '',
+                avatar_url: avatarUrl || '',
+                videoCount,
+                followerCount,
+                followingCount
+            }
+        });
+    } catch (error) {
+        console.error("Public creator profile error:", error);
+        return res.status(500).json({ success: false, error: "Profil y?klenemedi." });
+    }
+});
+
 app.get("/api/admin/users/lookup", async (req, res) => {
     try {
         const user = await getAuthUser(req);
