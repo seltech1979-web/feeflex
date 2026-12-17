@@ -7741,59 +7741,32 @@ function rescueMovieLandscapeToggle() {
 function toggleMovieLandscapeMode() {
     let isMy = (activeMovieModalKey === 'my');
     let modal = document.getElementById(isMy ? 'my-movie-modal' : 'movie-modal') || document.getElementById('movie-modal');
-    let __modalPickedByBtn = false;
     try {
-      const dbgText = String((document.getElementById('screen-debug-code')||{}).textContent||'');
-      if (dbgText.indexOf('#26') >= 0) {
-        const mm = document.getElementById('my-movie-modal');
-        if (mm) { modal = mm; isMy = true; activeMovieModalKey = 'my'; __modalPickedByBtn = true; if (!modal.classList.contains('open')) modal.classList.add('open'); }
-      }
-      if (!__modalPickedByBtn) {
-        const btns = [document.getElementById('movie-landscape-toggle-my'), document.getElementById('movie-landscape-toggle')].filter(Boolean);
-        const vbtn = btns.find(function(b){ const r=b.getBoundingClientRect(); return r.width>0 && r.height>0; }) || null;
-        const mFromBtn = vbtn ? vbtn.closest('.modal') : null;
-        if (mFromBtn && (mFromBtn.id === 'movie-modal' || mFromBtn.id === 'my-movie-modal')) {
-          modal = mFromBtn; isMy = (modal.id === 'my-movie-modal'); activeMovieModalKey = isMy ? 'my' : 'main'; __modalPickedByBtn = true; if (!modal.classList.contains('open')) modal.classList.add('open');
-        }
-      }
+      const mm0 = document.getElementById('my-movie-modal');
+      const mainM0 = document.getElementById('movie-modal');
+      const myOpen = !!(mm0 && mm0.classList.contains('open'));
+      const mainOpen = !!(mainM0 && mainM0.classList.contains('open'));
+      if (myOpen && !mainOpen) { isMy = true; modal = mm0; activeMovieModalKey = 'my'; }
+      else if (mainOpen && !myOpen) { isMy = false; modal = mainM0; if (activeMovieModalKey !== 'myGrid') activeMovieModalKey = 'main'; }
     } catch(_) {}
-    try {
-      if (__modalPickedByBtn) throw new Error('__skip');
-      const myM = document.getElementById('my-movie-modal');
-      const mainM = document.getElementById('movie-modal');
-      const myOpen = !!(myM && myM.classList.contains('open'));
-      const mainOpen = !!(mainM && mainM.classList.contains('open'));
-      if (myOpen && !mainOpen) { isMy = true; modal = myM; activeMovieModalKey = 'my'; }
-      else if (mainOpen && !myOpen) { isMy = false; modal = mainM; if (activeMovieModalKey !== 'myGrid') activeMovieModalKey = 'main'; }
-      else {
-        // Fallback: player-block iceren gorunur modal/card'i bul
-        const pbs = Array.from(document.querySelectorAll('.player-block'));
-        let pb = pbs.find(function(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>20 && r.height>20; }) || null;
-        if (!pb) pb = pbs.find(function(el){ return !!(el && el.offsetParent !== null); }) || null;
-        if (!pb) pb = pbs[pbs.length-1] || null;
-        let m = pb ? pb.closest('.modal') : null;
-        if (!m) {
-          m = Array.from(document.querySelectorAll('.modal')).find(function(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>50 && r.height>50 && getComputedStyle(el).display !== 'none'; }) || null;
-        }
-        if (m && (m.id === 'my-movie-modal' || m.id === 'movie-modal')) {
-          modal = m; isMy = (m.id === 'my-movie-modal'); activeMovieModalKey = isMy ? 'my' : 'main';
-          if (!m.classList.contains('open')) m.classList.add('open');
-        }
-      }
-    } catch(_) {}
-    try {
-      const mm = document.getElementById('my-movie-modal');
-      const mainM = document.getElementById('movie-modal');
-      const modalHasPB = !!(modal && modal.querySelector('.player-block'));
-      if (!modalHasPB) {
-        const pb = Array.from(document.querySelectorAll('.player-block')).find(function(el){ const r=el.getBoundingClientRect(); return r.width>20 && r.height>20; }) || document.querySelector('.player-block');
-        const mFromPb = pb ? pb.closest('.modal') : null;
-        if (mFromPb && (mFromPb.id==='my-movie-modal' || mFromPb.id==='movie-modal')) { modal = mFromPb; isMy = modal.id==='my-movie-modal'; activeMovieModalKey = isMy ? 'my' : 'main'; }
-        else if (mm && mm.querySelector('.player-block')) { modal = mm; isMy = true; activeMovieModalKey = 'my'; }
-        else if (mainM && mainM.querySelector('.player-block')) { modal = mainM; isMy = false; activeMovieModalKey = 'main'; }
-      }
-      if (modal && !modal.classList.contains('open')) modal.classList.add('open');
-    } catch(_) {}
+
+    // #26 (my-movie-modal) icin: #20 ile ayni akisa yonlendir
+    if (isMy || (modal && modal.id === 'my-movie-modal')) {
+      const id = String(currentMovieId || currentMyVidDetailId || '').trim();
+      if (!id) return;
+      try { window.__nextMovieModalKey = 'main'; } catch(_) {}
+      openMovie(id, false, false, false).then(function(){
+        try {
+          const m = document.getElementById('movie-modal');
+          if (m && !m.classList.contains('landscape-video')) {
+            activeMovieModalKey = 'main';
+            toggleMovieLandscapeMode();
+          }
+        } catch(_) {}
+      }).catch(function(_){ });
+      return;
+    }
+
     try { const dbg=document.getElementById('screen-debug-code'); if(dbg && canSeeScreenDebugCode()) dbg.textContent = (String(dbg.textContent||'').replace(/\*+$/,'')) + '*'; } catch(_) {}
     const isActive = !!window.__movieForceLandscape;
     const isRot180 = !!(modal && modal.classList.contains('landscape-rot180'));
@@ -7860,52 +7833,6 @@ function toggleMovieLandscapeMode() {
       if (dbgText2.indexOf('#26') >= 0) {
         const mm = document.getElementById('my-movie-modal');
         if (mm) { modal = mm; if (!mm.classList.contains('open')) mm.classList.add('open'); window.__movieForceLandscape = !isActive; mm.classList.toggle('landscape-video', !!window.__movieForceLandscape); try{ syncMovieModalLayout('my-movie-modal'); }catch(_){} }
-      }
-    } catch(_) {}
-    // #26/my-movie-modal icin inline fallback (gorsel garanti)
-    try {
-      if (modal && modal.id === 'my-movie-modal') {
-        const on = !!window.__movieForceLandscape;
-        const body = modal.querySelector('#my-movie-modal-body');
-        const card = modal.querySelector('.modal-card');
-        const pb = modal.querySelector('.player-block') || (body && body.querySelector('.player-block'));
-        const closeBtn = modal.querySelector('.modal-close');
-        if (on) {
-          modal.style.setProperty('top','0','important');
-          modal.style.setProperty('left','0','important');
-          modal.style.setProperty('right','0','important');
-          modal.style.setProperty('bottom','0','important');
-          modal.style.setProperty('padding','0','important');
-          modal.style.setProperty('background','#000','important');
-          modal.style.setProperty('z-index','200','important');
-          if (card) { card.style.setProperty('width','100%','important'); card.style.setProperty('max-width','none','important'); card.style.setProperty('height','100%','important'); card.style.setProperty('max-height','100%','important'); card.style.setProperty('margin','0','important'); card.style.setProperty('padding','0','important'); card.style.setProperty('border','none','important'); card.style.setProperty('border-radius','0','important'); card.style.setProperty('background','#000','important'); }
-          if (body) { body.style.setProperty('height','100%','important'); body.style.setProperty('margin','0','important'); body.style.setProperty('padding','0','important'); Array.from(body.children).forEach(function(ch){ if(!ch.classList || !ch.classList.contains('player-block')) ch.style.setProperty('display','none','important'); }); }
-          if (pb) {
-            pb.style.setProperty('display','flex','important');
-            pb.style.setProperty('align-items','center','important');
-            pb.style.setProperty('justify-content','center','important');
-            pb.style.setProperty('position','fixed','important');
-            pb.style.setProperty('top','50%','important');
-            pb.style.setProperty('left','50%','important');
-            pb.style.setProperty('width','100dvh','important');
-            pb.style.setProperty('height','100dvw','important');
-            pb.style.setProperty('transform','translate(-50%, -50%) rotate(90deg)','important');
-            pb.style.setProperty('transform-origin','center center','important');
-            pb.style.setProperty('margin','0','important');
-            pb.style.setProperty('padding','0','important');
-            pb.style.setProperty('z-index','100000','important');
-            pb.style.setProperty('background','#000','important');
-            const v = pb.querySelector('video.player, iframe.player, iframe, video');
-            if (v) { v.style.setProperty('width','100%','important'); v.style.setProperty('height','100%','important'); v.style.setProperty('max-height','100%','important'); }
-          }
-          if (closeBtn) { closeBtn.style.setProperty('display','inline-flex','important'); closeBtn.style.setProperty('position','fixed','important'); closeBtn.style.setProperty('right','10px','important'); closeBtn.style.setProperty('top','10px','important'); closeBtn.style.setProperty('z-index','100001','important'); }
-        } else {
-          modal.style.removeProperty('top'); modal.style.removeProperty('left'); modal.style.removeProperty('right'); modal.style.removeProperty('bottom'); modal.style.removeProperty('padding'); modal.style.removeProperty('background'); modal.style.removeProperty('z-index');
-          if (card) { ['width','max-width','height','max-height','margin','padding','border','border-radius','background'].forEach(function(k){ card.style.removeProperty(k); }); }
-          if (body) { body.style.removeProperty('height'); body.style.removeProperty('margin'); body.style.removeProperty('padding'); Array.from(body.children).forEach(function(ch){ ch.style.removeProperty('display'); }); }
-          if (pb) { ['display','align-items','justify-content','position','top','left','width','height','transform','transform-origin','margin','padding','z-index','background'].forEach(function(k){ pb.style.removeProperty(k); }); const v = pb.querySelector('video.player, iframe.player, iframe, video'); if (v) { ['width','height','max-height'].forEach(function(k){ v.style.removeProperty(k); }); } }
-          if (closeBtn) { closeBtn.style.removeProperty('position'); closeBtn.style.removeProperty('right'); closeBtn.style.removeProperty('top'); closeBtn.style.removeProperty('z-index'); }
-        }
       }
     } catch(_) {}
     try { const dbg=document.getElementById('screen-debug-code'); if(dbg && canSeeScreenDebugCode()){ const hasPB=!!(modal&&modal.querySelector('.player-block')); const hasCls=!!(modal&&modal.classList.contains('landscape-video')); const isOpen=!!(modal&&modal.classList.contains('open')); const mid=(modal&&modal.id)||'?'; const openCount = Array.from(document.querySelectorAll('.modal.open')).length; const pbCount = Array.from(document.querySelectorAll('.player-block')).length; const myOpen = !!(document.getElementById('my-movie-modal')&&document.getElementById('my-movie-modal').classList.contains('open')); const mainOpen = !!(document.getElementById('movie-modal')&&document.getElementById('movie-modal').classList.contains('open')); const myVis = (()=>{ const el=document.getElementById('my-movie-modal'); if(!el) return 'x'; const r=el.getBoundingClientRect(); return (r.width>20&&r.height>20)?'V':'v'; })(); const pbInfo = (()=>{ const pb=document.querySelector('.player-block'); if(!pb) return '0'; const m=pb.closest('.modal'); if(m) return m.id==='my-movie-modal'?'bM':'bm'; const ov=pb.closest('#myvid-detail-overlay'); if(ov) return 'bd'; const p=pb.parentElement; return 'b'+((p&&p.id)||'?').slice(0,2); })(); dbg.textContent = (String(dbg.textContent||'').replace(/\*.*$/,'')) + '*' + (hasPB?'P':'p') + (hasCls?'L':'l') + (isOpen?'O':'o') + (mid==='my-movie-modal'?'M':'m') + openCount + pbCount + (myOpen?'Y':'y') + (mainOpen?'N':'n') + myVis + pbInfo; } } catch(_) {}
@@ -11441,7 +11368,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 41; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 42; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13284,7 +13211,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P41</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P42</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
