@@ -7743,11 +7743,18 @@ function toggleMovieLandscapeMode() {
     let modal = document.getElementById(isMy ? 'my-movie-modal' : 'movie-modal') || document.getElementById('movie-modal');
     let __modalPickedByBtn = false;
     try {
-      const btns = [document.getElementById('movie-landscape-toggle-my'), document.getElementById('movie-landscape-toggle')].filter(Boolean);
-      const vbtn = btns.find(function(b){ const r=b.getBoundingClientRect(); return r.width>0 && r.height>0; }) || null;
-      const mFromBtn = vbtn ? vbtn.closest('.modal') : null;
-      if (mFromBtn && (mFromBtn.id === 'movie-modal' || mFromBtn.id === 'my-movie-modal')) {
-        modal = mFromBtn; isMy = (modal.id === 'my-movie-modal'); activeMovieModalKey = isMy ? 'my' : 'main'; __modalPickedByBtn = true; if (!modal.classList.contains('open')) modal.classList.add('open');
+      const dbgText = String((document.getElementById('screen-debug-code')||{}).textContent||'');
+      if (dbgText.indexOf('#26') >= 0) {
+        const mm = document.getElementById('my-movie-modal');
+        if (mm) { modal = mm; isMy = true; activeMovieModalKey = 'my'; __modalPickedByBtn = true; if (!modal.classList.contains('open')) modal.classList.add('open'); }
+      }
+      if (!__modalPickedByBtn) {
+        const btns = [document.getElementById('movie-landscape-toggle-my'), document.getElementById('movie-landscape-toggle')].filter(Boolean);
+        const vbtn = btns.find(function(b){ const r=b.getBoundingClientRect(); return r.width>0 && r.height>0; }) || null;
+        const mFromBtn = vbtn ? vbtn.closest('.modal') : null;
+        if (mFromBtn && (mFromBtn.id === 'movie-modal' || mFromBtn.id === 'my-movie-modal')) {
+          modal = mFromBtn; isMy = (modal.id === 'my-movie-modal'); activeMovieModalKey = isMy ? 'my' : 'main'; __modalPickedByBtn = true; if (!modal.classList.contains('open')) modal.classList.add('open');
+        }
       }
     } catch(_) {}
     try {
@@ -11354,7 +11361,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 24; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 25; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13179,7 +13186,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P24</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P25</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
