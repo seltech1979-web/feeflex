@@ -8232,11 +8232,11 @@ function closeMovie() {
     const mainModalOpenNow = !!(mainModalEl && mainModalEl.classList.contains('open'));
     const bodyHasGrid = !!(body && body.querySelector && body.querySelector('#my-user-videos-grid'));
     const _mainBodyHasGrid = !!(document.querySelector('#movie-modal-body #my-user-videos-grid'));
-    const isGridView = !!(_mainBodyHasGrid && mainModalOpenNow);
+    const isGridView = !!((_mainBodyHasGrid && mainModalOpenNow) || (window.__mainModalScreen === 'grid' && mainModalOpenNow));
     const wasMyDetail = !!(myModalOpenNow && activeMovieModalKey === 'my');
     const wasMy = wasMyDetail;
     const wasMyGridOpen = !!(isGridView && !wasMyDetail);
-    const __closeKey = wasMyDetail ? 'myDetail' : ((window.__mainModalScreen === 'grid' || isGridView) ? 'grid' : 'movie');
+    const __closeKey = wasMyDetail ? 'myDetail' : ((window.__mainModalScreen === 'grid' || isGridView || (mainModalOpenNow && _mainBodyHasGrid)) ? 'grid' : 'movie');
     window._myUserModalOpen = false;
     window.__creatorProfileModalOpen = false;
     const wasCreatorProfileModal = !!window.__creatorProfileModalOpen;
@@ -8349,9 +8349,11 @@ function closeMovie() {
     // #21 profil grid kapatma -> #1 home
     if (!window.__skipReopenMyUserModal && __closeKey === 'grid') {
         try { window.__profileModalOpenSeq = (Number(window.__profileModalOpenSeq||0)+1); } catch(_) {}
+        try { const _mm2 = document.getElementById('my-movie-modal'); if (_mm2) { _mm2.classList.remove('open'); _mm2.classList.remove('landscape-video'); _mm2.classList.remove('landscape-swipe-ready'); _mm2.classList.remove('landscape-rot180'); } } catch(_) {}
         try { const mm = document.getElementById('movie-modal'); if (mm) { mm.classList.remove('open'); mm.classList.remove('landscape-video'); mm.classList.remove('landscape-swipe-ready'); mm.classList.remove('landscape-rot180'); } } catch(_) {}
         try { if (mainModalEl) { mainModalEl.classList.remove('open'); } } catch(_) {}
         try { const mb = document.getElementById('movie-modal-body'); if (mb) mb.innerHTML = ''; } catch(_) {}
+        try { const mb2 = document.getElementById('my-movie-modal-body'); if (mb2) mb2.innerHTML = ''; } catch(_) {}
         window._myUserModalOpen = false;
         window.__creatorProfileModalOpen = false;
         window.__mainModalScreen = null;
@@ -11491,7 +11493,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 67; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 68; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13359,7 +13361,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P67</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P68</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
