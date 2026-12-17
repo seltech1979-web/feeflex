@@ -211,6 +211,11 @@ const I18N = {
         "login": "Giri? Yap",
         "follow": "Takip Et",
         "unfollow": "Takibi B?rak",
+        "stat_videos": "video",
+        "stat_followers": "takip?i",
+        "stat_following": "takip",
+        "no_videos": "Video yok",
+        "close": "Kapat",
         "logout": "Çıkış",
         "hero_sub": "Filmleri izle, kendi filmini yükle, Pi kazan.",
         "hero_cta": "Filmleri Keşfet",
@@ -605,6 +610,11 @@ const I18N = {
         "login": "Sign in",
         "follow": "Follow",
         "unfollow": "Unfollow",
+        "stat_videos": "videos",
+        "stat_followers": "followers",
+        "stat_following": "following",
+        "no_videos": "No videos",
+        "close": "Close",
         "logout": "Log out",
         "hero_sub": "Watch movies, upload your own film, earn Pi.",
         "hero_cta": "Explore Movies",
@@ -999,6 +1009,11 @@ const I18N = {
         "login": "Iniciar sesi?n",
         "follow": "Seguir",
         "unfollow": "Dejar de seguir",
+        "stat_videos": "videos",
+        "stat_followers": "seguidores",
+        "stat_following": "siguiendo",
+        "no_videos": "Sin videos",
+        "close": "Cerrar",
         "logout": "Salir",
         "hero_sub": "Mira películas, sube tu propio film y gana Pi.",
         "hero_cta": "Explorar películas",
@@ -1393,6 +1408,11 @@ const I18N = {
         "login": "????",
         "follow": "??????",
         "unfollow": "????? ????????",
+        "stat_videos": "?????",
+        "stat_followers": "???????",
+        "stat_following": "?????",
+        "no_videos": "?? ???? ????????",
+        "close": "?????",
         "logout": "خروج",
         "hero_sub": "شاهد الأفلام، ارفع فيلمك، واكسب Pi.",
         "hero_cta": "استكشف الأفلام",
@@ -1787,6 +1807,16 @@ const I18N = {
         "login": "??",
         "follow": "??",
         "unfollow": "????",
+        "stat_videos": "???",
+        "stat_followers": "???",
+        "stat_following": "???",
+        "no_videos": "??? ??",
+        "close": "??",
+        "stat_videos": "??",
+        "stat_followers": "??",
+        "stat_following": "??",
+        "no_videos": "????",
+        "close": "??",
         "logout": "退出",
         "hero_sub": "看电影、上传你的作品、赚取 Pi。",
         "hero_cta": "探索电影",
@@ -2575,6 +2605,11 @@ const I18N = {
         "login": "Connexion",
         "follow": "Suivre",
         "unfollow": "Ne plus suivre",
+        "stat_videos": "vid?os",
+        "stat_followers": "abonn?s",
+        "stat_following": "abonnements",
+        "no_videos": "Aucune vid?o",
+        "close": "Fermer",
         "logout": "Déconnexion",
         "hero_sub": "Regardez des films, publiez votre film et gagnez des Pi.",
         "hero_cta": "Explorer les films",
@@ -2969,6 +3004,11 @@ const I18N = {
         "login": "Anmelden",
         "follow": "Folgen",
         "unfollow": "Entfolgen",
+        "stat_videos": "Videos",
+        "stat_followers": "Follower",
+        "stat_following": "Folge ich",
+        "no_videos": "Keine Videos",
+        "close": "Schlie?en",
         "logout": "Abmelden",
         "hero_sub": "Filme ansehen, eigenen Film hochladen, Pi verdienen.",
         "hero_cta": "Filme entdecken",
@@ -3406,6 +3446,11 @@ const I18N = {
         "login": "?????",
         "follow": "???????????",
         "unfollow": "??????????",
+        "stat_videos": "?????",
+        "stat_followers": "??????????",
+        "stat_following": "????????",
+        "no_videos": "??? ?????",
+        "close": "???????",
         "logout": "Выйти",
         "hero_sub": "Смотрите фильмы, загружайте свои работы и зарабатывайте Pi.",
         "hero_cta": "Смотреть фильмы",
@@ -3757,6 +3802,11 @@ const I18N = {
         "login": "Logga in",
         "follow": "F?lj",
         "unfollow": "Sluta f?lja",
+        "stat_videos": "videor",
+        "stat_followers": "f?ljare",
+        "stat_following": "f?ljer",
+        "no_videos": "Inga videor",
+        "close": "St?ng",
         "logout": "Logga ut",
         "hero_sub": "Titta på filmer, ladda upp din egen film och tjäna Pi.",
         "hero_cta": "Utforska filmer",
@@ -10073,12 +10123,12 @@ async function openCreatorProfileModal(name, uid, avatar) {
         +     '<div style="min-width:0;flex:1;">'
         +       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
         +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(displayName) + '</div>'
-        +         '<button type="button" onclick="closeMovie()" aria-label="Kapat" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
+        +         '<button type="button" onclick="closeMovie()" aria-label="' + escapeHtml(t('close') || 'Close') + '" style="background:none;border:none;color:#c9bfd8;font-size:28px;line-height:1;padding:0 2px;cursor:pointer;flex:0 0 auto;">&times;</button>'
         +       '</div>'
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
-        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">video</span></span>'
-        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">takip?i</span></span>'
-        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">takip</span></span>'
+        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
+        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
+        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
         +       '</div>'
         +       '<div style="margin-top:10px;">'
         +         '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:12px;font-weight:700;cursor:pointer;">' + escapeHtml(followLabel) + '</button>'
@@ -10088,7 +10138,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
         +   (movies.length
             ? '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">' + cards + '</div>'
-            : '<div style="padding:20px 0;color:#cdbfe0;font-size:13px;text-align:center;">Video yok</div>')
+            : '<div style="padding:20px 0;color:#cdbfe0;font-size:13px;text-align:center;">' + escapeHtml(t('no_videos') || 'No videos') + '</div>')
         + '</div>';
 }
 
@@ -10175,11 +10225,9 @@ async function openMyUserModal(opts) {
         +       '</div>'
         +       '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>'
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;color:#f3ecdf;font-size:13px;">'
-        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">video</span></span>'
-        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">takipçi</span></span>'
-        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">takip</span></span>'
-        +       '</div>'
-        +     '</div>'
+        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
+        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
+        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'       +     '</div>'
         +   '</div>'
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
         +   (videos.length
