@@ -7042,7 +7042,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     const modal = _els.modal || document.getElementById("movie-modal");
     const body = _els.body || document.getElementById("movie-modal-body");
     if (activeMovieModalKey === 'my') { currentMyVidDetailId = String(id || ''); }
-    try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) { if (!(keepLandscape && modal && modal.classList.contains('landscape-video'))) dc.style.display = ''; } } catch (_) {}
+    try {
+      const dc = modal ? modal.querySelector('.modal-close') : null;
+      if (dc) {
+        if (!(keepLandscape && modal && modal.classList.contains('landscape-video'))) dc.style.display = '';
+        if (activeMovieModalKey === 'my') { dc.style.border = ''; dc.style.boxShadow = ''; }
+      }
+    } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
     if (!(keepLandscape && modal && modal.classList.contains('landscape-video'))) {
       const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
@@ -8158,7 +8164,10 @@ function closeMovie() {
     window.__movieOrientDebugKey = null;
     window.__movieForceLandscape = false;
     modalNavMovieIds = null;
-    try { const dc = modal ? modal.querySelector('.modal-close') : null; if (dc) dc.style.display = ''; } catch (_) {}
+    try {
+      const dc = modal ? modal.querySelector('.modal-close') : null;
+      if (dc) { dc.style.display = ''; dc.style.border = ''; dc.style.boxShadow = ''; dc.style.pointerEvents = ''; dc.style.opacity = ''; }
+    } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
 
     if (_uploadPreviewObjectUrl) {
@@ -10331,7 +10340,14 @@ async function openMyUserModal(opts) {
     window._myUserModalOpen = true;
     try {
       const dc = modal.querySelector('.modal-close');
-      if (dc) { dc.style.display = ''; dc.style.pointerEvents = ''; dc.style.opacity = '1'; dc.onclick = function(){ closeMovie(); }; }
+      if (dc) {
+        dc.style.display = '';
+        dc.style.pointerEvents = '';
+        dc.style.opacity = '1';
+        dc.style.border = '2px solid lime';
+        dc.style.boxShadow = '0 0 0 1px #160f20';
+        dc.onclick = function(){ closeMovie(); };
+      }
     } catch (_) {}
     setScreenCode('myGrid');
     setTimeout(function(){ try { if (window._myUserModalOpen) { activeMovieModalKey='main'; setScreenCode('myGrid'); } } catch(_){} }, 0);
@@ -11275,7 +11291,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 5; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 6; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13070,7 +13086,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P5</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P6</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
