@@ -10389,6 +10389,7 @@ async function loadProfile() {
             if (k === monthKey) watchedMovieIdsThisMonth.add(mid);
             if (k === lastMonthKey) watchedMovieIdsLastMonth.add(mid);
         });
+        try { if (Array.isArray(homeMovies) && homeMovies.length) renderHomeMovies(); } catch (_) {}
 
         const watchHistoryHtml = watchHistory.length
             ? '<div class="payments">' +
