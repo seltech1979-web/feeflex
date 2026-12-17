@@ -435,6 +435,46 @@ async function listUserPayments(piUid, limit = 10) {
 }
 
 // İzlenme kaydı: aynı kullanıcı aynı filmi aynı UTC takvim ayında 1 kez sayılır.
+function computeWatchCoeff(durationSeconds, watchedSeconds) {
+    const d = Number(durationSeconds || 0);
+    const w = Math.max(0, Number(watchedSeconds || 0));
+    if (!(d > 0)) return { ratio: 0, coeff: 0, watched: Math.floor(w) };
+    const ratio = Math.max(0, Math.min(1, w / d));
+    let coeff = 0;
+    if (d <= 180) {
+        if (ratio < 0.70) coeff = 0;
+        else if (ratio < 0.95) coeff = (ratio - 0.70) / 0.25;
+        else coeff = 1;
+    } else if (d <= 900) {
+        if (ratio < 0.50) coeff = 0;
+        else if (ratio < 0.90) coeff = (ratio - 0.50) / 0.40;
+        else coeff = 1;
+    } else {
+        if (ratio < 0.40) coeff = 0;
+        else if (ratio < 0.85) coeff = (ratio - 0.40) / 0.45;
+        else coeff = 1;
+    }
+    coeff = Math.max(0, Math.min(1, coeff));
+    return { ratio, coeff, watched: Math.floor(w) };
+}
+
+async function updateWatchProgress(movieId, piUid, watchedSeconds, durationSeconds) {
+    const calc = computeWatchCoeff(durationSeconds, watchedSeconds);
+    if (!hasDb) return { ok: true, ...calc, updated: false };
+    await ensureViewWatchColumns();
+    const { rows } = await pool.query(
+        `update views
+         set max_watched_seconds = greatest(coalesce(max_watched_seconds,0), $3),
+             watch_ratio_max = greatest(coalesce(watch_ratio_max,0)::real, $4::real),
+             watch_coeff_max = least(1::real, greatest(coalesce(watch_coeff_max,0)::real, $5::real))
+         where movie_id = $1 and pi_uid = $2
+           and date_trunc('month', created_at at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
+         returning id, max_watched_seconds, watch_ratio_max, watch_coeff_max`,
+        [movieId, piUid, calc.watched, calc.ratio, calc.coeff]
+    );
+    return { ok: true, ...calc, updated: rows.length > 0, row: rows[0] || null };
+}
+
 async function recordView(movieId, piUid) {
     // Kural: aynı kullanıcı + aynı film = takvim ayında 1 kez sayılır/kazanır.
     if (!hasDb) {
@@ -511,11 +551,13 @@ async function listMonthlyPools() {
 // Belirli bir ayın (YYYY-MM, UTC) film bazlı izlenmeleri ve kullanıcının izlenmeleri
 async function getMonthViewRows(month, piUid) {
     if (!hasDb) return [];
+    await ensureViewWatchColumns();
 
     const { rows } = await pool.query(
         `select movie_id,
                 count(*)::int as views,
-                count(*) filter (where pi_uid = $2)::int as my_views
+                count(*) filter (where pi_uid = $2)::int as my_views,
+                coalesce(max(case when pi_uid = $2 then watch_coeff_max else 0 end), 0)::real as my_watch_coeff
          from views
          where created_at >= ($1::date::timestamp at time zone 'UTC')
            and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
@@ -1012,6 +1054,7 @@ async function computeTopEarnersForMonthList(months, limit) {
     const reserveShare = split.reserve;
     const top10Pct = Number(pricing.top10RewardPercent || 0) / 100;
 
+    await ensureViewWatchColumns();
     for (const month of months) {
         const monthPool = Number(await getProratedMonthPool(month)) || 0;
         const viewersPool = monthPool * viewerShare;
@@ -1021,7 +1064,8 @@ async function computeTopEarnersForMonthList(months, limit) {
         const start = month + '-01';
 
         const { rows: viewRows } = await pool.query(
-            `select movie_id, pi_uid, count(*)::int as views
+            `select movie_id, pi_uid, count(*)::int as views,
+                    coalesce(max(watch_coeff_max),0)::real as watch_coeff
              from views
              where created_at >= ($1::date::timestamp at time zone 'UTC')
                and created_at < (($1::date + interval '1 month')::timestamp at time zone 'UTC')
@@ -1050,10 +1094,11 @@ async function computeTopEarnersForMonthList(months, limit) {
             for (const r of viewRows) {
                 const uid = r.pi_uid;
                 const v = Math.min(1, Number(r.views || 0));
+                const coeff = Math.max(0, Math.min(1, Number(r.watch_coeff || 0)));
                 const mv = movieTotals.get(r.movie_id) || 0;
                 if (!uid || v <= 0 || mv <= 0) continue;
                 const movieViewerPool = viewersPool * (mv / totalViews);
-                const earned = movieViewerPool * (v / mv);
+                const earned = movieViewerPool * ((v * coeff) / mv);
                 const rec = totals.get(uid) || { pi_uid: uid, views: 0, watchEarnings: 0, creatorEarnings: 0, popularityEarnings: 0 };
                 rec.views += v;
                 rec.watchEarnings += earned;
@@ -1270,6 +1315,15 @@ async function ensureUserPayoutWalletColumn() {
     if (!hasDb) return;
     try {
         await pool.query("alter table users add column if not exists payout_wallet text");
+    } catch (_) {}
+}
+
+async function ensureViewWatchColumns() {
+    if (!hasDb) return;
+    try {
+        await pool.query("alter table views add column if not exists max_watched_seconds integer not null default 0");
+        await pool.query("alter table views add column if not exists watch_ratio_max real not null default 0");
+        await pool.query("alter table views add column if not exists watch_coeff_max real not null default 0");
     } catch (_) {}
 }
 
@@ -2430,6 +2484,8 @@ module.exports = {
     setSetting,
     listUserPayments,
     recordView,
+    updateWatchProgress,
+    computeWatchCoeff,
     getRevenueSnapshot,
     countUserMovieViews,
     listUserWatchHistory,

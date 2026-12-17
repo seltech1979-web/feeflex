@@ -37,6 +37,7 @@ const {
     getSetting,
     listUserPayments,
     recordView,
+    updateWatchProgress,
     getRevenueSnapshot,
     countUserMovieViews,
     listUserWatchHistory,
@@ -1503,6 +1504,42 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
 });
 
 // Gelir modeli ve tahmini dağılım (şeffaf özet)
+app.post("/api/watch-progress/:id", viewLimiter, async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadi." });
+        const movie = await getMovie(req.params.id);
+        if (!movie || movie.status !== 'published') return res.status(404).json({ success: false, error: "Film bulunamadi." });
+        const watchedSeconds = Math.max(0, Math.floor(Number((req.body || {}).watchedSeconds || (req.body || {}).deltaSeconds || 0)));
+        const durationSeconds = Math.max(0, Math.floor(Number((req.body || {}).durationSeconds || movie.duration_seconds || 0)));
+        const result = await updateWatchProgress(movie.id, user.uid, watchedSeconds, durationSeconds);
+        return res.json({ success: true, progress: result });
+    } catch (error) {
+        console.error("Watch progress error:", error);
+        return res.status(500).json({ success: false, error: "Izleme ilerlemesi kaydedilemedi." });
+    }
+});
+
+app.post("/api/movies/:id/watch-progress", viewLimiter, async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadi." });
+
+        const movie = await getMovie(req.params.id);
+        if (!movie || movie.status !== 'published') {
+            return res.status(404).json({ success: false, error: "Film bulunamadi." });
+        }
+
+        const watchedSeconds = Math.max(0, Math.floor(Number((req.body || {}).watchedSeconds || 0)));
+        const durationSeconds = Math.max(0, Math.floor(Number((req.body || {}).durationSeconds || movie.duration_seconds || 0)));
+        const result = await updateWatchProgress(movie.id, user.uid, watchedSeconds, durationSeconds);
+        return res.json({ success: true, progress: result });
+    } catch (error) {
+        console.error("Watch progress error:", error);
+        return res.status(500).json({ success: false, error: "Izleme ilerlemesi kaydedilemedi." });
+    }
+});
+
 app.get("/api/revenue", async (req, res) => {
     try {
         const user = await getAuthUser(req);
@@ -1532,6 +1569,9 @@ app.get("/api/revenue", async (req, res) => {
         const myViewsByMovie = new Map(
             monthViewRows.map((row) => [row.movie_id, Math.min(1, Number(row.my_views) || 0)])
         );
+        const myCoeffByMovie = new Map(
+            monthViewRows.map((row) => [row.movie_id, Math.max(0, Math.min(1, Number(row.my_watch_coeff) || 0))])
+        );
 
         let myTotalPi = 0;
         let myCreatorTotalPi = 0;
@@ -1550,7 +1590,8 @@ app.get("/api/revenue", async (req, res) => {
                 // Politika (K4/C): kendi film izleme kazancı da verilir (ayda film başına 1 izlenme).
                 const isOwnFilm = Boolean(user && movie.creator_pi_uid && movie.creator_pi_uid === user.uid);
                 const myViews = Math.min(1, myViewsByMovie.get(movie.id) || 0);
-                const myShare = views > 0 ? myViews / views : 0;
+                const myCoeff = Math.max(0, Math.min(1, Number(myCoeffByMovie.get(movie.id) || 0)));
+                const myShare = views > 0 ? (myViews * myCoeff) / views : 0;
                 const myEstimatedPi = viewerPoolPi * myShare;
 
                 myTotalPi += myEstimatedPi;
@@ -1668,7 +1709,8 @@ app.get("/api/revenue", async (req, res) => {
                         : 0;
                     const isOwnFilm = myFilmIds.has(row.movie_id);
                     const myViews = isOwnFilm ? 0 : Math.min(1, Number(row.my_views) || 0);
-                    const myPi = views > 0 ? viewerPool * (myViews / views) : 0;
+                    const myCoeff = isOwnFilm ? 0 : Math.max(0, Math.min(1, Number(row.my_watch_coeff) || 0));
+                    const myPi = views > 0 ? viewerPool * ((myViews * myCoeff) / views) : 0;
 
                     monthMyPi += myPi;
                     monthMyViews += myViews;
