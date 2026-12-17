@@ -7144,13 +7144,19 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             const frameStyle = portrait
                 ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;width:100%;border:0;border-radius:10px;background:#000;'
                 : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
+            const maskHtml = '<div class="player-mask top" aria-hidden="true"></div><div class="player-mask bottom" aria-hidden="true"></div>';
+            const wrapStyle = portrait ? 'position:relative;max-width:380px;margin:0 auto;width:100%;' : 'position:relative;width:100%;';
             const media = yt
-                ? '<div class="player-wrap" style="position:relative;">' +
+                ? '<div class="player-wrap" style="' + wrapStyle + '">' +
                       '<iframe id="movie-yt-player" class="player' + (portrait ? ' portrait' : '') + '" src="' + escapeHtml(yt + (yt.includes('?') ? '&' : '?') + 'rel=0&playsinline=1&enablejsapi=1') + '" title="Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="' + frameStyle + '"></iframe>' +
+                      maskHtml +
                   '</div>'
-                : '<video class="player" controls preload="metadata" playsinline' + posterAttr + '>' +
-                      '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
-                  '</video>';
+                : '<div class="player-wrap" style="' + wrapStyle + '">' +
+                      '<video class="player" controls preload="metadata" playsinline' + posterAttr + ' style="width:100%;display:block;">' +
+                          '<source src="' + escapeHtml(url) + '" type="video/mp4">' +
+                      '</video>' +
+                      maskHtml +
+                  '</div>';
             return '<div class="player-block">' +
                        (label ? '<p class="player-label">' + label + '</p>' : '') +
                        media +
@@ -11485,7 +11491,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 65; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 66; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13126,6 +13132,15 @@ async function renderFollowedBar() {
 
         
         
+        /* Player yellow masks (non-landscape) */
+        .player-wrap { position: relative; overflow: hidden; }
+        .player-wrap .player-mask { position:absolute; left:0; width:100%; height:28%; background: rgba(255, 235, 59, 0.28); pointer-events:none; z-index:3; }
+        .player-wrap .player-mask.top { top:0; }
+        .player-wrap .player-mask.bottom { bottom:0; }
+        .modal.landscape-video .player-mask { display:none !important; }
+        .player-block { position: relative; }
+        .player-block .movie-landscape-toggle-btn, .player-block .modal-close, .player-block button { z-index:6; }
+
         /* Generic landscape fallback for modal variants */
         .modal.open.landscape-video { top:0!important;left:0!important;right:0!important;bottom:0!important;padding:0!important;background:#000!important;z-index:200!important; }
         .modal.open.landscape-video .modal-card { width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important;background:#000!important;overflow:hidden!important; }
@@ -13344,7 +13359,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P65</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P66</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
