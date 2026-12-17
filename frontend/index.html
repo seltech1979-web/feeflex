@@ -11393,7 +11393,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 38; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 39; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13200,7 +13200,16 @@ async function renderFollowedBar() {
                 border-radius: 0 !important;
             }
         }
-        /* FeeFlix micro-animations (CSS-only pilot) */
+        
+        /* Generic landscape fallback for modal variants (late override) */
+        .modal.open.landscape-video { top:0!important;left:0!important;right:0!important;bottom:0!important;padding:0!important;background:#000!important;z-index:200!important; }
+        .modal.open.landscape-video .modal-card { width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important;background:#000!important;overflow:hidden!important; }
+        .modal.open.landscape-video .modal-card > div[id$="-modal-body"] { height:100%!important;margin:0!important;padding:0!important; }
+        .modal.open.landscape-video .modal-card > div[id$="-modal-body"] > *:not(.player-block) { display:none!important; }
+        .modal.open.landscape-video .modal-card > div[id$="-modal-body"] .player-block { display:flex!important;align-items:center!important;justify-content:center!important;position:fixed!important;top:50%!important;left:50%!important;width:100dvh!important;height:100dvw!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important;margin:0!important;padding:0!important;z-index:100000!important;background:#000!important; }
+        .modal.open.landscape-video .player-block .player-label { display:none!important; }
+        .modal.open.landscape-video .player-block .player-wrap, .modal.open.landscape-video .player-block video.player, .modal.open.landscape-video .player-block iframe.player { width:100%!important;height:100%!important;max-height:100%!important; }
+/* FeeFlix micro-animations (CSS-only pilot) */
         .ff-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(232,213,163,.25);border-top-color:#e8d5a3;border-radius:50%;animation:ff-spin .8s linear infinite;vertical-align:middle;flex:0 0 auto}
         .ff-status{display:inline-flex;align-items:center;gap:8px}
         .ff-status .ff-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 auto}
@@ -13227,7 +13236,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P38</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P39</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
