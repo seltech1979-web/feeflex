@@ -7162,7 +7162,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             const frameStyle = portrait
                 ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;width:100%;border:0;border-radius:10px;background:#000;'
                 : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
-            const maskHtml = '<div class="player-mask top" aria-hidden="true" onclick="try{window.__feeflixStartYtCounting && window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting && window.__feeflixStartYtCounting();}catch(_){}"></div><div class="player-mask bottom" aria-hidden="true" onclick="try{window.__feeflixStartYtCounting && window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting && window.__feeflixStartYtCounting();}catch(_){}"></div>';
+            const maskHtml = '<div class="player-mask top" aria-hidden="true"></div><div class="player-mask bottom" aria-hidden="true"></div>';
             const wrapStyle = portrait ? 'position:relative;max-width:380px;margin:0 auto;width:100%;' : 'position:relative;width:100%;';
             const media = yt
                 ? '<div class="player-wrap" style="' + wrapStyle + '">' +
@@ -7486,10 +7486,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             }
 
             function addWatched(delta) {
-                if (tracked) return;
                 watchedSeconds += Math.min(2, Math.max(0, delta || 0));
                 reportWatchProgressMaybe(false);
-                if (watchedSeconds >= requiredSeconds()) markWatched();
+                if (!tracked && watchedSeconds >= requiredSeconds()) markWatched();
             }
 
             if (player) {
@@ -7497,7 +7496,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 player.addEventListener("pause", function () { lastTick = null; reportWatchProgressMaybe(true); });
                 player.addEventListener("ended", function () { lastTick = null; reportWatchProgressMaybe(true); });
                 player.addEventListener("timeupdate", function () {
-                    if (tracked) return;
                     if (lastTick !== null && !player.paused) {
                         const now = Date.now();
                         addWatched((now - lastTick) / 1000);
@@ -7505,85 +7503,41 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     }
                 });
             } else if (ytFrame) {
-                // YouTube iframe cross-origin: play/pause is not directly observable.
-                // Start counter on iframe interaction; stop on real focus-away/hidden.
-                // Keep counting across rotation/fullscreen focus transitions (mobile landscape).
-                let ytUserStarted = false;
-                let ytPausedByVisibility = false;
-                let lastOrientationAt = 0;
-                function stopYtCounting(markVisibilityPause) {
-                    if (markVisibilityPause && ytCounting) ytPausedByVisibility = true;
+                // YouTube iframe: SADECE API baslangic sinyali ile bizim sayac baslar.
+                // API durunca bizim sayac durmaz. Sayfadan cikinca / header+nav tiklaninca durur.
+                let ytCounting = false;
+                let ytLastTick = null;
+                let ytTimer = null;
+                let ytApiPlayer = null;
+                let ytApiLastTime = null;
+                let ytApiStartedByTime = false;
+
+                function stopYtCounting() {
+                    if (ytCounting && ytLastTick !== null) {
+                        addWatched((Date.now() - ytLastTick) / 1000);
+                    }
                     ytCounting = false;
                     ytLastTick = null;
                 }
                 function startYtCounting() {
-                    if (tracked) return;
-                    ytUserStarted = true;
-                    ytPausedByVisibility = false;
+                    if (currentMovieId !== movie.id) return;
                     ytCounting = true;
-                    ytLastTick = Date.now();
+                    if (ytLastTick === null) ytLastTick = Date.now();
                 }
-                function isBodyLikeActiveElement() {
-                    const ae = document.activeElement;
-                    return !ae || ae === document.body || ae === document.documentElement;
+                function stopYtWatchByUi() {
+                    stopYtCounting();
+                    reportWatchProgressMaybe(true);
                 }
-                function maybeResumeAfterRotate() {
-                    if (currentMovieId !== movie.id || tracked || !ytUserStarted || document.hidden) return;
-                    if (document.activeElement === ytFrame || isBodyLikeActiveElement()) startYtCounting();
-                }
-                window.addEventListener('blur', function ytBlur() {
-                    if (currentMovieId !== movie.id) { window.removeEventListener('blur', ytBlur); return; }
-                    // iframe click blurs window; short delay then start if iframe is focused
-                    setTimeout(function () {
-                        if (currentMovieId !== movie.id) return;
-                        if (document.activeElement === ytFrame) startYtCounting();
-                    }, 150);
-                });
-                window.addEventListener('focus', function ytFocus() {
-                    if (currentMovieId !== movie.id) { window.removeEventListener('focus', ytFocus); return; }
-                    const ae = document.activeElement;
-                    if (ae === ytFrame) { startYtCounting(); return; }
-                    // Rotation/fullscreen can move focus to body; don't stop in that case.
-                    const isBodyLike = isBodyLikeActiveElement();
-                    if (isBodyLike && (Date.now() - lastOrientationAt < 2000)) return;
-                    // If user never started, ignore. If started and focus moved to a real control, stop.
-                    if (isBodyLike) {
-                        // Keep counting when focus returns to body after iframe interaction in fullscreen/rotation edge cases.
-                        // It will be corrected by visibility/next explicit control focus.
-                        return;
-                    }
-                    stopYtCounting(false);
-                });
-                ytFrame.addEventListener('pointerdown', startYtCounting);
-                ytFrame.addEventListener('touchstart', startYtCounting, { passive: true });
+
                 document.addEventListener('visibilitychange', function ytVis() {
                     if (currentMovieId !== movie.id) { document.removeEventListener('visibilitychange', ytVis); return; }
-                    if (document.hidden) {
-                        stopYtCounting(true);
-                        return;
-                    }
-                    if (ytPausedByVisibility && ytUserStarted && !tracked) {
-                        ytPausedByVisibility = false;
-                        startYtCounting();
-                    }
+                    if (document.hidden) stopYtWatchByUi();
                 });
-                window.addEventListener('orientationchange', function ytOrient() {
-                    if (currentMovieId !== movie.id) { window.removeEventListener('orientationchange', ytOrient); return; }
-                    lastOrientationAt = Date.now();
-                    setTimeout(maybeResumeAfterRotate, 150);
-                    setTimeout(maybeResumeAfterRotate, 600);
+                document.querySelectorAll('.topbar button, .topbar a, .bottom-nav button, .bottom-nav a').forEach(function(el){
+                    el.addEventListener('click', stopYtWatchByUi, true);
                 });
-                window.addEventListener('resize', function ytResize() {
-                    if (currentMovieId !== movie.id) { window.removeEventListener('resize', ytResize); return; }
-                    // Mobile rotation often triggers resize; treat as orientation hint.
-                    lastOrientationAt = Date.now();
-                    if (ytUserStarted && !ytCounting && !tracked && !document.hidden) {
-                        setTimeout(maybeResumeAfterRotate, 150);
-                    }
-                });
-                let ytApiPlayer = null;
-                let ytApiLastTime = null;
-                let ytApiStartedByTime = false;
+                window.addEventListener('beforeunload', stopYtWatchByUi);
+
                 try {
                     ensureYouTubeIframeApi().then(function(YT){
                         try {
@@ -7593,9 +7547,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                                 events: {
                                     onStateChange: function(e){
                                         try {
-                                            if (e && e.data === 1) startYtCounting(); // playing -> start our timer
-                                            if (e && e.data === 2) { stopYtCounting(false); reportWatchProgressMaybe(true); } // paused
-                                            if (e && e.data === 0) { reportWatchProgressMaybe(true); stopYtCounting(false); } // ended
+                                            // API sadece start sinyali; pause/end bizim sayaci durdurmaz
+                                            if (e && e.data === 1) startYtCounting();
                                         } catch(_) {}
                                     }
                                 }
@@ -7604,19 +7557,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     });
                 } catch(_) {}
 
-                function stopYtWatchByUi() {
-                    stopYtCounting(false);
-                    reportWatchProgressMaybe(true);
-                }
-                document.querySelectorAll('.topbar button, .topbar a, .bottom-nav button, .bottom-nav a').forEach(function(el){
-                    if (el.__ytStopBound) return;
-                    el.__ytStopBound = true;
-                    el.addEventListener('click', stopYtWatchByUi, true);
-                });
-                window.addEventListener('beforeunload', stopYtWatchByUi);
-
                 ytTimer = setInterval(function () {
-                    if (tracked || currentMovieId !== movie.id) { clearInterval(ytTimer); ytTimer = null; return; }
+                    if (currentMovieId !== movie.id) { clearInterval(ytTimer); ytTimer = null; return; }
                     // API sadece baslangic/ilerleme sinyali icin kullanilir
                     if (ytApiPlayer && ytApiPlayer.getCurrentTime) {
                         try {
@@ -7642,8 +7584,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     reportWatchProgressMaybe(false);
                 }, 1000);
                 window.__feeflixStartYtCounting = startYtCounting;
-                setTimeout(function(){ if (currentMovieId === movie.id && !tracked && !document.hidden) startYtCounting(); }, 1500);
-                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(false); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } window.__feeflixStartYtCounting = null; } };
+                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } window.__feeflixStartYtCounting = null; } };
             }
         }
 
@@ -11592,7 +11533,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 82; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 83; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13460,7 +13401,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P82</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P83</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
