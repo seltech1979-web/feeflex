@@ -5099,6 +5099,7 @@ const favoritedMovieIds = {};
 
 // Bu ay izleme yapılmış film ID'leri (profilden yüklenir)
 const watchedMovieIdsThisMonth = new Set();
+const watchedMovieIdsLastMonth = new Set();
 
 // Ayar: Bu ay izlenenleri ana sayfada en alta al (tekrar izleme seçeneği kapalıysa)
 let rewatchWatchedEnabled = false;
@@ -5114,6 +5115,9 @@ function getCurrentMonthKey() {
 
 function isWatchedThisMonth(movieId) {
     return watchedMovieIdsThisMonth.has(String(movieId));
+}
+function isWatchedLastCalendarMonth(movieId) {
+    return watchedMovieIdsLastMonth.has(String(movieId));
 }
 
 function loadRewatchSetting() {
@@ -5829,8 +5833,8 @@ function renderHomeMovies() {
             : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
-        const watchedThisMonthCard = isWatchedThisMonth(movie.id);
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? '#e3b341' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const watchedThisMonthCard = isWatchedLastCalendarMonth(movie.id);
+        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? 'lime' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
         const creatorHtml = '';
 
@@ -7176,8 +7180,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const creatorHtml = creatorName
             ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="openCreatorProfileModal(\'' + creatorNameJs + '\', \'' + creatorPiUid.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\', \'' + creatorAvatar.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorNameRaw, creatorPiUid) ? ' followed' : '') + '">' + creatorName + '</span></span>'
             : '';
-        const watchedThisMonthCard = isWatchedThisMonth(movie.id);
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? '#e3b341' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const watchedThisMonthCard = isWatchedLastCalendarMonth(movie.id);
+        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? 'lime' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
         const myRating = Number(movie.my_rating || 0);
         const avgRating = Number(movie.avg_rating || 0);
@@ -9841,8 +9845,8 @@ function renderMyVidDetailCard(movie) {
   const favIcon = favorited
     ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
     : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
-  const watchedThisMonthCard = isWatchedThisMonth(m.id || id);
-  const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? '#e3b341' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const watchedThisMonthCard = isWatchedLastCalendarMonth(m.id || id);
+  const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? 'lime' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const likeCount = Number(m.like_count || 0);
   const commentCount = Number(m.comment_count || 0);
   const viewCountText = popularityText(m.this_month_view_count || 0, m.view_count || 0);
@@ -10343,12 +10347,17 @@ async function loadProfile() {
 
         // Bu ay izlenen film ID'lerini topla (rewatch ayarı için)
         watchedMovieIdsThisMonth.clear();
+        watchedMovieIdsLastMonth.clear();
         const monthKey = getCurrentMonthKey();
+        const _now = new Date();
+        const lastMonthDate = new Date(_now.getFullYear(), _now.getMonth() - 1, 1);
+        const lastMonthKey = lastMonthDate.toISOString().slice(0, 7);
         watchHistory.forEach(function (item) {
             const d = item.last_watched_at ? new Date(item.last_watched_at) : null;
-            if (d && d.toISOString().slice(0, 7) === monthKey) {
-                watchedMovieIdsThisMonth.add(String(item.movie_id || ''));
-            }
+            if (!d) return;
+            const k = d.toISOString().slice(0, 7);
+            if (k === monthKey) watchedMovieIdsThisMonth.add(String(item.movie_id || ''));
+            if (k === lastMonthKey) watchedMovieIdsLastMonth.add(String(item.movie_id || ''));
         });
 
         const watchHistoryHtml = watchHistory.length
