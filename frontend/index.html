@@ -10027,7 +10027,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try { syncHomeSearchGenreLock(); } catch (_) {}
     try { loadMovies(); } catch (_) {}
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
-    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
 
     const safeName = escapeHtml(creatorName || '?');
     const initial = escapeHtml((creatorName || '?').charAt(0).toUpperCase());
@@ -10124,8 +10124,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     }).join('');
 
     body.innerHTML = ''
-        + '<div style="padding:14px 12px 16px;position:relative;">'
-        +   '<button type="button" class="modal-close" onclick="closeMovie()" data-i18n-aria="close" aria-label="Kapat">&times;</button>'
+        + '<div style="padding:14px 12px 16px;">'
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + displayAvatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
@@ -10168,7 +10167,7 @@ async function openMyUserModal(opts) {
 
     window._myUserModalOpen = true;
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
-    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
 
     const u = d.user || {};
     const avatarUrl = String(u.avatarUrl || currentUserAvatar || '').trim();
@@ -10223,8 +10222,7 @@ async function openMyUserModal(opts) {
     }).join('');
 
     body.innerHTML = ''
-        + '<div style="padding:14px 12px 16px;position:relative;">'
-        +   '<button type="button" class="modal-close" onclick="closeMovie()" data-i18n-aria="close" aria-label="Kapat">&times;</button>'
+        + '<div style="padding:14px 12px 16px;">'
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
