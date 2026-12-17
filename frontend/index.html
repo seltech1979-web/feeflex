@@ -5583,13 +5583,13 @@ function onMovieFilterChange() {
 function loadPrevMovies() {
     if (moviePage <= 0) return;
     moviePage--;
-    if (homeSort === 'creator' && followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
+    if (homeSort === 'creator' && (followedCreatorFilterUid || followedCreatorFilter)) { renderHomeMovies(); } else { loadMovies(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function loadMoreMovies() {
     moviePage++;
-    if (homeSort === 'creator' && followedCreatorFilter) { renderHomeMovies(); } else { loadMovies(); }
+    if (homeSort === 'creator' && (followedCreatorFilterUid || followedCreatorFilter)) { renderHomeMovies(); } else { loadMovies(); }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -5608,7 +5608,12 @@ function renderHomeMovies() {
         const fc = String(followedCreatorFilter || '').toLowerCase();
         const fuid = String(followedCreatorFilterUid || '').trim();
         filtered = filtered.filter(function (m) {
-            if (fuid) return String(m.creator_pi_uid || m.pi_uid || '').trim() === fuid;
+            if (fuid) {
+                const mu = String(m.creator_pi_uid || m.pi_uid || '').trim();
+                if (mu) return mu === fuid;
+                // Legacy movies may not have creator_pi_uid; fallback to name only when uid is missing.
+                return !!fc && String(m.creator_username || '').toLowerCase() === fc;
+            }
             return String(m.creator_username || '').toLowerCase() === fc;
         });
         filtered.sort(function (a, b) {
@@ -5648,7 +5653,7 @@ function renderHomeMovies() {
 
     const start = moviePage * MOVIE_PAGE_SIZE;
     const end = start + MOVIE_PAGE_SIZE;
-    const inFollowedModePaging = !!followedCreatorFilter;
+    const inFollowedModePaging = !!(followedCreatorFilterUid || followedCreatorFilter);
     let visible = inFollowedModePaging ? filtered.slice(start, end) : filtered; // server zaten sayfayi verdi (normal mod)
 
     const loadMoreBtn = document.getElementById("load-more-btn");
@@ -5754,7 +5759,8 @@ function renderHomeMovies() {
             : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
         const likeCount = Number(movie.like_count || 0);
         const commentCount = Number(movie.comment_count || 0);
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const watchedThisMonthCard = isWatchedThisMonth(movie.id);
+        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? '#e3b341' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
         const creatorHtml = '';
 
@@ -5813,12 +5819,12 @@ function syncHomeSearchGenreLock() {
 function syncSearchPlaceholder() {
     const searchEl = document.getElementById("movie-search");
     if (!searchEl) return;
-    const creatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
+    const creatorMode = (homeSort === 'creator' && (!!followedCreatorFilterUid || !!followedCreatorFilter));
     searchEl.placeholder = creatorMode ? (t("search_placeholder_movie") || t("search_placeholder")) : t("search_placeholder");
 }
 
 function syncFollowedFilterUi() {
-    const creatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
+    const creatorMode = (homeSort === 'creator' && (!!followedCreatorFilterUid || !!followedCreatorFilter));
     syncSearchPlaceholder();
     document.querySelectorAll(".sort-btn").forEach(function (button) {
         button.classList.remove("is-filter-passive");
@@ -5863,7 +5869,7 @@ function setHomeSort(sort) {
     if (["newest", "monthly", "all"].indexOf(sort) === -1) return;
 
     // Üretici (4. mod) aktifken herhangi bir sort butonu filtreyi kaldırır ve normal moda döner
-    if (homeSort === 'creator' || followedCreatorFilter) {
+    if (homeSort === 'creator' || followedCreatorFilter || followedCreatorFilterUid) {
         followedCreatorFilter = ''; followedCreatorFilterUid = '';
         renderFollowedBar();
     }
@@ -6740,7 +6746,7 @@ async function loadMovies() {
         const lang = encodeURIComponent(currentLang || 'tr');
         const params = new URLSearchParams();
         params.set('lang', currentLang || 'tr');
-        const isCreatorMode = (homeSort === 'creator' && !!followedCreatorFilter);
+        const isCreatorMode = (homeSort === 'creator' && (!!followedCreatorFilterUid || !!followedCreatorFilter));
         const useRewatchGrouping = (!isCreatorMode && homeSort === 'newest' && rewatchWatchedEnabled);
         // creator modu: sunucudan geniş liste çek (all), client-side filtre/sırala/sayfala
         params.set('sort', isCreatorMode ? 'all' : (homeSort || 'newest'));
@@ -6762,7 +6768,12 @@ async function loadMovies() {
             const fuid = String(followedCreatorFilterUid || '').trim();
             const fc = String(followedCreatorFilter || '').toLowerCase();
             homeMovies = homeMovies.filter(function (m) {
-                if (fuid) return String(m.creator_pi_uid || m.pi_uid || '').trim() === fuid;
+                if (fuid) {
+                    const mu = String(m.creator_pi_uid || m.pi_uid || '').trim();
+                    if (mu) return mu === fuid;
+                    // Legacy movies may not have creator_pi_uid; fallback to name only when uid is missing.
+                    return !!fc && String(m.creator_username || '').toLowerCase() === fc;
+                }
                 return String(m.creator_username || '').toLowerCase() === fc;
             });
         }
@@ -6789,7 +6800,7 @@ async function loadMovies() {
 
         // Keşfet listeleri tür/arama filtresinden etkilenmemeli (tüm türler)
         // Avatar seçiliyken discover çağrısı yapılmaz, filtrelenmiş avatar listesi zaten yeterlidir
-        if (!followedCreatorFilter && (movieGenre || movieSearch)) {
+        if (!followedCreatorFilter && !followedCreatorFilterUid && (movieGenre || movieSearch)) {
             try {
                 discoverMovies = await fetchDiscoverMovies(headers);
             } catch (_) {
@@ -7095,7 +7106,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const creatorHtml = creatorName
             ? '<span class="movie-action creator-indicator" aria-label="' + escapeHtml(t("creator_label")) + '" title="' + escapeHtml(t("creator_label")) + ': ' + creatorName + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + creatorAvatar.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\', \'' + creatorPiUid.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')">' + creatorIcon + '<span class="action-count creator-name' + (isCreatorFollowed(creatorNameRaw, creatorPiUid) ? ' followed' : '') + '">' + creatorName + '</span></span>'
             : '';
-        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const watchedThisMonthCard = isWatchedThisMonth(movie.id);
+        const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? '#e3b341' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         const viewCountText = popularityText(movie.this_month_view_count || 0, movie.view_count || 0);
         const myRating = Number(movie.my_rating || 0);
         const avgRating = Number(movie.avg_rating || 0);
@@ -9750,7 +9762,8 @@ function renderMyVidDetailCard(movie) {
   const favIcon = favorited
     ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="#e3b341" stroke="#e3b341" stroke-width="1.5" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
     : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
-  const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const watchedThisMonthCard = isWatchedThisMonth(m.id || id);
+  const viewIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="' + (watchedThisMonthCard ? '#e3b341' : 'currentColor') + '" stroke-width="1.8" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const likeCount = Number(m.like_count || 0);
   const commentCount = Number(m.comment_count || 0);
   const viewCountText = popularityText(m.this_month_view_count || 0, m.view_count || 0);
