@@ -4453,9 +4453,21 @@ async function checkExistingSession() {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            safeSessionRemove("feeflixSession");
-            currentIsAdmin = false;
-            updateAdminUi();
+            if (response.status === 401 || response.status === 403) {
+                safeSessionRemove("feeflixSession");
+                currentUsername = null;
+                currentUserId = null;
+                currentPayoutWallet = '';
+                currentUserAvatar = '';
+                window.lastProfileData = null;
+                currentIsAdmin = false;
+                try { for (const k in likedMovieIds) delete likedMovieIds[k]; } catch (_) {}
+                try { for (const k in favoritedMovieIds) delete favoritedMovieIds[k]; } catch (_) {}
+                updateLoginButton();
+                updateAdminUi();
+                refreshCreatorGate();
+                renderFollowedBar();
+            }
             return;
         }
 
