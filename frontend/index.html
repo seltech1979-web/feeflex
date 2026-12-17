@@ -7030,6 +7030,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     } catch(_) {}
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
+    if (activeMovieModalKey === 'main') window.__mainModalScreen = 'movie';
+    if (activeMovieModalKey === 'my') window.__mainModalScreenDetail = 'myMovie';
     // Profil gridinden film detayina gecildiyse, kapaninca grid'e donmek icin durumu sakla.
     if (activeMovieModalKey === 'my') {
         window.__returnToMyGridAfterMovieClose = !!(window._myUserModalOpen);
@@ -8214,6 +8216,7 @@ function closeMovie() {
     const wasMyDetail = !!(myModalOpenNow && activeMovieModalKey === 'my');
     const wasMy = wasMyDetail;
     const wasMyGridOpen = !!(isGridView && !wasMyDetail);
+    const __closeKey = wasMyDetail ? 'myDetail' : ((window.__mainModalScreen === 'grid' || isGridView) ? 'grid' : 'movie');
     window._myUserModalOpen = false;
     window.__creatorProfileModalOpen = false;
     const wasCreatorProfileModal = !!window.__creatorProfileModalOpen;
@@ -8298,16 +8301,16 @@ function closeMovie() {
     if (bodyHasGrid) { returnToMyGrid = false; returnToCreatorGrid = null; }
 
     // #26/#my detail kapandiysa: grid arkadaysa sadece detayi kapat
-    if (!window.__skipReopenMyUserModal && wasMy) {
+    if (!window.__skipReopenMyUserModal && __closeKey === 'myDetail') {
         activeMovieModalKey = 'main';
+        try { window.__movieOpenSeqActive = -1; } catch(_) {}
+        try { if (myModalEl) { myModalEl.classList.remove('open'); myModalEl.classList.remove('landscape-video'); myModalEl.classList.remove('landscape-swipe-ready'); myModalEl.classList.remove('landscape-rot180'); } } catch(_) {}
+        try { const mb = document.getElementById('my-movie-modal-body'); if (mb) mb.innerHTML = ''; } catch(_) {}
+        window._myUserModalOpen = !!isGridView;
         if (isGridView) {
-            try { window.__movieOpenSeqActive = -1; } catch(_) {}
-            try { if (myModalEl) { myModalEl.classList.remove('open'); myModalEl.classList.remove('landscape-video'); myModalEl.classList.remove('landscape-swipe-ready'); myModalEl.classList.remove('landscape-rot180'); } } catch(_) {}
-            try { const mb = document.getElementById('my-movie-modal-body'); if (mb) mb.innerHTML = ''; } catch(_) {}
-            activeMovieModalKey = 'main';
-            window._myUserModalOpen = true;
+            window.__mainModalScreen = 'grid';
             try { setScreenCode('myGrid'); } catch(_) {}
-            setTimeout(function(){ try { if (document.getElementById('my-movie-modal') && !document.getElementById('my-movie-modal').classList.contains('open') && document.querySelector('#movie-modal-body #my-user-videos-grid')) { activeMovieModalKey='main'; window._myUserModalOpen=true; setScreenCode('myGrid'); } } catch(_) {} }, 0);
+            setTimeout(function(){ try { if (document.getElementById('my-movie-modal') && !document.getElementById('my-movie-modal').classList.contains('open') && document.querySelector('#movie-modal-body #my-user-videos-grid')) { activeMovieModalKey='main'; window._myUserModalOpen=true; window.__mainModalScreen='grid'; setScreenCode('myGrid'); } } catch(_) {} }, 0);
             syncBodyScrollLock();
             return;
         }
@@ -8316,13 +8319,28 @@ function closeMovie() {
         const _name = String((_t && _t.name) || '').trim();
         const _avatar = String((_t && _t.avatar) || '').trim();
         const myUid = String(currentUserId || '').trim();
-        if (_uid && myUid && _uid === myUid) {
-            try { openMyUserModal(); } catch (_) {}
-        } else if (_uid || _name) {
-            try { openCreatorProfileModal(_name, _uid, _avatar); } catch (_) {}
-        } else {
-            try { openMyUserModal(); } catch (_) {}
-        }
+        if (_uid && myUid && _uid === myUid) { try { openMyUserModal(); } catch (_) {} }
+        else if (_uid || _name) { try { openCreatorProfileModal(_name, _uid, _avatar); } catch (_) {} }
+        else { try { openMyUserModal(); } catch (_) {} }
+        return;
+    }
+
+    // #21 profil grid kapatma
+    if (!window.__skipReopenMyUserModal && __closeKey === 'grid') {
+        try { window.__profileModalOpenSeq = (Number(window.__profileModalOpenSeq||0)+1); } catch(_) {}
+        try { if (mainModalEl) { mainModalEl.classList.remove('open'); mainModalEl.classList.remove('landscape-video'); mainModalEl.classList.remove('landscape-swipe-ready'); mainModalEl.classList.remove('landscape-rot180'); } } catch(_) {}
+        try { const mb = document.getElementById('movie-modal-body'); if (mb) mb.innerHTML = ''; } catch(_) {}
+        window._myUserModalOpen = false;
+        window.__creatorProfileModalOpen = false;
+        window.__mainModalScreen = null;
+        try { setScreenCode(window.__currentView || 'home'); } catch (_) {}
+        syncBodyScrollLock();
+        try {
+            const cv = window.__currentView || 'home';
+            document.querySelectorAll('.bottom-item').forEach(function (item) {
+                item.classList.toggle('active', item.getAttribute('data-view') === cv);
+            });
+        } catch (_) {}
         return;
     }
 
@@ -10188,6 +10206,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try { window.__movieOpenSeqActive = -1; } catch(_) {}
     const __pmSeq = ((window.__profileModalOpenSeq = (Number(window.__profileModalOpenSeq||0)+1))|0);
     window.__profileModalOpenSeqActive = __pmSeq;
+    window.__mainModalScreen = 'grid';
     const creatorName = String(name || '').trim();
     const creatorUid = String(uid || '').trim();
     if (!creatorUid && !creatorName) return;
@@ -10371,6 +10390,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
         + '</div>';
     window._myUserModalOpen = true;
     activeMovieModalKey = 'main';
+    window.__mainModalScreen = 'grid';
     setScreenCode('myGrid');
     } catch (err) {
         console.error('openCreatorProfileModal render error:', err);
@@ -10382,6 +10402,7 @@ async function openMyUserModal(opts) {
     try { window.__movieOpenSeqActive = -1; } catch(_) {}
     const __pmSeq = ((window.__profileModalOpenSeq = (Number(window.__profileModalOpenSeq||0)+1))|0);
     window.__profileModalOpenSeqActive = __pmSeq;
+    window.__mainModalScreen = 'grid';
     const token = getSessionToken();
     if (!token) { const btn = document.getElementById('pi-login-btn'); if (btn) loginWithPi(btn); return; }
     if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
@@ -10489,6 +10510,7 @@ async function openMyUserModal(opts) {
     syncBodyScrollLock();
     activeMovieModalKey = 'main';
     window._myUserModalOpen = true;
+    window.__mainModalScreen = 'grid';
     try {
       const oldDc = modal.querySelector('.modal-close');
       if (oldDc) {
@@ -11449,7 +11471,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 59; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 60; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13308,7 +13330,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P59</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P60</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
