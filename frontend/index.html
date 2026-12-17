@@ -7394,6 +7394,10 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 if (isAdminPreview || movie.status !== 'published') return;
                 apiPost("/api/movies/" + encodeURIComponent(movie.id) + "/view", {})
                     .then(function (res) {
+                        if (res && res.success) {
+                            try { watchedMovieIdsAll.add(String(movie.id)); } catch (_) {}
+                            try { watchedMovieIdsThisMonth.add(String(movie.id)); } catch (_) {}
+                        }
                         if (res && res.counted) {
                             const m = homeMovies.find(function (x) { return x.id === movie.id; });
                             if (m) {
@@ -7404,7 +7408,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                                 currentMovieData.view_count = Number(currentMovieData.view_count || 0) + 1;
                                 currentMovieData.this_month_view_count = Number(currentMovieData.this_month_view_count || 0) + 1;
                             }
-                            // Modal sayacını hemen güncelle
+                            // Modal sayacini hemen guncelle
                             const mv = document.getElementById('modal-view-count');
                             if (mv) {
                                 const src = (typeof currentMovieData === 'object' && currentMovieData && currentMovieData.id === movie.id) ? currentMovieData : (m || movie);
