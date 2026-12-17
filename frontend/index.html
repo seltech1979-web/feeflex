@@ -10030,6 +10030,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try { renderFollowedBar(); } catch (_) {}
     try { syncFollowedFilterUi(); } catch (_) {}
     try { syncHomeSearchGenreLock(); } catch (_) {}
+    try { loadMovies(); } catch (_) {}
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
 
