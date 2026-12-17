@@ -8062,6 +8062,8 @@ function closeMovie() {
     if (_nextNav) _nextNav.style.display = 'none';
     const wasMy = activeMovieModalKey === 'my';
     window._myUserModalOpen = false;
+    const wasCreatorProfileModal = !!window.__creatorProfileModalOpen;
+    window.__creatorProfileModalOpen = false;
     window.__movieOrientDebugKey = null;
     window.__movieForceLandscape = false;
     modalNavMovieIds = null;
@@ -8122,6 +8124,13 @@ function closeMovie() {
     document.querySelectorAll('.creator-name[data-follow-bound]').forEach(function(el) { delete el.dataset.followBound; });
     currentTrailerOnly = false;
     window._currentModalMovieData = null;
+    if (wasCreatorProfileModal && window.__pendingCreatorFilterAfterModalClose) {
+        window.__pendingCreatorFilterAfterModalClose = null;
+        try { renderFollowedBar(); } catch (_) {}
+        try { syncFollowedFilterUi(); } catch (_) {}
+        try { syncHomeSearchGenreLock(); } catch (_) {}
+        try { loadMovies(); } catch (_) {}
+    }
     if (wasOpen) restoreModalFocus();
     activeMovieModalKey = 'main';
     if (wasMy && !window.__skipReopenMyUserModal) {
@@ -9929,6 +9938,20 @@ async function openCreatorProfileModal(name, uid, avatar) {
 
     window._myUserModalOpen = false;
     window.__nextMovieModalKey = null;
+    window.__creatorProfileModalOpen = true;
+    window.__pendingCreatorFilterAfterModalClose = { name: creatorName, uid: creatorUid };
+    // Tek tık: modal açılır + modal kapanınca ana sayfada bu üreticinin listesi görünsün (eski filtre davranışı)
+    followedCreatorFilter = creatorName;
+    followedCreatorFilterUid = creatorUid;
+    homeSort = 'creator';
+    moviePage = 0;
+    movieSearch = '';
+    const _searchEl = document.getElementById('movie-search');
+    if (_searchEl) _searchEl.value = '';
+    try { syncMovieSearchClear(); } catch (_) {}
+    try { renderFollowedBar(); } catch (_) {}
+    try { syncFollowedFilterUi(); } catch (_) {}
+    try { syncHomeSearchGenreLock(); } catch (_) {}
     try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
     try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = 'none'; } catch (_) {}
 
