@@ -7322,7 +7322,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
           const __isLandNow = !!(modal && modal.classList.contains('landscape-video'));
           if (pb && tgl && !__isLandNow) {
             pb.style.position = 'relative';
-            tgl.textContent = '?';
+            tgl.textContent = '⛶';
             tgl.style.position = 'absolute';
             tgl.style.top = 'auto';
             tgl.style.left = 'auto';
@@ -7789,7 +7789,7 @@ function toggleMovieLandscapeMode() {
       try{ showLandCaseDebug(); }catch(_){}
     }
 
-    try { syncMovieModalLayout('movie-modal'); } catch (_) {}
+    try { syncMovieModalLayout(modal ? modal.id : (activeMovieModalKey === 'my' ? 'my-movie-modal' : 'movie-modal')); } catch (_) {}
     try { updateMovieNavButtons(); } catch (_) {}
     try { renderLandscapeStripForMovieModal(); } catch (_) {}
 }
@@ -7802,14 +7802,14 @@ function syncMovieModalLayout(modalId) {
         try {
           if (id === 'movie-modal') {
             const hasPlayer = !!modal.querySelector('.player-block');
-            const isMyUserGrid = !!window._myUserModalOpen && !hasPlayer;
+            const isMyUserGrid = !!window._myUserModalOpen && !hasPlayer && id === 'movie-modal';
             const forced = !!window.__movieForceLandscape;
             const isLandscapeVideo = forced && hasPlayer;
             modal.classList.toggle('landscape-video', isLandscapeVideo);
             const tgl = (id === 'my-movie-modal' ? document.getElementById('movie-landscape-toggle-my') : document.getElementById('movie-landscape-toggle')) || (modal.classList.contains('open') ? ensureMovieLandscapeToggle() : null);
             if (tgl) {
               tgl.style.display = (!isMyUserGrid && modal.classList.contains('open') && (!!modal.querySelector('.player-block') || isLandscapeVideo)) ? 'inline-flex' : 'none';
-              tgl.textContent = isLandscapeVideo ? '↻' : '⛶';
+              tgl.textContent = isLandscapeVideo ? '\u21A9' : '\u26F6';
               const card = modal.querySelector('.modal-card');
               const pb = modal.querySelector('.player-block');
               if (isLandscapeVideo) {
@@ -11318,7 +11318,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 12; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 13; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13120,7 +13120,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P12</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P13</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
