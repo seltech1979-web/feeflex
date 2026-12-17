@@ -10038,8 +10038,80 @@ async function deleteMyFilmFromMyModal(movieId, title) {
 }
 
 async function openCreatorProfileModal(name, uid, avatar) {
-    const creatorName = String(name || '').trim();
-    const creatorUid = String(uid || '').trim();
+
+async function openFeatureModalFromMyModal(movieId) {
+    try { await openFeatureModal(String(movieId || '')); } catch (e) { console.error(e); }
+}
+
+async function deleteMyFilmFromMyModal(movieId, title) {
+    const id = String(movieId || '');
+    let tTitle = String(title || '');
+    if (!tTitle && window.lastProfileData && Array.isArray(window.lastProfileData.films)) {
+        const f = window.lastProfileData.films.find(function(x){ return String(x.id) === id; });
+        if (f && f.title) tTitle = f.title;
+    }
+    const ok = await hideMyFilm(id, tTitle);
+    if (ok) {
+        try { await loadProfile(); } catch (_) {}
+        try { await openMyUserModal(); } catch (_) {}
+    }
+}
+
+async function openCreatorProfileModal(name, uid, avatar) {
+    return openUserGridModal({ name: name, uid: uid, avatar: avatar, forceSelf: false });
+}
+
+async function openMyUserModal(opts) {
+    return openUserGridModal({ forceSelf: true, preserveFocus: !!(opts && opts.preserveFocus) });
+}
+
+async function openUserGridModal(opts) {
+    const optsObj = opts || {};
+    const forceSelf = !!optsObj.forceSelf;
+    let creatorName = String(optsObj.name || '').trim();
+    let creatorUid = String(optsObj.uid || '').trim();
+    let avatarHint = String(optsObj.avatar || '').trim();
+
+    const token = getSessionToken();
+    const myUid = String((typeof currentUserId !== 'undefined' && currentUserId) ? currentUserId : '').trim();
+    const myName = String((typeof currentUsername !== 'undefined' && currentUsername) ? currentUsername : '').trim();
+    const myNameLower = myName.toLowerCase();
+    const isSelfProfile = forceSelf || !!((creatorUid && myUid && creatorUid === myUid) || (!creatorUid && creatorName && myNameLower && creatorName.toLowerCase() === myNameLower));
+
+    if (isSelfProfile) {
+        if (!token) { const btn = document.getElementById('pi-login-btn'); if (btn) loginWithPi(btn); return; }
+        if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
+        let d = window.lastProfileData;
+        if (!d || !d.success || !d.user) {
+            try { await loadProfile(); } catch (_) {}
+            d = window.lastProfileData;
+        }
+        if (!d || !d.success || !d.user) { alert(t('profile_loading') || 'Profil yuklenemedi.'); return; }
+
+        const u = d.user || {};
+        creatorName = String(u.username || currentUsername || creatorName || '?');
+        creatorUid = String(u.pi_uid || currentUserId || creatorUid || '').trim();
+        avatarHint = String(u.avatarUrl || currentUserAvatar || avatarHint || '').trim();
+        const videos = Array.isArray(d.films) ? d.films.slice() : [];
+        videos.sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); });
+        return renderUserGridModal({
+            creatorName,
+            creatorUid,
+            avatarUrl: avatarHint,
+            videos,
+            isSelf: true,
+            profile: {
+                username: creatorName,
+                avatar_url: avatarHint,
+                videoCount: Number.isFinite(Number(d.videoCount)) ? Number(d.videoCount) : videos.length,
+                followerCount: Number(d.followerCount || 0),
+                followingCount: Number(d.followingCount || 0),
+                payoutWallet: String(u.payoutWallet || '').trim().toUpperCase()
+            },
+            preserveFocus: !!optsObj.preserveFocus
+        });
+    }
+
     if (!creatorUid && !creatorName) return;
 
     const modal = document.getElementById('movie-modal');
@@ -10047,12 +10119,8 @@ async function openCreatorProfileModal(name, uid, avatar) {
     if (!modal || !body) return;
     try { stopMovieVideos(); } catch (_) {}
 
-    window._myUserModalOpen = false;
     window.__nextMovieModalKey = null;
-    window.__creatorProfileModalOpen = true;
-    setScreenCode('creatorProfile');
     window.__pendingCreatorFilterAfterModalClose = { name: creatorName, uid: creatorUid };
-    // Tek tık: modal açılır + modal kapanınca ana sayfada bu üreticinin listesi görünsün (eski filtre davranışı)
     followedCreatorFilter = creatorName;
     followedCreatorFilterUid = creatorUid;
     homeSort = 'creator';
@@ -10065,24 +10133,18 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try { syncFollowedFilterUi(); } catch (_) {}
     try { syncHomeSearchGenreLock(); } catch (_) {}
     try { loadMovies(); } catch (_) {}
-    try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
-    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
-    try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
-
-    const safeName = escapeHtml(creatorName || '?');
-    const initial = escapeHtml((creatorName || '?').charAt(0).toUpperCase());
-    const avatarUrl = String(avatar || (creatorUid ? (followedAvatarCache['uid:' + creatorUid] || '') : '') || followedAvatarCache[creatorName] || '').trim();
-    const avatarHtml = avatarUrl
-        ? '<img src="' + escapeHtml(avatarUrl) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
-        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2a213d;color:#f3ecdf;font-size:34px;font-weight:800;">' + initial + '</div>';
 
     body.innerHTML = '<div style="padding:24px;text-align:center;color:#cdbfe0;">' + escapeHtml(t('loading') || 'Loading...') + '</div>';
+    window._myUserModalOpen = false;
+    window.__creatorProfileModalOpen = true;
+    setScreenCode('myGrid');
     modal.classList.add('open');
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
+    try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
 
     let movies = [];
     let creatorProfile = null;
     try {
-        const token = getSessionToken();
         const headers = token ? { "Authorization": "Bearer " + token } : {};
         const params = new URLSearchParams();
         params.set('lang', currentLang || 'tr');
@@ -10113,38 +10175,74 @@ async function openCreatorProfileModal(name, uid, avatar) {
     } catch (_) {
         movies = [];
     }
+    movies.sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); });
 
-    movies.sort(function(a,b){
-        return String(b.created_at||'').localeCompare(String(a.created_at||''));
+    return renderUserGridModal({
+        creatorName: String((creatorProfile && creatorProfile.username) || creatorName || '?'),
+        creatorUid,
+        avatarUrl: String((creatorProfile && creatorProfile.avatar_url) || avatarHint || (creatorUid ? (followedAvatarCache['uid:' + creatorUid] || '') : '') || followedAvatarCache[creatorName] || '').trim(),
+        videos: movies,
+        isSelf: false,
+        profile: {
+            username: String((creatorProfile && creatorProfile.username) || creatorName || '?'),
+            avatar_url: String((creatorProfile && creatorProfile.avatar_url) || avatarHint || '').trim(),
+            videoCount: Number((creatorProfile && creatorProfile.videoCount) != null ? creatorProfile.videoCount : movies.length),
+            followerCount: Number((creatorProfile && creatorProfile.followerCount) || 0),
+            followingCount: Number((creatorProfile && creatorProfile.followingCount) || 0)
+        },
+        preserveFocus: false
     });
-    window.__profileModalMovieIds = movies.map(function(x){ return String(x && x.id || ''); }).filter(Boolean);
+}
 
-    try {
-    const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
-    const followed = isCreatorFollowed(creatorName, creatorUid);
-    const followLabel = followed ? (t('unfollow') || 'Takibi B?rak') : (t('follow') || 'Takip Et');
-    const myUid = String((typeof currentUserId !== 'undefined' && currentUserId) ? currentUserId : '').trim();
-    const myName = String((typeof currentUsername !== 'undefined' && currentUsername) ? currentUsername : '').trim().toLowerCase();
-    const isSelfProfile = !!((creatorUid && myUid && creatorUid === myUid) || (!creatorUid && creatorName && myName && creatorName.toLowerCase() === myName));
-    const creatorNameJs = creatorName.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
-    const creatorUidJs = creatorUid.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
-    const avatarJs = avatarUrl.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
-    const videoCount = Number((creatorProfile && creatorProfile.videoCount) != null ? creatorProfile.videoCount : movies.length);
-    const followerCount = Number((creatorProfile && creatorProfile.followerCount) || 0);
-    const followingCount = Number((creatorProfile && creatorProfile.followingCount) || 0);
-    const displayName = String((creatorProfile && creatorProfile.username) || creatorName || '?');
-    const displayAvatar = String((creatorProfile && creatorProfile.avatar_url) || avatarUrl || '').trim();
-    const displayInitial = escapeHtml((displayName || '?').charAt(0).toUpperCase());
+function renderUserGridModal(data) {
+    const modal = document.getElementById('movie-modal');
+    const body = document.getElementById('movie-modal-body');
+    if (!modal || !body) return;
+
+    const creatorName = String(data.creatorName || '?').trim() || '?';
+    const creatorUid = String(data.creatorUid || '').trim();
+    const avatarUrl = String(data.avatarUrl || '').trim();
+    const videos = Array.isArray(data.videos) ? data.videos.slice() : [];
+    const isSelf = !!data.isSelf;
+    const profile = data.profile || {};
+
+    window._myUserModalOpen = isSelf;
+    window.__creatorProfileModalOpen = !isSelf;
+    window.__nextMovieModalKey = null;
+    setScreenCode('myGrid');
+    try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
+    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
+    try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
+
+    const displayName = String(profile.username || creatorName || '?');
+    const displayAvatar = String(profile.avatar_url || avatarUrl || '').trim();
+    const initial = escapeHtml((displayName || '?').charAt(0).toUpperCase());
     const displayAvatarHtml = displayAvatar
         ? '<img src="' + escapeHtml(displayAvatar) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
-        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2a213d;color:#f3ecdf;font-size:34px;font-weight:800;">' + displayInitial + '</div>';
+        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2a213d;color:#f3ecdf;font-size:34px;font-weight:800;">' + initial + '</div>';
 
-    const cards = movies.map(function(f){
+    const videoCount = Number.isFinite(Number(profile.videoCount)) ? Number(profile.videoCount) : videos.length;
+    const followerCount = Number(profile.followerCount || 0);
+    const followingCount = Number(profile.followingCount || 0);
+
+    const pw = String(profile.payoutWallet || '').trim().toUpperCase();
+    const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : (t('no_wallet_yet') || 'Cuzdan yok');
+
+    const followed = isCreatorFollowed(displayName, creatorUid);
+    const followLabel = followed ? (t('unfollow') || 'Takibi Birak') : (t('follow') || 'Takip Et');
+    const creatorNameJs = displayName.replace(/\\/g,'\\\\').replace(/'/g, "\'");
+    const creatorUidJs = creatorUid.replace(/\\/g,'\\\\').replace(/'/g, "\'");
+    const avatarJs = displayAvatar.replace(/\\/g,'\\\\').replace(/'/g, "\'");
+
+    const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
+    window.__profileModalMovieIds = videos.map(function(x){ return String(x && x.id || ''); }).filter(Boolean);
+
+    const cards = videos.map(function(f){
         const poster = f.poster_url ? String(f.poster_url) : '';
         const videoUrl = f.video_url ? String(f.video_url) : '';
         const title = String(f.title || '');
         const safeTitle = escapeHtml(title);
-        const idJs = String(f.id || '').replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+        const idJs = String(f.id || '').replace(/\\/g,'\\\\').replace(/'/g, "\'");
         let mediaHtml = '';
         if (poster) {
             mediaHtml = '<img src="' + escapeHtml(poster) + '" alt="' + safeTitle + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;background:#241a35;">';
@@ -10153,14 +10251,33 @@ async function openCreatorProfileModal(name, uid, avatar) {
         } else {
             mediaHtml = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#241a35;color:#cdbfe0;font-size:11px;padding:6px;text-align:center;">' + safeTitle + '</div>';
         }
+
         const _topRank = monthlyRankMap[String(f.id || '')];
         const topBadge = _topRank
             ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;">Top ' + escapeHtml(String(_topRank)) + '/10</span>'
             : '';
+
+        let ownerActions = '';
+        if (isSelf) {
+            const featLabel = escapeHtml(t('feature_btn') || 'One Cikar');
+            const _days = (typeof getFeaturedDaysLeftForMovie === 'function') ? getFeaturedDaysLeftForMovie(String(f.id || '')) : 0;
+            const _featInner = (typeof ownerFeatureIconInnerHTML === 'function')
+                ? ownerFeatureIconInnerHTML(String(f.id || ''))
+                : '<span style="color:#fff;font-size:10px;font-weight:800;">' + (_days>0?_days:'+') + '</span>';
+            ownerActions = (_days > 0)
+                ? ('<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" aria-label="' + featLabel + '" title="' + featLabel + '" style="position:absolute;bottom:4px;right:4px;z-index:3;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;"><span style="position:relative;display:block;width:30px;height:30px;">' + _featInner + '</span></button>')
+                : ('<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" aria-label="' + featLabel + '" title="' + featLabel + '" style="position:absolute;bottom:4px;right:4px;z-index:3;padding:5px 10px;border-radius:10px;border:1px solid #b58a1e;background:rgba(27,20,40,.88);color:#f2c45a;font-size:10px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.28);">' + featLabel + '</button>');
+        }
+
+        const openClick = isSelf
+            ? 'window.__nextMovieModalKey=\'my\'; openMovie(\'' + idJs + '\')'
+            : 'openMovie(\'' + idJs + '\')';
+
         return '<div class="myvid-card" style="width:100%;min-width:0;">'
             + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
-            +   '<div onclick="openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
+            +   '<div onclick="' + openClick + '" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
             +   topBadge
+            +   ownerActions
             + '</div>'
             + '</div>';
     }).join('');
@@ -10173,129 +10290,28 @@ async function openCreatorProfileModal(name, uid, avatar) {
         +       '<div style="padding-right:42px;">'
         +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(displayName) + '</div>'
         +       '</div>'
+        +       (isSelf ? '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>' : '')
         +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
         +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
         +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
         +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
         +       '</div>'
-        +       (isSelfProfile ? '' :
+        +       ((!isSelf) ? (
         '<div style="margin-top:10px;">'
         +         '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:12px;font-weight:700;cursor:pointer;">' + escapeHtml(followLabel) + '</button>'
-        +       '</div>')
-        +     '</div>'
-        +   '</div>'
-        +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
-        +   (movies.length
-            ? '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">' + cards + '</div>'
-            : '<div style="padding:20px 0;color:#cdbfe0;font-size:13px;text-align:center;">' + escapeHtml(t('no_videos') || 'No videos') + '</div>')
-        + '</div>';
-    } catch (err) {
-        console.error('openCreatorProfileModal render error:', err);
-        body.innerHTML = '<div style="padding:24px;text-align:center;color:#cdbfe0;">' + escapeHtml((t('loading') || 'Loading...')) + '</div>';
-    }
-}
-
-async function openMyUserModal(opts) {
-    const token = getSessionToken();
-    if (!token) { const btn = document.getElementById('pi-login-btn'); if (btn) loginWithPi(btn); return; }
-    if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
-    let d = window.lastProfileData;
-    if (!d || !d.success || !d.user) {
-        try { await loadProfile(); } catch (_) {}
-        d = window.lastProfileData;
-    }
-    if (!d || !d.success || !d.user) { alert(t('profile_loading') || 'Profil yüklenemedi.'); return; }
-
-    const modal = document.getElementById('movie-modal');
-    const body = document.getElementById('movie-modal-body');
-    if (!modal || !body) return;
-    try { stopMovieVideos(); } catch (_) {}
-
-    window._myUserModalOpen = true;
-    setScreenCode('myGrid');
-    try { document.querySelectorAll('.bottom-item.active').forEach(function(el){ el.classList.remove('active'); }); } catch (_) {}
-    try { const dc = modal.querySelector('.modal-close'); if (dc) dc.style.display = ''; } catch (_) {}
-    try { const tgl = document.getElementById('movie-landscape-toggle'); if (tgl) tgl.style.display = 'none'; } catch (_) {}
-
-    const u = d.user || {};
-    const avatarUrl = String(u.avatarUrl || currentUserAvatar || '').trim();
-    const username = String(u.username || currentUsername || '?');
-    const initial = escapeHtml(username.charAt(0).toUpperCase());
-    const avatarHtml = avatarUrl
-        ? '<img src="' + escapeHtml(avatarUrl) + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">'
-        : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#2a213d;color:#f3ecdf;font-size:34px;font-weight:800;">' + initial + '</div>';
-    const pw = String(u.payoutWallet || '').trim().toUpperCase();
-    const pwMasked = /^G[A-Z2-7]{55}$/.test(pw) ? (pw.slice(0,4) + '...' + pw.slice(-4)) : (t('no_wallet_yet') || 'Cüzdan yok');
-    const videos = Array.isArray(d.films) ? d.films.slice() : [];
-    videos.sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); });
-    window.__profileModalMovieIds = videos.map(function(x){ return String(x && x.id || ''); }).filter(Boolean);
-    const videoCount = Number.isFinite(Number(d.videoCount)) ? Number(d.videoCount) : videos.length;
-    const followerCount = Number(d.followerCount || 0);
-    const followingCount = Number(d.followingCount || 0);
-
-    const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
-    const cards = videos.map(function(f){
-        const poster = f.poster_url ? String(f.poster_url) : '';
-        const videoUrl = f.video_url ? String(f.video_url) : '';
-        const title = String(f.title || '');
-        const safeTitle = escapeHtml(title);
-        const idAttr = escapeHtml(String(f.id || ''));
-        const idJs = String(f.id || '').replace(/\\/g,'\\\\').replace(/'/g, "\\'");
-        let mediaHtml = '';
-        if (poster) {
-            mediaHtml = '<img src="' + escapeHtml(poster) + '" alt="' + safeTitle + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;background:#241a35;">';
-        } else if (videoUrl) {
-            mediaHtml = '<video src="' + escapeHtml(videoUrl) + '#t=0.1" preload="metadata" muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;background:#241a35;"></video>';
-        } else {
-            mediaHtml = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#241a35;color:#cdbfe0;font-size:11px;padding:6px;text-align:center;">' + safeTitle + '</div>';
-        }
-        const delLabel = escapeHtml(t('delete') || 'Sil');
-        const featLabel = escapeHtml(t('feature_btn') || 'Öne Çıkar');
-        const _days = (typeof getFeaturedDaysLeftForMovie === 'function') ? getFeaturedDaysLeftForMovie(String(f.id || '')) : 0;
-        const _featInner = (typeof ownerFeatureIconInnerHTML === 'function')
-            ? ownerFeatureIconInnerHTML(String(f.id || ''))
-            : '<span style="color:#fff;font-size:10px;font-weight:800;">' + (_days>0?_days:'+') + '</span>';
-        const _topRank = monthlyRankMap[String(f.id || '')];
-        const topBadge = _topRank
-            ? '<span style="position:absolute;top:8px;left:8px;background:rgba(27,20,40,.92);color:#f2c45a;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid #6a5520;display:inline-flex;align-items:center;gap:4px;z-index:2;"><svg viewBox="0 0 24 24" width="13" height="13" fill="#f2c45a" aria-hidden="true" style="flex:0 0 auto;"><path d="M7 4h10v2h2a1 1 0 011 1v1a5 5 0 01-4 4.9V14a3 3 0 01-2 2.83V19h3v2H7v-2h3v-2.17A3 3 0 018 14v-1.1A5 5 0 014 8V7a1 1 0 011-1h2V4zm0 4H6v0a3 3 0 002 2.83V8H7zm10 0h-1v2.83A3 3 0 0018 8h-1z"/></svg>Top ' + escapeHtml(String(_topRank)) + '/10</span>'
-            : '';
-        return '<div class="myvid-card" style="width:100%;min-width:0;">'
-            + '<div style="width:100%;aspect-ratio:2/3;position:relative;border-radius:8px;overflow:hidden;background:#241a35;border:1px solid #3a2f52;">'
-            +   '<div onclick="window.__nextMovieModalKey=\'my\'; openMovie(\'' + idJs + '\')" style="position:absolute;inset:0;cursor:pointer;">' + mediaHtml + '</div>'
-            +   topBadge
-            +   ((_days > 0)
-            ? ('<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" aria-label="' + featLabel + '" title="' + featLabel + '" style="position:absolute;bottom:4px;right:4px;z-index:3;width:30px;height:30px;min-width:30px;padding:0;border:none;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;">' + '<span style="position:relative;display:block;width:30px;height:30px;">' + _featInner + '</span>' + '</button>')
-            : ('<button type="button" onclick="event.stopPropagation(); openFeatureModalFromMyModal(\'' + idJs + '\')" aria-label="' + featLabel + '" title="' + featLabel + '" style="position:absolute;bottom:4px;right:4px;z-index:3;padding:5px 10px;border-radius:10px;border:1px solid #b58a1e;background:rgba(27,20,40,.88);color:#f2c45a;font-size:10px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.28);">' + featLabel + '</button>'))
-            + '</div>'
-            + '</div>';
-    }).join('');
-
-    body.innerHTML = ''
-        + '<div style="padding:14px 12px 16px;">'
-        +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
-        +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
-        +     '<div style="min-width:0;flex:1;">'
-        +       '<div style="padding-right:42px;">'
-        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(username) + '</div>'
-        +       '</div>'
-        +       '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>'
-        +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;color:#f3ecdf;font-size:13px;">'
-        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
-        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
-        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
-        +       '</div>'
+        +       '</div>') : '')
         +     '</div>'
         +   '</div>'
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
         +   (videos.length
-              ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
-              : '<p class="muted" style="margin:0;">' + escapeHtml(t('profile_no_films') || 'Henüz film yüklemedin.') + '</p>')
+            ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
+            : '<div style="padding:20px 0;color:#cdbfe0;font-size:13px;text-align:center;">' + escapeHtml(isSelf ? (t('profile_no_films') || 'Henuz film yuklemedin.') : (t('no_videos') || 'No videos')) + '</div>')
         + '</div>';
 
     modal.classList.add('open');
     try { syncMovieModalLayout(); } catch (_) {}
     syncBodyScrollLock();
-    if (!(opts && opts.preserveFocus)) focusModal(modal);
+    if (!data.preserveFocus) focusModal(modal);
 }
 
 async function loadProfile() {
