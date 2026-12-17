@@ -7017,6 +7017,8 @@ function showPayoutWalletRequired(action) {
 }
 
 async function openMovie(id, trailerOnly, focusComments, adminPreview) {
+    const __movieOpenSeq = ((window.__movieOpenSeq = (Number(window.__movieOpenSeq || 0) + 1)) | 0);
+    window.__movieOpenSeqActive = __movieOpenSeq;
     const keepLandscape = !!window.__openMovieKeepLandscape;
     window.__openMovieKeepLandscape = false;
     try {
@@ -7109,6 +7111,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         if (!response.ok || !result.success) {
             throw new Error(result.error || t("movie_load_error"));
         }
+        if (window.__movieOpenSeqActive !== __movieOpenSeq) return;
 
         const movie = result.movie;
         if (activeMovieModalKey === 'my') { currentMyVidDetailId = String((movie && movie.id) || id || ''); myVidDetailMovie = movie || null; }
@@ -7256,6 +7259,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const _metaHtml = (activeMovieModalKey === 'my'
                 ? '<p class="muted" style="margin:0 0 8px;font-size:13px;font-weight:400;color:#cdbfe0;">' + escapeHtml(meta) + '</p>'
                 : '<p class="muted">' + escapeHtml(meta) + '</p>');
+        if (window.__movieOpenSeqActive !== __movieOpenSeq) return;
         try { rescueMovieLandscapeToggle(); } catch(_) {}
         body.innerHTML =
             (activeMovieModalKey === 'my'
@@ -7323,7 +7327,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
           const pb = body.querySelector('.player-block');
           const tgl = getMovieLandscapeToggle() || ensureMovieLandscapeToggle();
           const __isLandNow = !!(modal && modal.classList.contains('landscape-video'));
-          if (pb && tgl && !__isLandNow) {
+          if (activeMovieModalKey === 'my') {
+            if (tgl) tgl.style.display = 'none';
+          } else if (pb && tgl && !__isLandNow) {
             pb.style.position = 'relative';
             tgl.textContent = '⛶';
             tgl.style.position = 'absolute';
@@ -8276,8 +8282,6 @@ function closeMovie() {
         try { loadMovies(); } catch (_) {}
     }
     if (wasOpen) restoreModalFocus();
-    activeMovieModalKey = 'main';
-    setScreenCode(window.__currentView || 'home');
     let returnToMyGrid = !!window.__returnToMyGridAfterMovieClose;
     let returnToCreatorGrid = window.__returnToCreatorGridAfterMovieClose && typeof window.__returnToCreatorGridAfterMovieClose === 'object'
         ? window.__returnToCreatorGridAfterMovieClose
@@ -8286,11 +8290,33 @@ function closeMovie() {
     window.__returnToCreatorGridAfterMovieClose = null;
     if (bodyHasGrid) { returnToMyGrid = false; returnToCreatorGrid = null; }
 
+    // #26/#my modal kapandiysa dogrudan #21'e don (home'a dusme)
+    if (!window.__skipReopenMyUserModal && wasMy) {
+        activeMovieModalKey = 'main';
+        const _t = window.__profileModalTarget || null;
+        const _uid = String((_t && _t.uid) || window.__profileModalPiUid || '').trim();
+        const _name = String((_t && _t.name) || '').trim();
+        const _avatar = String((_t && _t.avatar) || '').trim();
+        const myUid = String(currentUserId || '').trim();
+        if (_uid && myUid && _uid === myUid) {
+            try { openMyUserModal(); } catch (_) {}
+        } else if (_uid || _name) {
+            try { openCreatorProfileModal(_name, _uid, _avatar); } catch (_) {}
+        } else {
+            try { openMyUserModal(); } catch (_) {}
+        }
+        return;
+    }
+
     // #20 landscape kapandiginda #21 grid'e don (26'dan yonlendirme)
     if (!window.__skipReopenMyUserModal && !wasMy && returnToMyGrid) {
+        activeMovieModalKey = 'main';
         try { openMyUserModal(); } catch (_) {}
         return;
     }
+
+    activeMovieModalKey = 'main';
+    setScreenCode(window.__currentView || 'home');
 
     if (!window.__skipReopenMyUserModal) {
         if (wasMy) {
@@ -10137,6 +10163,7 @@ async function deleteMyFilmFromMyModal(movieId, title) {
 }
 
 async function openCreatorProfileModal(name, uid, avatar) {
+    try { window.__movieOpenSeqActive = -1; } catch(_) {}
     const creatorName = String(name || '').trim();
     const creatorUid = String(uid || '').trim();
     if (!creatorUid && !creatorName) return;
@@ -10333,6 +10360,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
 }
 
 async function openMyUserModal(opts) {
+    try { window.__movieOpenSeqActive = -1; } catch(_) {}
     const token = getSessionToken();
     if (!token) { const btn = document.getElementById('pi-login-btn'); if (btn) loginWithPi(btn); return; }
     if (!window.lastProfileData) { try { await loadProfile(); } catch (_) {} }
@@ -11408,7 +11436,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 51; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 52; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13251,7 +13279,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P51</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P52</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
