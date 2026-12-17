@@ -7091,6 +7091,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         body.style.opacity = '0.45';
         body.style.transition = 'opacity .15s ease';
         try { syncMovieModalLayout(); } catch (_) {}
+        try { setScreenCode(activeMovieModalKey === 'my' ? 'myMovie' : 'movie'); } catch (_) {}
     }
     initMovieSwipeNav();
     updateMovieNavButtons();
@@ -11391,7 +11392,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 33; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 34; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13118,8 +13119,8 @@ async function renderFollowedBar() {
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
             #my-movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
-            #my-movie-modal.open.landscape-video.landscape-rot180 #my-movie-modal-body > .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #movie-modal-body > .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
+            #my-movie-modal.open.landscape-video.landscape-rot180 #my-movie-modal-body .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
+            #movie-modal.open.landscape-video.landscape-rot180 #movie-modal-body .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
 #land-swipe-strip-inner .monthly-card { flex: 0 0 calc((60vw - 20px) * 1.5) !important; width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw + 100px) !important; min-height: calc(60vw + 100px) !important; background: transparent !important; border-radius: 10px !important; overflow: hidden !important; display: inline-flex !important; flex-direction: column !important; justify-content: flex-start !important; }
             #land-swipe-strip-inner .monthly-thumb { width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw - 20px) !important; min-height: calc(60vw - 20px) !important; border-radius: 10px !important; object-fit: cover !important; flex: 0 0 auto !important; }
             #land-swipe-strip-inner { scrollbar-width: none; -ms-overflow-style: none; }
@@ -13154,8 +13155,8 @@ async function renderFollowedBar() {
             }
             #my-movie-modal.open.landscape-video #my-movie-modal-body > * { display: none !important; }
             #movie-modal.open.landscape-video #movie-modal-body > * { display: none !important; }
-            #movie-modal.open.landscape-video #movie-modal-body > .player-block,
-            #my-movie-modal.open.landscape-video #my-movie-modal-body > .player-block {
+            #movie-modal.open.landscape-video #movie-modal-body .player-block,
+            #my-movie-modal.open.landscape-video #my-movie-modal-body .player-block {
                 display: flex !important;
                 align-items: center;
                 justify-content: center;
@@ -13216,7 +13217,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P33</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P34</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
