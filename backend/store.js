@@ -481,7 +481,7 @@ async function updateWatchProgress(movieId, piUid, watchedSeconds, durationSecon
     const calc = computeWatchCoeff(durationSeconds, watchedSeconds);
     if (!hasDb) return { ok: true, ...calc, updated: false };
     await ensureViewWatchColumns();
-    const { rows } = await pool.query(
+    let { rows } = await pool.query(
         `update views
          set max_watched_seconds = greatest(coalesce(max_watched_seconds,0), $3),
              watch_ratio_max = greatest(coalesce(watch_ratio_max,0)::real, $4::real),
@@ -491,6 +491,21 @@ async function updateWatchProgress(movieId, piUid, watchedSeconds, durationSecon
          returning id, max_watched_seconds, watch_ratio_max, watch_coeff_max`,
         [movieId, piUid, calc.watched, calc.ratio, calc.coeff]
     );
+    if (!rows.length) {
+        // Bu ay kaydi yoksa once izlenme kaydini olustur, sonra katsayiyi yaz
+        try { await recordView(movieId, piUid); } catch (_) {}
+        const r2 = await pool.query(
+            `update views
+             set max_watched_seconds = greatest(coalesce(max_watched_seconds,0), $3),
+                 watch_ratio_max = greatest(coalesce(watch_ratio_max,0)::real, $4::real),
+                 watch_coeff_max = least(1::real, greatest(coalesce(watch_coeff_max,0)::real, $5::real))
+             where movie_id = $1 and pi_uid = $2
+               and date_trunc('month', created_at at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
+             returning id, max_watched_seconds, watch_ratio_max, watch_coeff_max`,
+            [movieId, piUid, calc.watched, calc.ratio, calc.coeff]
+        );
+        rows = r2.rows || [];
+    }
     return { ok: true, ...calc, updated: rows.length > 0, row: rows[0] || null };
 }
 
