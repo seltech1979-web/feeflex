@@ -10704,15 +10704,15 @@ async function loadProfile() {
                   '<h3>' + escapeHtml(t("watch_history")) + '</h3>' +
                   '<div class="profile-table-scroll">' +
                   '<table>' +
-                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>Tarih</th><th>Adet</th><th style="text-align:center;"></th></tr></thead>' +
+                      '<thead><tr><th>' + escapeHtml(t("col_movie")) + '</th><th>k</th><th style="text-align:center;"></th></tr></thead>' +
                       '<tbody>' +
                           watchHistory.map(function (item) {
                               const isFav = favoriteIds.has(String(item.movie_id || ''));
+                              const k = Math.max(0, Math.min(1, Number(item.watch_coeff || 0)));
                               return (
                                   '<tr>' +
                                       '<td><button type="button" class="film-link" onclick="openMovie(\'' + escapeHtml(item.movie_id) + '\')">' + escapeHtml(item.title || item.movie_id) + '</button></td>' +
-                                      '<td>' + escapeHtml(formatDate(item.last_watched_at)) + '</td>' +
-                                      '<td>' + escapeHtml(String(item.watch_count || 0)) + '</td>' +
+                                      '<td>' + k.toFixed(2) + '</td>' +
                                       '<td style="text-align:center;">' + (isFav ? favCellIcon : '') + '</td>' +
                                   '</tr>'
                               );
@@ -11517,7 +11517,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 73; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 74; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13385,7 +13385,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P73</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P74</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>

@@ -1541,11 +1541,13 @@ async function countUserMovieViews(piUid) {
 
 async function listUserWatchHistory(piUid, limit = 50) {
     if (!hasDb || !piUid) return [];
+    await ensureViewWatchColumns();
 
     const { rows } = await pool.query(
         `select v.movie_id,
                 max(v.created_at) as last_watched_at,
                 count(*)::int as watch_count,
+                coalesce(max(v.watch_coeff_max),0)::real as watch_coeff,
                 m.title,
                 m.poster_url
          from views v
