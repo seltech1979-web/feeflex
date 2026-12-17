@@ -7403,6 +7403,12 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                                     const svg = mvIcon.querySelector('svg');
                                     if (svg) svg.setAttribute('stroke', 'lime');
                                 }
+                                const modalBody = document.getElementById('movie-modal-body');
+                                if (modalBody) {
+                                    modalBody.querySelectorAll('.view-indicator svg').forEach(function(svg){
+                                        svg.setAttribute('stroke', 'lime');
+                                    });
+                                }
                             } catch (_) {}
                         }
                         if (res && res.counted) {
