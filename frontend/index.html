@@ -10086,6 +10086,9 @@ async function openCreatorProfileModal(name, uid, avatar) {
     const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
     const followed = isCreatorFollowed(creatorName, creatorUid);
     const followLabel = followed ? (t('unfollow') || 'Takibi B?rak') : (t('follow') || 'Takip Et');
+    const myUid = String((typeof currentUserId !== 'undefined' && currentUserId) ? currentUserId : '').trim();
+    const myName = String((typeof currentUsername !== 'undefined' && currentUsername) ? currentUsername : '').trim().toLowerCase();
+    const isSelfProfile = !!((creatorUid && myUid && creatorUid === myUid) || (!creatorUid && creatorName && myName && creatorName.toLowerCase() === myName));
     const creatorNameJs = creatorName.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
     const creatorUidJs = creatorUid.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
     const avatarJs = avatarUrl.replace(/\\/g,'\\\\').replace(/'/g, "\\'");
@@ -10138,9 +10141,10 @@ async function openCreatorProfileModal(name, uid, avatar) {
         +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
         +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
         +       '</div>'
-        +       '<div style="margin-top:10px;">'
+        +       (isSelfProfile ? '' :
+        '<div style="margin-top:10px;">'
         +         '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:12px;font-weight:700;cursor:pointer;">' + escapeHtml(followLabel) + '</button>'
-        +       '</div>'
+        +       '</div>')
         +     '</div>'
         +   '</div>'
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
