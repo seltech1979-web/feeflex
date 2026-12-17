@@ -7335,20 +7335,35 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     }
                 });
             } else if (ytFrame) {
-                // YouTube iframe cross-origin olduğu için doğrudan play/pause yakalanamaz.
-                // Kullanıcı oynatmak için iframe'e tıklayınca sayaç başlatılır; sekme gizlenince/odak çıkınca/modal kapanınca durur.
-                function stopYtCounting() {
+                // YouTube iframe cross-origin: play/pause is not directly observable.
+                // Start counter on iframe interaction; stop on real focus-away/hidden.
+                // Keep counting across rotation/fullscreen focus transitions (mobile landscape).
+                let ytUserStarted = false;
+                let ytPausedByVisibility = false;
+                let lastOrientationAt = 0;
+                function stopYtCounting(markVisibilityPause) {
+                    if (markVisibilityPause && ytCounting) ytPausedByVisibility = true;
                     ytCounting = false;
                     ytLastTick = null;
                 }
                 function startYtCounting() {
                     if (tracked) return;
+                    ytUserStarted = true;
+                    ytPausedByVisibility = false;
                     ytCounting = true;
                     ytLastTick = Date.now();
                 }
+                function isBodyLikeActiveElement() {
+                    const ae = document.activeElement;
+                    return !ae || ae === document.body || ae === document.documentElement;
+                }
+                function maybeResumeAfterRotate() {
+                    if (currentMovieId !== movie.id || tracked || !ytUserStarted || document.hidden) return;
+                    if (document.activeElement === ytFrame || isBodyLikeActiveElement()) startYtCounting();
+                }
                 window.addEventListener('blur', function ytBlur() {
                     if (currentMovieId !== movie.id) { window.removeEventListener('blur', ytBlur); return; }
-                    // iframe tıklaması pencereyi blur eder; kısa gecikmeyle odak iframe'deyse sayacı başlat
+                    // iframe click blurs window; short delay then start if iframe is focused
                     setTimeout(function () {
                         if (currentMovieId !== movie.id) return;
                         if (document.activeElement === ytFrame) startYtCounting();
@@ -7356,14 +7371,45 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 });
                 window.addEventListener('focus', function ytFocus() {
                     if (currentMovieId !== movie.id) { window.removeEventListener('focus', ytFocus); return; }
-                    // Odağı iframe dışına alınca (pause/başka yere tıklama) sayacı durdur
-                    if (document.activeElement !== ytFrame) stopYtCounting();
+                    const ae = document.activeElement;
+                    if (ae === ytFrame) { startYtCounting(); return; }
+                    // Rotation/fullscreen can move focus to body; don't stop in that case.
+                    const isBodyLike = isBodyLikeActiveElement();
+                    if (isBodyLike && (Date.now() - lastOrientationAt < 2000)) return;
+                    // If user never started, ignore. If started and focus moved to a real control, stop.
+                    if (isBodyLike) {
+                        // Keep counting when focus returns to body after iframe interaction in fullscreen/rotation edge cases.
+                        // It will be corrected by visibility/next explicit control focus.
+                        return;
+                    }
+                    stopYtCounting(false);
                 });
                 ytFrame.addEventListener('pointerdown', startYtCounting);
                 ytFrame.addEventListener('touchstart', startYtCounting, { passive: true });
                 document.addEventListener('visibilitychange', function ytVis() {
                     if (currentMovieId !== movie.id) { document.removeEventListener('visibilitychange', ytVis); return; }
-                    if (document.hidden) stopYtCounting();
+                    if (document.hidden) {
+                        stopYtCounting(true);
+                        return;
+                    }
+                    if (ytPausedByVisibility && ytUserStarted && !tracked) {
+                        ytPausedByVisibility = false;
+                        startYtCounting();
+                    }
+                });
+                window.addEventListener('orientationchange', function ytOrient() {
+                    if (currentMovieId !== movie.id) { window.removeEventListener('orientationchange', ytOrient); return; }
+                    lastOrientationAt = Date.now();
+                    setTimeout(maybeResumeAfterRotate, 150);
+                    setTimeout(maybeResumeAfterRotate, 600);
+                });
+                window.addEventListener('resize', function ytResize() {
+                    if (currentMovieId !== movie.id) { window.removeEventListener('resize', ytResize); return; }
+                    // Mobile rotation often triggers resize; treat as orientation hint.
+                    lastOrientationAt = Date.now();
+                    if (ytUserStarted && !ytCounting && !tracked && !document.hidden) {
+                        setTimeout(maybeResumeAfterRotate, 150);
+                    }
                 });
                 ytTimer = setInterval(function () {
                     if (tracked || currentMovieId !== movie.id) { clearInterval(ytTimer); ytTimer = null; return; }
@@ -7374,7 +7420,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     }
                 }, 1000);
                 window.__feeflixStartYtCounting = startYtCounting;
-                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } window.__feeflixStartYtCounting = null; } };
+                window.__feeflixYtViewTracker = { stop: function () { stopYtCounting(false); if (ytTimer) { clearInterval(ytTimer); ytTimer = null; } window.__feeflixStartYtCounting = null; } };
             }
         }
 
