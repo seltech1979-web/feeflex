@@ -8135,6 +8135,7 @@ function closeMovie() {
     if (_prevNav) _prevNav.style.display = 'none';
     if (_nextNav) _nextNav.style.display = 'none';
     const wasMy = activeMovieModalKey === 'my';
+    const wasMyGridOpen = !!window._myUserModalOpen;
     window._myUserModalOpen = false;
     const wasCreatorProfileModal = !!window.__creatorProfileModalOpen;
     window.__creatorProfileModalOpen = false;
@@ -8207,7 +8208,7 @@ function closeMovie() {
     }
     if (wasOpen) restoreModalFocus();
     activeMovieModalKey = 'main';
-    if (wasMy && !window.__skipReopenMyUserModal) {
+    if (wasMy && !wasMyGridOpen && !window.__skipReopenMyUserModal) {
         try { openMyUserModal(); } catch (_) {}
     } else if (!window.__skipReopenMyUserModal) {
         try {
