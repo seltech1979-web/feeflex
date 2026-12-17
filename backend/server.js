@@ -37,6 +37,7 @@ const {
     getSetting,
     listUserPayments,
     recordView,
+    getMyWatchProgress,
     updateWatchProgress,
     getRevenueSnapshot,
     countUserMovieViews,
@@ -1202,13 +1203,16 @@ app.get("/api/movies/:id", async (req, res) => {
         const canWatchFull = user ? (admin || await isSubscribed(user.uid)) : false;
         let likedByMe = false;
         let favoritedByMe = false;
+        let myWatch = { watchCoeff: 0, watchRatio: 0, watchedSeconds: 0 };
         if (user) {
-            const [likedIds, favoritedIds] = await Promise.all([
+            const [likedIds, favoritedIds, watchProg] = await Promise.all([
                 listLikedMovieIds(user.uid),
-                listFavoritedMovieIds(user.uid)
+                listFavoritedMovieIds(user.uid),
+                getMyWatchProgress(movie.id, user.uid).catch(() => ({ watchCoeff: 0, watchRatio: 0, watchedSeconds: 0 }))
             ]);
             likedByMe = likedIds.includes(movie.id);
             favoritedByMe = favoritedIds.includes(movie.id);
+            myWatch = watchProg || myWatch;
         }
 
         const ratingSummary = await getMovieRatingSummary(movie.id, user ? user.uid : null);
@@ -1220,6 +1224,9 @@ app.get("/api/movies/:id", async (req, res) => {
                 liked_by_me: likedByMe,
                 favorited_by_me: favoritedByMe,
                 is_owner: Boolean(user && movie.creator_pi_uid === user.uid),
+                my_watch_coeff: Math.max(0, Math.min(1, Number(myWatch.watchCoeff || 0))),
+                my_watch_ratio: Math.max(0, Math.min(1, Number(myWatch.watchRatio || 0))),
+                my_watched_seconds: Math.max(0, Math.floor(Number(myWatch.watchedSeconds || 0))),
                 video_url: canWatchFull ? movie.video_url : null
             };
         if (!admin) delete detailMovie.creator_pi_uid;

@@ -458,6 +458,25 @@ function computeWatchCoeff(durationSeconds, watchedSeconds) {
     return { ratio, coeff, watched: Math.floor(w) };
 }
 
+async function getMyWatchProgress(movieId, piUid) {
+    if (!hasDb || !movieId || !piUid) return { watchCoeff: 0, watchRatio: 0, watchedSeconds: 0 };
+    await ensureViewWatchColumns();
+    const { rows } = await pool.query(
+        `select max_watched_seconds, watch_ratio_max, watch_coeff_max
+         from views
+         where movie_id=$1 and pi_uid=$2
+           and date_trunc('month', created_at at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
+         order by created_at desc limit 1`,
+        [movieId, piUid]
+    );
+    const r = rows[0] || {};
+    return {
+        watchedSeconds: Number(r.max_watched_seconds || 0),
+        watchRatio: Math.max(0, Math.min(1, Number(r.watch_ratio_max || 0))),
+        watchCoeff: Math.max(0, Math.min(1, Number(r.watch_coeff_max || 0))),
+    };
+}
+
 async function updateWatchProgress(movieId, piUid, watchedSeconds, durationSeconds) {
     const calc = computeWatchCoeff(durationSeconds, watchedSeconds);
     if (!hasDb) return { ok: true, ...calc, updated: false };
@@ -2484,6 +2503,7 @@ module.exports = {
     setSetting,
     listUserPayments,
     recordView,
+    getMyWatchProgress,
     updateWatchProgress,
     computeWatchCoeff,
     getRevenueSnapshot,
