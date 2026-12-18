@@ -8099,32 +8099,38 @@ function rescueMovieLandscapeToggle() {
 function enterFloor(floorNo){
   const k = String(floorNo);
   document.body.dataset.activeFloor = k;
-  // Aktif kat d???ndakileri gizle (?imdilik header/nav)
-  try{ document.querySelector('header')?.style.setProperty('display','none','important'); }catch(_){ }
-  try{ document.querySelector('.bottom-nav')?.style.setProperty('display','none','important'); }catch(_){ }
+  document.body.classList.add('floor-active-' + k);
+  // header/nav ?zel: sadece K30 a??l?nca gizle
+  if (k === '30') {
+    try{ document.querySelector('header')?.style.setProperty('display','none','important'); }catch(_){ }
+    try{ document.querySelector('.bottom-nav')?.style.setProperty('display','none','important'); }catch(_){ }
+  }
   document.body.style.overflow='hidden';
 }
 function exitFloor(floorNo){
   const k = String(floorNo);
+  document.body.classList.remove('floor-active-' + k);
   if(document.body.dataset.activeFloor === k) delete document.body.dataset.activeFloor;
-  try{ document.querySelector('header')?.style.removeProperty('display'); }catch(_){ }
-  try{ document.querySelector('.bottom-nav')?.style.removeProperty('display'); }catch(_){ }
+  if (k === '30') {
+    try{ document.querySelector('header')?.style.removeProperty('display'); }catch(_){ }
+    try{ document.querySelector('.bottom-nav')?.style.removeProperty('display'); }catch(_){ }
+  }
   document.body.style.overflow='';
 }
 function openLandscapePage(){
   const m=document.getElementById('landscape-page-modal');
   if(!m) return;
-  enterFloor(29);
+  enterFloor(30);
   m.style.display='block'; m.classList.add('open');
-  document.body.classList.add('k29-open');
+  document.body.classList.add('k30-open');
   try{ setScreenCode('landscapePage'); }catch(_){ }
 }
 function closeLandscapePage(){
   const m=document.getElementById('landscape-page-modal');
   if(!m) return;
   m.classList.remove('open'); m.style.display='none';
-  document.body.classList.remove('k29-open');
-  exitFloor(29);
+  document.body.classList.remove('k30-open');
+  exitFloor(30);
   try{ setScreenCode('movie'); }catch(_){ }
 }
 function openLandscapeModal() {
@@ -11996,9 +12002,9 @@ const SCREEN_CODES = {
   myMovie: '#26',
   payoutLedger: '#27',
   notif: '#28',
-  landscapePage: '#29'
+  landscapePage: '#30'
 };
-const DEPLOY_PUSH_NO = 176; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 177; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13928,6 +13934,8 @@ async function renderFollowedBar() {
         @media (prefers-reduced-motion: reduce){
             .ff-spinner,.ff-pop,.ff-shake{animation:none !important}
         }
+            /* K10 gizleme (header/nav ?zel: sadece K30 a??kken) */
+        body.floor-active-30 header, body.floor-active-30 .bottom-nav { display:none !important; }
     </style>
 </head>
 <body>
@@ -13938,7 +13946,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P176</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P177</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14520,10 +14528,10 @@ async function renderFollowedBar() {
     </div>
 
     <!-- Ba??ms?z Yatay Modal (ayr? sayfa) -->
-    <!-- K29 Bo? Yatay Sayfa -->
-    <div class="modal" id="landscape-page-modal" role="dialog" aria-modal="true" aria-label="K29" style="display:none;position:fixed;inset:0;z-index:29000;background:#111;padding:0;margin:0;">
+    <!-- K30 Bo? Yatay Sayfa -->
+    <div class="modal" id="landscape-page-modal" role="dialog" aria-modal="true" aria-label="K30" style="display:none;position:fixed;inset:0;z-index:30000;background:#111;padding:0;margin:0;">
         <div class="modal-card" style="position:fixed;inset:0;max-width:none;width:100vw;height:100vh;max-height:none;margin:0;border-radius:0;background:#111;border:none;overflow:hidden;">
-            <button class="modal-close" onclick="closeLandscapePage()" aria-label="Kapat" style="position:fixed;top:10px;right:10px;z-index:29001;">X</button>
+            <button class="modal-close" onclick="closeLandscapePage()" aria-label="Kapat" style="position:fixed;top:10px;right:10px;z-index:30001;">X</button>
             <div id="landscape-page-body" style="position:absolute;inset:0;width:100%;height:100%;"></div>
         </div>
     </div>
