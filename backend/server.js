@@ -3324,9 +3324,9 @@ function normalizeMaskSettings(input) {
         return Math.max(min, Math.min(max, x));
     };
     // backward compat: old model topPct/bottomPct/left/right/color
-    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 40);
+    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 28);
     return {
-        edgePct: n(edgeDefault, 40, 0, 49),
+        edgePct: n(edgeDefault, 28, 0, 49),
         opacity: n(d.opacity, 0.85, 0, 1)
     };
 }
