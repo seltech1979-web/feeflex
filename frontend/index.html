@@ -6404,7 +6404,10 @@ function refreshUploadVideoPreview(url) {
             const w = Math.round(r.width || 0);
             const h = Math.round(r.height || 0);
             // YouTube: Shorts dikey, di?erleri yatay varsay?l?r (ger?ek oran cross-origin okunamaz)
-            const vertical = !!isShort;
+            let vertical = !!isShort;
+            const vMode = (document.getElementById('up-vertical-mode')?.value || 'horizontal');
+            if (vMode === 'vertical') vertical = true;
+            else if (vMode === 'horizontal') vertical = false;
             window.__uploadVideoIsVertical = vertical;
             wrap.style.maxWidth = vertical ? '260px' : '100%';
             wrap.style.marginLeft = vertical ? 'auto' : '';
@@ -6986,7 +6989,12 @@ async function submitFilmUpload(event, paymentId) {
         const res = await fetch(url, {
             method: method,
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ title, genre, description, video_url: videoUrl, poster_url: posterUrl || null, release_year: yearVal ? Number(yearVal) : null, duration_seconds: (durationSec !== null && Number.isFinite(Number(durationSec)) && Number(durationSec) > 0) ? Math.round(Number(durationSec)) : null, paymentId: paymentId || '', is_vertical: !!isVerticalUpload })
+            body: JSON.stringify((function(){
+            const vMode = (document.getElementById('up-vertical-mode')?.value || 'horizontal');
+            const manual = (vMode === 'vertical' || vMode === 'horizontal');
+            const isVerticalFinal = (vMode === 'vertical') ? true : (vMode === 'horizontal' ? false : !!isVerticalUpload);
+            return { title, genre, description, video_url: videoUrl, poster_url: posterUrl || null, release_year: yearVal ? Number(yearVal) : null, duration_seconds: (durationSec !== null && Number.isFinite(Number(durationSec)) && Number(durationSec) > 0) ? Math.round(Number(durationSec)) : null, paymentId: paymentId || '', is_vertical: isVerticalFinal, is_vertical_manual: manual };
+        })())
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('alert_movie_save_failed'));
@@ -11883,7 +11891,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 143; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 144; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -12084,6 +12092,13 @@ function onMyMovieSelectChange() {
     if (pName) { pName.textContent = t('no_file_chosen'); pName.setAttribute('data-i18n','no_file_chosen'); }
     refreshPosterFormPreview();
     document.getElementById('up-video-url').value = movie.video_url || '';
+    try {
+        const vm = document.getElementById('up-vertical-mode');
+        if (vm) {
+            if (movie.is_vertical_manual === true) vm.value = movie.is_vertical ? 'vertical' : 'horizontal';
+            else vm.value = 'horizontal';
+        }
+    } catch(_) {}
     try { refreshUploadVideoPreview(movie.video_url || ''); _videoMetaLastUrl = (movie.video_url || '').trim(); } catch(_) {}
     try {
         const wrap = document.getElementById('up-video-preview-wrap');
@@ -13805,7 +13820,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P143</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P144</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14013,6 +14028,13 @@ async function renderFollowedBar() {
                                 <option value="Western" data-i18n="genre_western">Western</option>
                                 <option value="Musical" data-i18n="genre_musical">Musical</option>
                                 <option value="Sports" data-i18n="genre_sports">Sports</option>
+                            </select>
+
+                            <label for="up-vertical-mode" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Y?n:</label>
+                            <select id="up-vertical-mode" onchange="try{refreshUploadVideoPreview((document.getElementById('up-video-url')?.value||'').trim());}catch(_){}" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
+                                <option value="horizontal" selected>Yatay</option>
+                                <option value="vertical">Dikey</option>
+                                <option value="auto">Otomatik (videodan)</option>
                             </select>
 
                             <label for="up-year" data-i18n="upload_year_label" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Yıl:</label>
