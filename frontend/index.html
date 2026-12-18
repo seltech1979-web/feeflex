@@ -11283,7 +11283,7 @@ async function loadProfile() {
         const pwInputMasked = /^G[A-Z2-7]{55}$/.test(pw);
 
         body.innerHTML =
-            '<div class="profile-avatar-row" style="align-items:center;">' +
+            '<div class="profile-avatar-row" style="align-items:center;position:relative;">' +
                 '<label class="profile-avatar-wrap" style="width:132px;height:132px;min-width:132px;cursor:pointer;position:relative;display:block;" title="' + escapeHtml(t("upload_avatar") || "Avatar") + '">' +
                     avatarHtml +
                     '<input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleAvatarUpload(this)">' +
@@ -11292,6 +11292,9 @@ async function loadProfile() {
                     '<p class="profile-avatar-name" style="font-size:28px;line-height:1.1;margin:0;">' + escapeHtml(data.user.username) + '</p>' +
                     (pwMasked ? '<p style="margin:10px 0 0;display:inline-block;padding:6px 12px;border-radius:10px;background:#7B3FE4;color:#fff;font-size:12px;font-family:monospace;letter-spacing:0.3px;width:max-content;">' + escapeHtml(pwMasked) + '</p>' : '') +
                 '</div>' +
+                '<button type="button" onclick="showView(\'settings\'); return false;" data-i18n-aria="settings" data-i18n-title="settings" aria-label="' + escapeHtml(t("settings")) + '" title="' + escapeHtml(t("settings")) + '" style="position:absolute;top:10px;right:10px;background:none;border:none;color:#f3ecdf;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">' +
+                  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8 1 1 0 0 0-.2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.2.6z"></path></svg>' +
+                '</button>' +
             '</div>' +
             '<div class="payments" style="margin:12px 0 10px;">' +
                 '<h3 style="margin:0 0 8px 0;">' + escapeHtml(t("payout_wallet_title")) + '</h3>' +
@@ -12065,7 +12068,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 226; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 227; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14058,7 +14061,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P226</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P227</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14165,15 +14168,7 @@ async function renderFollowedBar() {
         <section id="profil" class="panel view-panel" hidden style="position:fixed;top:82px;left:0;right:0;bottom:96px;z-index:40000;background:#100d1b;overflow:auto;padding:10px 12px 12px 12px;box-sizing:border-box;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
                 <h2 data-i18n="profile_title" style="margin:0;">Profil</h2>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <button type="button" onclick="showView('settings'); return false;" data-i18n-aria="settings" data-i18n-title="settings" aria-label="Ayarlar" title="Ayarlar" style="background:none;border:none;color:#f3ecdf;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8 1 1 0 0 0-.2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.2.6z"></path>
-                    </svg>
-                  </button>
-                  <button type="button" class="modal-close" onclick="closeProfil()" aria-label="Kapat" style="position:static; width:32px; height:32px; min-width:32px; padding:0;">X</button>
-                </div>
+                <button type="button" class="modal-close" onclick="closeProfil()" aria-label="Kapat" style="position:static; width:32px; height:32px; min-width:32px; padding:0;">X</button>
             </div>
             <div id="profile-body">
                 <p class="muted" data-i18n="profile_login_prompt">Profilini görmek için Pi Network ile giriş yap.</p>
