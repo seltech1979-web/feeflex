@@ -410,7 +410,7 @@ const I18N = {
         "alert_login_error": "Giriş hatası: {error}",
         "minutes": "dk",
         "seconds": "sn",
-        "moderation_title": "Moderasyon",
+        "moderation_title": "Admin",
         "moderation_only": "Yalnızca moderatörler görebilir.",
         "moderation_tab_reports": "Raporlar",
         "moderation_tab_earnings": "Kazanç",
@@ -852,7 +852,7 @@ const I18N = {
         "alert_login_error": "Sign-in error: {error}",
         "minutes": "min",
         "seconds": "sec",
-        "moderation_title": "Moderation",
+        "moderation_title": "Admin",
         "moderation_only": "Only moderators can see this.",
         "moderation_tab_reports": "Reports",
         "moderation_tab_earnings": "Earnings",
@@ -1243,7 +1243,7 @@ const I18N = {
         "like_removed": "Me gusta quitado",
         "comments_login_title": "Comentarios",
         "comments_login_prompt": "Inicia sesión con Pi Network para comentar.",
-        "moderation_title": "Moderación",
+        "moderation_title": "Admin",
         "moderation_only": "Solo los moderadores pueden ver esto.",
         "moderation_tab_reports": "Reportes",
         "moderation_tab_earnings": "Ganancias",
@@ -1642,7 +1642,7 @@ const I18N = {
         "like_removed": "تمت إزالة الإعجاب",
         "comments_login_title": "التعليقات",
         "comments_login_prompt": "سجّل الدخول عبر Pi Network للتعليق.",
-        "moderation_title": "الإشراف",
+        "moderation_title": "Admin",
         "moderation_only": "يمكن للمشرفين فقط رؤية هذا.",
         "moderation_tab_reports": "البلاغات",
         "moderation_tab_earnings": "الأرباح",
@@ -2041,7 +2041,7 @@ const I18N = {
         "like_removed": "已取消点赞",
         "comments_login_title": "评论",
         "comments_login_prompt": "使用 Pi Network 登录后即可评论。",
-        "moderation_title": "内容审核",
+        "moderation_title": "Admin",
         "moderation_only": "仅管理员可见。",
         "moderation_tab_reports": "举报",
         "moderation_tab_earnings": "收益",
@@ -2435,7 +2435,7 @@ const I18N = {
         "like_removed": "좋아요 취소됨",
         "comments_login_title": "댓글",
         "comments_login_prompt": "댓글을 작성하려면 Pi Network로 로그인하세요.",
-        "moderation_title": "관리",
+        "moderation_title": "Admin",
         "moderation_only": "관리자만 볼 수 있습니다.",
         "moderation_tab_reports": "신고",
         "moderation_tab_earnings": "수익",
@@ -2834,7 +2834,7 @@ const I18N = {
         "like_removed": "J'aime retiré",
         "comments_login_title": "Commentaires",
         "comments_login_prompt": "Connectez-vous avec Pi Network pour commenter.",
-        "moderation_title": "Modération",
+        "moderation_title": "Admin",
         "moderation_only": "Seuls les modérateurs peuvent voir ceci.",
         "moderation_tab_reports": "Signalements",
         "moderation_tab_earnings": "Revenus",
@@ -3632,7 +3632,7 @@ const I18N = {
         "like_removed": "Лайк убран",
         "comments_login_title": "Комментарии",
         "comments_login_prompt": "Войдите через Pi Network, чтобы комментировать.",
-        "moderation_title": "Модерация",
+        "moderation_title": "Admin",
         "moderation_only": "Только модераторы могут это видеть.",
         "moderation_tab_reports": "Жалобы",
         "moderation_tab_earnings": "Доход",
@@ -3988,7 +3988,7 @@ const I18N = {
         "like_removed": "Gillning borttagen",
         "comments_login_title": "Kommentarer",
         "comments_login_prompt": "Logga in med Pi Network för att kommentera.",
-        "moderation_title": "Moderering",
+        "moderation_title": "Admin",
         "moderation_only": "Endast moderatorer kan se detta.",
         "moderation_tab_reports": "Rapporter",
         "moderation_tab_earnings": "Intäkter",
@@ -8116,6 +8116,7 @@ function closeGelir(){ try { showView('home'); } catch(_) {} }
 function closeProfil(){ try { showView('home'); } catch(_) {} }
 function closeAyarlar(){ try { showView('profile'); } catch(_) {} }
 function closeCreatorApply(){ try { showView('profile'); } catch(_) {} }
+function closeModerasyon(){ try { showView('home'); } catch(_) {} }
 function toggleFloorDebugPopup(){
   const p=document.getElementById('floor-debug-popup');
   if(!p) return;
@@ -12075,7 +12076,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 242; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 243; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14069,7 +14070,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P242</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P243</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14366,7 +14367,10 @@ async function renderFollowedBar() {
 
 
                         <section id="moderasyon" class="panel view-panel" hidden>
-            <h2 data-i18n="moderation_title">Moderasyon</h2>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <h2 data-i18n="moderation_title" style="margin:0;">Admin</h2>
+              <button type="button" class="modal-close" onclick="closeModerasyon()" aria-label="Kapat" style="position:static;width:32px;height:32px;min-width:32px;padding:0;">X</button>
+            </div>
                         <div style="display:flex;gap:10px;align-items:center;margin:8px 0 10px;">
                 <a href="https://feeflix6773.pinet.com" target="_blank" rel="noopener noreferrer" title="feeflix6773.pinet.com" style="width:50px;height:50px;min-width:50px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #5a4a72;border-radius:8px;background:#1b1428;overflow:hidden;text-decoration:none;">
                     <img src="/assets/mod-link-feeflix.png" alt="feeflix" style="width:100%;height:100%;object-fit:cover;display:block;">
