@@ -7983,12 +7983,13 @@ function updateMovieNavButtons() {
 }
 
 function navigateMovieModalLeft() {
-    // Sol butona tıklandığında
+    // Landscape'da bu nesne swipe/maske görevi görür; navigasyon normal modda.
+    try { const m = getMovieModalEls().modal; if (m && m.classList.contains('landscape-video')) return; } catch (_) {}
     navigateMovieModal(handPreference === 'left' ? 1 : -1);
 }
 
 function navigateMovieModalRight() {
-    // Sağ butona tıklandığında
+    try { const m = getMovieModalEls().modal; if (m && m.classList.contains('landscape-video')) return; } catch (_) {}
     navigateMovieModal(handPreference === 'left' ? -1 : 1);
 }
 
@@ -8423,7 +8424,7 @@ function showLandscapeSwipeToast(){
   window.__landGlobalSwipeBound = true;
   let x=0,y=0,activeMask=null,gestureLock=false;
   function maskAt(cx,cy){
-    const ids=['land-left-mask','land-right-mask'];
+    const ids=['movie-nav-prev','movie-nav-next','land-left-mask','land-right-mask'];
     for (const id of ids){
       const el=document.getElementById(id); if(!el) continue;
       const st=getComputedStyle(el);
@@ -8444,8 +8445,8 @@ function showLandscapeSwipeToast(){
       const stripOpen = !!(strip && strip.style.display !== 'none');
       const isRot = !!(m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
-      if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
-      try{ showLandSwipeDebug((activeMask.id==='land-right-mask'?'ust':'alt')+' touchstart(g)'); }catch(_){}
+      if (stripOpen && (!((activeMask.id===hideSide) || (hideSide==='land-right-mask' && (activeMask.id==='movie-nav-next'||activeMask.id==='my-movie-nav-next')) || (hideSide==='land-left-mask' && (activeMask.id==='movie-nav-prev'||activeMask.id==='my-movie-nav-prev'))))) { activeMask=null; return; }
+      try{ showLandSwipeDebug(((activeMask.id==='land-right-mask'||activeMask.id==='movie-nav-next'||activeMask.id==='my-movie-nav-next')?'ust':'alt')+' touchstart(g)'); }catch(_){}
     }
   }
   function onMove(cx,cy){
@@ -8459,7 +8460,7 @@ function showLandscapeSwipeToast(){
       const stripOpen0 = !!(strip0 && strip0.style.display !== 'none');
       const isRot0 = !!(m.classList.contains('landscape-rot180'));
       const hideSide0 = isRot0 ? 'land-left-mask' : 'land-right-mask';
-      if (stripOpen0 && cand.id !== hideSide0) return;
+      if (stripOpen0 && (!((cand.id===hideSide0) || (hideSide0==='land-right-mask' && (cand.id==='movie-nav-next'||cand.id==='my-movie-nav-next')) || (hideSide0==='land-left-mask' && (cand.id==='movie-nav-prev'||cand.id==='my-movie-nav-prev'))))) return;
       activeMask = cand; /* x,y touchstart'tan korunur */
     }
     if(Math.abs(cx-x)>100 || Math.abs(cy-y)>100){
@@ -8467,11 +8468,11 @@ function showLandscapeSwipeToast(){
       const stripOpen = !!(strip && strip.style.display !== 'none');
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
-      if (stripOpen && activeMask.id !== hideSide) { activeMask=null; return; }
-      const name = (activeMask.id==='land-right-mask') ? 'ust algilandi(g)' : 'alt algilandi(g)';
+      if (stripOpen && (!((activeMask.id===hideSide) || (hideSide==='land-right-mask' && (activeMask.id==='movie-nav-next'||activeMask.id==='my-movie-nav-next')) || (hideSide==='land-left-mask' && (activeMask.id==='movie-nav-prev'||activeMask.id==='my-movie-nav-prev'))))) { activeMask=null; return; }
+      const name = ((activeMask.id==='land-right-mask'||activeMask.id==='movie-nav-next'||activeMask.id==='my-movie-nav-next')) ? 'ust algilandi(g)' : 'alt algilandi(g)';
       try{ showLandSwipeDebug(name); }catch(_){}
       if (stripOpen) {
-        if (activeMask.id === hideSide) { try { toggleLandSwipeStripByO(); } catch(_) {} gestureLock = true; activeMask=null; }
+        if (((activeMask.id===hideSide) || (hideSide==='land-right-mask' && (activeMask.id==='movie-nav-next'||activeMask.id==='my-movie-nav-next')) || (hideSide==='land-left-mask' && (activeMask.id==='movie-nav-prev'||activeMask.id==='my-movie-nav-prev')))) { try { toggleLandSwipeStripByO(); } catch(_) {} gestureLock = true; activeMask=null; }
       } else {
         showLandscapeSwipeToast(); gestureLock = true; activeMask=null;
       }
@@ -8497,7 +8498,7 @@ function showLandscapeSwipeToast(){
       const isRot = !!(m && m.classList.contains('landscape-rot180'));
       const hideSide = isRot ? 'land-left-mask' : 'land-right-mask';
       if (stripOpen && el.id !== hideSide) return;
-      try{ const name = (el.id==='land-right-mask') ? 'ust touchstart' : 'alt touchstart'; showLandSwipeDebug(name); }catch(_){}
+      try{ const name = ((el.id==='land-right-mask'||el.id==='movie-nav-next'||el.id==='my-movie-nav-next')) ? 'ust touchstart' : 'alt touchstart'; showLandSwipeDebug(name); }catch(_){}
     }, {passive:true});
   });
 })();
@@ -11928,7 +11929,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 162; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 163; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13757,18 +13758,30 @@ async function renderFollowedBar() {
             #land-swipe-strip-inner::-webkit-scrollbar { display: none; }
             #my-movie-modal.open.landscape-video .video-mask-q { display: none !important; }
             #movie-modal.open.landscape-video .video-mask-q { display: none !important; }
+            /* Landscape: ayrı maske yok; yan butonlar maske görevini de alır */
             #movie-modal.open.landscape-video #land-left-mask,
-            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:14%; background:rgba(255,235,59,1); z-index:9000 !important; pointer-events:none !important; }
+            #movie-modal.open.landscape-video #land-right-mask,
             #my-movie-modal.open.landscape-video #land-left-mask,
-            #my-movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:18%; background:rgba(0,0,0,1); z-index:9000 !important; pointer-events:none !important; }
-            #my-movie-modal.open.landscape-video #land-left-mask { left:0; }
-            #movie-modal.open.landscape-video #land-left-mask { left:0; }
-            #my-movie-modal.open.landscape-video #land-right-mask { right:0; }
-            #movie-modal.open.landscape-video #land-right-mask { right:0; }
+            #my-movie-modal.open.landscape-video #land-right-mask { display:none !important; }
+
             #movie-modal.open.landscape-video #movie-nav-prev,
+            #movie-modal.open.landscape-video #movie-nav-next {
+                display:block !important;
+                pointer-events:auto !important;
+                top:0 !important;
+                bottom:0 !important;
+                transform:none !important;
+                width:14% !important;
+                height:auto !important;
+                z-index:9000 !important;
+                background:rgba(255,235,59,1) !important;
+            }
+            #movie-modal.open.landscape-video #movie-nav-prev { left:0 !important; right:auto !important; }
+            #movie-modal.open.landscape-video #movie-nav-next { right:0 !important; left:auto !important; }
+
+            /* #26: büyütme/landscape yok, yan nav normal kalsın */
             #my-movie-modal.open.landscape-video #my-movie-nav-prev,
             #my-movie-modal.open.landscape-video #my-movie-nav-next { display: none !important; pointer-events: none !important; }
-            #movie-modal.open.landscape-video #movie-nav-next { display: none !important; pointer-events: none !important; }
             #movie-modal.open.landscape-video.landscape-rot180 #movie-landscape-toggle,
             #my-movie-modal.open.landscape-video.landscape-rot180 #movie-landscape-toggle-my {
                 top: auto !important;
@@ -13856,7 +13869,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P162</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P163</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
