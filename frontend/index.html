@@ -6295,9 +6295,11 @@ function refreshPosterFormPreview() {
         img.style.width = '';
         img.style.maxWidth = '';
         img.style.margin = '';
+        img.style.height = '';
+        img.style.objectFit = '';
     }
     const wrap = document.getElementById('up-poster-preview-wrap');
-    if (wrap) { wrap.style.maxWidth=''; wrap.style.marginLeft=''; wrap.style.marginRight=''; }
+    if (wrap) { wrap.style.maxWidth='100%'; wrap.style.marginLeft=''; wrap.style.marginRight=''; wrap.style.aspectRatio='16 / 9'; wrap.style.minHeight='0'; }
     if (empty) empty.style.display = 'block';
 }
 
@@ -9192,11 +9194,18 @@ function normalizeMaskSettingsClient(input) {
         if (!Number.isFinite(x)) return def;
         return Math.max(min, Math.min(max, x));
     };
-    // backward compat: old model had top/bottom/left/right
-    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 28);
+    // backward compat: old model edgePct / topPct/bottomPct/left/right
+    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 40);
+    const hSide = (d.hSidePct != null) ? d.hSidePct : edgeDefault;
+    const hTb   = (d.hTbPct   != null) ? d.hTbPct   : edgeDefault;
+    const vSide = (d.vSidePct != null) ? d.vSidePct : edgeDefault;
+    const vTb   = (d.vTbPct   != null) ? d.vTbPct   : edgeDefault;
     return {
-        edgePct: n(edgeDefault, 28, 0, 49),
-        opacity: n(d.opacity, 0.85, 0, 1)
+        hSidePct: n(hSide, 40, 0, 49),
+        hTbPct:   n(hTb,   40, 0, 49),
+        vSidePct: n(vSide, 40, 0, 49),
+        vTbPct:   n(vTb,   40, 0, 49),
+        opacity:  n(d.opacity, 0.85, 0, 1)
     };
 }
 
@@ -9204,7 +9213,10 @@ function applyMaskSettings(mask) {
     const m = normalizeMaskSettingsClient(mask || window.__maskSettings || {});
     window.__maskSettings = m;
     const root = document.documentElement;
-    root.style.setProperty('--mask-edge', m.edgePct + '%');
+    root.style.setProperty('--mask-h-side', m.hSidePct + '%');
+    root.style.setProperty('--mask-h-tb', m.hTbPct + '%');
+    root.style.setProperty('--mask-v-side', m.vSidePct + '%');
+    root.style.setProperty('--mask-v-tb', m.vTbPct + '%');
     root.style.setProperty('--mask-opacity', String(m.opacity));
 }
 
@@ -9216,10 +9228,12 @@ async function loadMaskSettingsUI() {
         if (!res.ok || !data.success) throw new Error(data.error || 'Maske ayarları alınamadı.');
         const m = normalizeMaskSettingsClient(data.maskSettings || {});
         applyMaskSettings(m);
-        const edge = document.getElementById('mask-edge-pct');
-        const opacity = document.getElementById('mask-opacity');
-        if (edge) edge.value = String(m.edgePct);
-        if (opacity) opacity.value = String(m.opacity);
+        const setV=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=String(v); };
+        setV('mask-h-side-pct', m.hSidePct);
+        setV('mask-h-tb-pct', m.hTbPct);
+        setV('mask-v-side-pct', m.vSidePct);
+        setV('mask-v-tb-pct', m.vTbPct);
+        setV('mask-opacity', m.opacity);
         if (status) status.textContent = 'Yüklendi.';
     } catch (e) {
         if (status) status.textContent = e.message || 'Hata';
@@ -9231,7 +9245,10 @@ async function saveMaskSettingsUI() {
     const token = getSessionToken();
     if (!token) { if (status) status.textContent = 'Oturum yok.'; return; }
     const payload = normalizeMaskSettingsClient({
-        edgePct: document.getElementById('mask-edge-pct')?.value,
+        hSidePct: document.getElementById('mask-h-side-pct')?.value,
+        hTbPct: document.getElementById('mask-h-tb-pct')?.value,
+        vSidePct: document.getElementById('mask-v-side-pct')?.value,
+        vTbPct: document.getElementById('mask-v-tb-pct')?.value,
         opacity: document.getElementById('mask-opacity')?.value
     });
     try {
@@ -11854,7 +11871,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 134; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 135; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13508,28 +13525,30 @@ async function renderFollowedBar() {
         .player-wrap .player-mask,
         #up-video-preview-wrap .player-mask,
         #up-poster-preview-wrap .player-mask { position:absolute; pointer-events:auto; z-index:3; }
-        .player-wrap .player-mask.top, #up-video-preview-wrap .player-mask.top, #up-poster-preview-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-edge, 40%); background: rgba(128,0,128,var(--mask-opacity, 0.85)); }
-        .player-wrap .player-mask.bottom, #up-video-preview-wrap .player-mask.bottom, #up-poster-preview-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-edge, 40%); background: rgba(128,0,128,var(--mask-opacity, 0.85)); }
-        .player-wrap .player-mask.left, #up-video-preview-wrap .player-mask.left, #up-poster-preview-wrap .player-mask.left { top:var(--mask-edge, 40%); left:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); background: rgba(255,140,0,var(--mask-opacity, 0.85)); }
-        .player-wrap .player-mask.right, #up-video-preview-wrap .player-mask.right, #up-poster-preview-wrap .player-mask.right { top:var(--mask-edge, 40%); right:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); background: rgba(255,140,0,var(--mask-opacity, 0.85)); }
+        /* Yatay video (varsayilan) */
+        .player-wrap .player-mask.top, #up-video-preview-wrap .player-mask.top, #up-poster-preview-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-h-tb, 40%); background: rgba(128,0,128,var(--mask-opacity, 0.85)); }
+        .player-wrap .player-mask.bottom, #up-video-preview-wrap .player-mask.bottom, #up-poster-preview-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-h-tb, 40%); background: rgba(128,0,128,var(--mask-opacity, 0.85)); }
+        .player-wrap .player-mask.left, #up-video-preview-wrap .player-mask.left, #up-poster-preview-wrap .player-mask.left { top:var(--mask-h-tb, 40%); left:0; width:var(--mask-h-side, 40%); height:calc(100% - (2 * var(--mask-h-tb, 40%))); background: rgba(255,140,0,var(--mask-opacity, 0.85)); }
+        .player-wrap .player-mask.right, #up-video-preview-wrap .player-mask.right, #up-poster-preview-wrap .player-mask.right { top:var(--mask-h-tb, 40%); right:0; width:var(--mask-h-side, 40%); height:calc(100% - (2 * var(--mask-h-tb, 40%))); background: rgba(255,140,0,var(--mask-opacity, 0.85)); }
         .player-wrap .player-mask.center,
         #up-video-preview-wrap .player-mask.center {
-            top:calc(var(--mask-edge, 40%) - 2%); left:calc(var(--mask-edge, 40%) - 2%);
-            width:calc(100% - (2 * var(--mask-edge, 40%)) + 4%); height:calc(100% - (2 * var(--mask-edge, 40%)) + 4%);
+            top:calc(var(--mask-h-tb, 40%) - 2%); left:calc(var(--mask-h-side, 40%) - 2%);
+            width:calc(100% - (2 * var(--mask-h-side, 40%)) + 4%); height:calc(100% - (2 * var(--mask-h-tb, 40%)) + 4%);
             display:block; cursor:pointer; overflow:hidden;
             object-fit:cover; object-position:center; background: transparent; border-radius:15px; padding:0; box-sizing:border-box; z-index:4; border:none;
         }
         .player-wrap .player-mask.center.running { display:none !important; pointer-events:none; }
         #up-video-preview-wrap .player-mask.center.preview-only { pointer-events:none; cursor:default; }
-        .player-wrap.vertical-video .player-mask.top, #up-video-preview-wrap.vertical-video .player-mask.top, #up-poster-preview-wrap.vertical-video .player-mask.top { height: calc(var(--mask-edge, 40%) * 0.7); }
-        .player-wrap.vertical-video .player-mask.bottom, #up-video-preview-wrap.vertical-video .player-mask.bottom, #up-poster-preview-wrap.vertical-video .player-mask.bottom { height: calc(var(--mask-edge, 40%) * 0.7); }
-        .player-wrap.vertical-video .player-mask.left, #up-video-preview-wrap.vertical-video .player-mask.left, #up-poster-preview-wrap.vertical-video .player-mask.left { top: calc(var(--mask-edge, 40%) * 0.7); height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7)); width: calc(var(--mask-edge, 40%) * 0.7); }
-        .player-wrap.vertical-video .player-mask.right, #up-video-preview-wrap.vertical-video .player-mask.right, #up-poster-preview-wrap.vertical-video .player-mask.right { top: calc(var(--mask-edge, 40%) * 0.7); height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7)); width: calc(var(--mask-edge, 40%) * 0.7); }
+        /* Dikey video */
+        .player-wrap.vertical-video .player-mask.top, #up-video-preview-wrap.vertical-video .player-mask.top, #up-poster-preview-wrap.vertical-video .player-mask.top { height: var(--mask-v-tb, 28%); }
+        .player-wrap.vertical-video .player-mask.bottom, #up-video-preview-wrap.vertical-video .player-mask.bottom, #up-poster-preview-wrap.vertical-video .player-mask.bottom { height: var(--mask-v-tb, 28%); }
+        .player-wrap.vertical-video .player-mask.left, #up-video-preview-wrap.vertical-video .player-mask.left, #up-poster-preview-wrap.vertical-video .player-mask.left { top: var(--mask-v-tb, 28%); height: calc(100% - (2 * var(--mask-v-tb, 28%))); width: var(--mask-v-side, 28%); }
+        .player-wrap.vertical-video .player-mask.right, #up-video-preview-wrap.vertical-video .player-mask.right, #up-poster-preview-wrap.vertical-video .player-mask.right { top: var(--mask-v-tb, 28%); height: calc(100% - (2 * var(--mask-v-tb, 28%))); width: var(--mask-v-side, 28%); }
         .player-wrap.vertical-video .player-mask.center, #up-video-preview-wrap.vertical-video .player-mask.center, #up-poster-preview-wrap.vertical-video .player-mask.center {
-            top: calc((var(--mask-edge, 40%) * 0.7) - 2%);
-            left: calc((var(--mask-edge, 40%) * 0.7) - 2%);
-            width: calc(100% - (2 * var(--mask-edge, 40%) * 0.7) + 4%);
-            height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7) + 4%);
+            top: calc(var(--mask-v-tb, 28%) - 2%);
+            left: calc(var(--mask-v-side, 28%) - 2%);
+            width: calc(100% - (2 * var(--mask-v-side, 28%)) + 4%);
+            height: calc(100% - (2 * var(--mask-v-tb, 28%)) + 4%);
         }
         .player-wrap.vertical-video .player-mask.center {
             top: calc((var(--mask-edge, 40%) * 0.7) - 2%);
@@ -13766,7 +13785,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P134</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P135</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -13986,7 +14005,7 @@ async function renderFollowedBar() {
 
                     <div style="border:1px solid #3a2d4e;border-radius:12px;padding:14px;background:#1b1527;">
                         <h3 style="margin:0 0 12px;font-size:16px;color:#f3ecdf;" data-i18n="upload_card_cover">Kapak Resmi</h3>
-                        <div id="up-poster-preview-wrap" style="margin-bottom:10px;border:1px dashed #4a3a62;border-radius:10px;min-height:180px;display:flex;align-items:center;justify-content:center;background:#140f1d;overflow:hidden;position:relative;">
+                        <div id="up-poster-preview-wrap" style="margin-bottom:10px;border:1px dashed #4a3a62;border-radius:10px;min-height:0;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:#140f1d;overflow:hidden;position:relative;">
                             <div class="player-mask top" aria-hidden="true"></div>
                             <div class="player-mask bottom" aria-hidden="true"></div>
                             <div class="player-mask left" aria-hidden="true"></div>
@@ -14197,12 +14216,15 @@ async function renderFollowedBar() {
 
             <div id="mod-tab-feeflix" class="mod-tab-panel" hidden>
                 <div class="payments">
-                    <h3 style="margin:0 0 10px 0;">FeeFlix Maske Ayarları</h3>
-                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Tek % değeri üst/alt/sol/sağ maske kalınlığıdır. Ortadaki boşluk ayrı maske (logo butonu) olur.</p>
+                    <h3 style="margin:0 0 10px 0;">FeeFlix Maske Ayarlar?</h3>
+                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Yatay ve dikey videolar i?in ayr? maske % ayar?. Her biri: sa?-sol ve ?st-alt.</p>
                     <div style="display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:10px;max-width:520px;">
-                        <label>Maske %<input id="mask-edge-pct" type="number" min="0" max="49" step="1" value="28" style="width:100%;"></label>
-                        <label>Opaklık (0-1)<input id="mask-opacity" type="number" min="0" max="1" step="0.05" value="0.85" style="width:100%;"></label>
-                    </div>
+                        <label>Yatay Sa?-Sol %<input id="mask-h-side-pct" type="number" min="0" max="49" step="1" value="40" style="width:100%;"></label>
+                        <label>Yatay ?st-Alt %<input id="mask-h-tb-pct" type="number" min="0" max="49" step="1" value="40" style="width:100%;"></label>
+                        <label>Dikey Sa?-Sol %<input id="mask-v-side-pct" type="number" min="0" max="49" step="1" value="40" style="width:100%;"></label>
+                        <label>Dikey ?st-Alt %<input id="mask-v-tb-pct" type="number" min="0" max="49" step="1" value="40" style="width:100%;"></label>
+                        <label>Opakl?k (0-1)<input id="mask-opacity" type="number" min="0" max="1" step="0.05" value="0.85" style="width:100%;"></label>
+                    </div></div>
                     <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
                         <button type="button" class="btn" onclick="saveMaskSettingsUI()">Kaydet</button>
                         <button type="button" class="btn ghost" onclick="loadMaskSettingsUI()">Yenile</button>

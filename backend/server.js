@@ -3341,11 +3341,18 @@ function normalizeMaskSettings(input) {
         if (!Number.isFinite(x)) return def;
         return Math.max(min, Math.min(max, x));
     };
-    // backward compat: old model topPct/bottomPct/left/right/color
-    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 28);
+    // backward compat: old model edgePct / topPct/bottomPct/left/right
+    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 40);
+    const hSide = (d.hSidePct != null) ? d.hSidePct : edgeDefault;
+    const hTb   = (d.hTbPct   != null) ? d.hTbPct   : edgeDefault;
+    const vSide = (d.vSidePct != null) ? d.vSidePct : edgeDefault;
+    const vTb   = (d.vTbPct   != null) ? d.vTbPct   : edgeDefault;
     return {
-        edgePct: n(edgeDefault, 28, 0, 49),
-        opacity: n(d.opacity, 0.85, 0, 1)
+        hSidePct: n(hSide, 40, 0, 49),
+        hTbPct:   n(hTb,   40, 0, 49),
+        vSidePct: n(vSide, 40, 0, 49),
+        vTbPct:   n(vTb,   40, 0, 49),
+        opacity:  n(d.opacity, 0.85, 0, 1)
     };
 }
 
