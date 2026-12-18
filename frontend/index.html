@@ -8115,6 +8115,7 @@ function closeKesfet(){ try { showView('home'); } catch(_) {} }
 function closeGelir(){ try { showView('home'); } catch(_) {} }
 function closeProfil(){ try { showView('home'); } catch(_) {} }
 function closeAyarlar(){ try { showView('profile'); } catch(_) {} }
+function closeCreatorApply(){ try { showView('profile'); } catch(_) {} }
 function toggleFloorDebugPopup(){
   const p=document.getElementById('floor-debug-popup');
   if(!p) return;
@@ -14186,8 +14187,11 @@ async function renderFollowedBar() {
             </div>
         </section>
 
-        <section id="creator-apply" class="panel view-panel" hidden>
-            <h2 data-i18n="creator_apply">İçerik Üreticisi Olma Başvurusu</h2>
+        <section id="creator-apply" class="panel view-panel" hidden style="position:fixed;top:82px;left:0;right:0;bottom:96px;z-index:43000;background:#100d1b;overflow:auto;padding:10px 12px 12px 12px;box-sizing:border-box;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <h2 data-i18n="creator_apply" style="margin:0;">İçerik Üreticisi Olma Başvurusu</h2>
+              <button type="button" class="modal-close" onclick="closeCreatorApply()" aria-label="Kapat" style="position:static;width:32px;height:32px;min-width:32px;padding:0;">X</button>
+            </div>
             <div class="payments" style="margin:14px 0 10px;">
                 <h3 style="margin:0 0 10px 0;" id="creator-apply-status-title"></h3>
                 <div id="creator-apply-form" style="margin-bottom:16px;">
