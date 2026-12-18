@@ -13940,7 +13940,9 @@ async function renderFollowedBar() {
             /* K11 z-index (container). ?? elemanlar?n kendi alt/?st s?ras? korunur */
         #home-view { position: relative; z-index: 11001; }
             /* K10 z-index (header/nav K11 ?st?nde) */
-        header, .bottom-nav { position: relative; z-index: 11999 !important; }
+        header { position: fixed !important; top: 10px !important; left: 12px !important; right: 12px !important; z-index: 11999 !important; }
+        .bottom-nav { position: fixed !important; left: 12px !important; right: 12px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; z-index: 11999 !important; }
+        body { padding-top: 92px !important; padding-bottom: 110px !important; }
     </style>
 </head>
 <body>
