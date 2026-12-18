@@ -28,7 +28,7 @@ const memory = {
 
 const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                        video_url, duration_seconds, release_year, license,
-                       attribution, status, created_at, creator_pi_uid,
+                       attribution, status, created_at, creator_pi_uid, is_vertical,
                        (select username from users u where u.pi_uid = movies.creator_pi_uid) as creator_username,
                        (select avatar_url from users u where u.pi_uid = movies.creator_pi_uid) as creator_avatar,
                        (select count(*)::int from views v where v.movie_id = movies.id) as view_count,
@@ -56,6 +56,7 @@ const MOVIE_COLUMNS = `id, title, genre, description, poster_url, trailer_url,
                          (select coalesce(avg(rating)::numeric(10,2),0) from movie_ratings mr where mr.movie_id = movies.id) * 0.50)::numeric(10,2)) as total_popularity`;
 
 async function listMovies() {
+    await ensureMovieColumns();
     if (hasDb) {
         const { rows } = await pool.query(
             `select ${MOVIE_COLUMNS}
@@ -70,6 +71,7 @@ async function listMovies() {
 }
 
 async function getMovie(id) {
+    await ensureMovieColumns();
     if (hasDb) {
         const { rows } = await pool.query(
             `select ${MOVIE_COLUMNS}
@@ -109,6 +111,7 @@ async function findActiveMovieByVideoUrl(videoUrl, excludeMovieId) {
 
 // Bir üreticinin yayınlanmış filmleri (istatistik sütunlarıyla)
 async function createMovie(movie) {
+    await ensureMovieColumns();
     const status = movie.status || 'published';
 
     if (!hasDb) {
@@ -119,11 +122,11 @@ async function createMovie(movie) {
 
     const id = movie.id;
     const { rows } = await pool.query(
-        `insert into movies (id, title, genre, description, poster_url, trailer_url, video_url, creator_pi_uid, status, duration_seconds, release_year)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+        `insert into movies (id, title, genre, description, poster_url, trailer_url, video_url, creator_pi_uid, status, duration_seconds, release_year, is_vertical)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          on conflict (id) do nothing
          returning *`,
-        [id, movie.title, movie.genre || null, movie.description || null, movie.poster_url || null, movie.trailer_url || null, movie.video_url || null, movie.creator_pi_uid || null, status, movie.duration_seconds || null, movie.release_year || null]
+        [id, movie.title, movie.genre || null, movie.description || null, movie.poster_url || null, movie.trailer_url || null, movie.video_url || null, movie.creator_pi_uid || null, status, movie.duration_seconds || null, movie.release_year || null, !!movie.is_vertical]
     );
     return rows[0] || null;
 }
@@ -204,6 +207,7 @@ async function updateMovieForCreator(movieId, piUid, updates, options) {
         if (Object.prototype.hasOwnProperty.call(updates, 'video_url')) m.video_url = updates.video_url;
         if (Object.prototype.hasOwnProperty.call(updates, 'release_year')) m.release_year = updates.release_year;
         if (Object.prototype.hasOwnProperty.call(updates, 'duration_seconds')) m.duration_seconds = updates.duration_seconds;
+        if (Object.prototype.hasOwnProperty.call(updates, 'is_vertical')) m.is_vertical = !!updates.is_vertical;
         if (nextStatus) m.status = nextStatus;
         return m;
     }
@@ -216,7 +220,8 @@ async function updateMovieForCreator(movieId, piUid, updates, options) {
              video_url = coalesce($7, video_url),
              release_year = $8,
              duration_seconds = coalesce($9, duration_seconds),
-             status = coalesce($10, status)
+             status = coalesce($10, status),
+             is_vertical = coalesce($11, is_vertical)
          where id = $1 and creator_pi_uid = $2 and status = 'published'
          returning *`,
         [
@@ -229,7 +234,8 @@ async function updateMovieForCreator(movieId, piUid, updates, options) {
             updates.video_url || null,
             updates.release_year || null,
             Number.isFinite(Number(updates.duration_seconds)) && Number(updates.duration_seconds) > 0 ? Number(updates.duration_seconds) : null,
-            nextStatus
+            nextStatus,
+            (typeof updates.is_vertical === 'boolean') ? updates.is_vertical : null
         ]
     );
     return rows[0] || null;
@@ -258,6 +264,20 @@ async function listHiddenMoviesWithSupabasePoster() {
     );
     return rows;
 }
+async function setMovieVertical(movieId, isVertical) {
+    await ensureMovieColumns();
+    if (!hasDb) {
+        const m = (memory.movies || []).find((x) => x.id === movieId);
+        if (m) m.is_vertical = !!isVertical;
+        return m || null;
+    }
+    const { rows } = await pool.query(
+        `update movies set is_vertical = $2 where id = $1 returning *`,
+        [movieId, !!isVertical]
+    );
+    return rows[0] || null;
+}
+
 async function clearMovieLocalMediaUrls(movieId, fields) {
     if (!hasDb) {
         const m = (memory.movies || []).find((x) => x.id === movieId);
@@ -1349,6 +1369,15 @@ async function ensureUserPayoutWalletColumn() {
     if (!hasDb) return;
     try {
         await pool.query("alter table users add column if not exists payout_wallet text");
+    } catch (_) {}
+}
+
+let _ensureMovieColumnsDone = false;
+async function ensureMovieColumns() {
+    if (!hasDb || _ensureMovieColumnsDone) return;
+    try {
+        await pool.query("alter table movies add column if not exists is_vertical boolean default false");
+        _ensureMovieColumnsDone = true;
     } catch (_) {}
 }
 
@@ -2505,6 +2534,7 @@ module.exports = {
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
     clearMovieLocalMediaUrls,
+    setMovieVertical,
     listHiddenMoviesWithSupabasePoster,
     searchMoviesForAdmin,
     adminDeleteMovie,

@@ -25,6 +25,7 @@ const {
     updateMovieForCreator,
     updateMoviePosterUrlSystem,
     clearMovieLocalMediaUrls,
+    setMovieVertical,
     listHiddenMoviesWithSupabasePoster,
     getUserByUsername,
     getUserByPiUid,
@@ -844,7 +845,8 @@ app.put("/api/movies/:id", async (req, res) => {
         const nextStatus = needsReview ? 'pending' : null;
 
         const movie = await updateMovieForCreator(req.params.id, user.uid, {
-            title, genre, description, poster_url: poster_url || null, video_url, release_year, duration_seconds
+            title, genre, description, poster_url: poster_url || null, video_url, release_year, duration_seconds,
+            is_vertical: req.body.is_vertical === true || req.body.is_vertical === 'true' || req.body.is_vertical === 1 || req.body.is_vertical === '1'
         }, { status: nextStatus });
         if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
 
@@ -1005,6 +1007,7 @@ app.post("/api/movies", async (req, res) => {
             creator_pi_uid: user.uid,
             duration_seconds,
             release_year,
+            is_vertical: req.body.is_vertical === true || req.body.is_vertical === 'true' || req.body.is_vertical === 1 || req.body.is_vertical === '1',
             status: 'pending'
         });
 
@@ -1508,6 +1511,21 @@ app.post("/api/movies/:id/view", viewLimiter, async (req, res) => {
             success: false,
             error: "İzlenme kaydedilemedi."
         });
+    }
+});
+
+app.post("/api/movies/:id/orientation", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user) return res.status(401).json({ success: false, error: "Oturum bulunamadı." });
+        const movie = await getMovie(req.params.id);
+        if (!movie) return res.status(404).json({ success: false, error: "Film bulunamadı." });
+        const isVertical = req.body && (req.body.isVertical === true || req.body.isVertical === 'true' || req.body.isVertical === 1 || req.body.isVertical === '1');
+        await setMovieVertical(movie.id, isVertical);
+        return res.json({ success: true, isVertical: !!isVertical });
+    } catch (error) {
+        console.error("Movie orientation error:", error);
+        return res.status(500).json({ success: false, error: "Yön kaydedilemedi." });
     }
 });
 

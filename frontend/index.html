@@ -6786,13 +6786,26 @@ async function submitFilmUpload(event, paymentId) {
             posterUrl = await uploadPosterToSignedUrl(posterFile, selectedId);
         }
         if (status) ffSetStatus(status, isYoutubeLink(videoUrl) ? t('upload_checking_youtube') : t('upload_saving'), 'loading');
+        let isVerticalUpload = false;
+        try {
+            if (!isYoutubeLink(videoUrl)) {
+                isVerticalUpload = await new Promise(function(resolve){
+                    const vv = document.createElement('video');
+                    vv.preload = 'metadata';
+                    vv.onloadedmetadata = function(){ resolve(!!(vv.videoHeight && vv.videoWidth && vv.videoHeight > vv.videoWidth)); try{ vv.removeAttribute('src'); vv.load(); }catch(_){} };
+                    vv.onerror = function(){ resolve(false); };
+                    vv.src = videoUrl;
+                    setTimeout(function(){ resolve(false); }, 4000);
+                });
+            }
+        } catch(_) {}
         const isEdit = Boolean(selectedId);
         const url = isEdit ? (API_BASE + '/api/movies/' + encodeURIComponent(selectedId)) : (API_BASE + '/api/movies');
         const method = isEdit ? 'PUT' : 'POST';
         const res = await fetch(url, {
             method: method,
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ title, genre, description, video_url: videoUrl, poster_url: posterUrl || null, release_year: yearVal ? Number(yearVal) : null, duration_seconds: (durationSec !== null && Number.isFinite(Number(durationSec)) && Number(durationSec) > 0) ? Math.round(Number(durationSec)) : null, paymentId: paymentId || '' })
+            body: JSON.stringify({ title, genre, description, video_url: videoUrl, poster_url: posterUrl || null, release_year: yearVal ? Number(yearVal) : null, duration_seconds: (durationSec !== null && Number.isFinite(Number(durationSec)) && Number(durationSec) > 0) ? Math.round(Number(durationSec)) : null, paymentId: paymentId || '', is_vertical: !!isVerticalUpload })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || t('alert_movie_save_failed'));
@@ -7408,6 +7421,29 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         } catch(_) {}
 
         try { ensureMovieLandscapeToggle(); } catch(_) {}
+
+        try {
+            const __applyVideoOrientation = function(vertical) {
+                const wrap = body.querySelector('.player-wrap');
+                if (wrap) wrap.classList.toggle('vertical-video', !!vertical);
+            };
+            const vOrient = body.querySelector('video.player');
+            if (vOrient) {
+                const apply = function() {
+                    const vertical = !!(vOrient.videoHeight && vOrient.videoWidth && vOrient.videoHeight > vOrient.videoWidth);
+                    __applyVideoOrientation(vertical);
+                    try {
+                        const tok = getSessionToken();
+                        const h = { 'Content-Type': 'application/json' };
+                        if (tok) h['Authorization'] = 'Bearer ' + tok;
+                        fetch(API_BASE + '/api/movies/' + encodeURIComponent(movie.id) + '/orientation', { method:'POST', headers:h, body: JSON.stringify({ isVertical: !!vertical }) }).catch(function(){});
+                    } catch(_) {}
+                };
+                if (vOrient.readyState >= 1) apply(); else vOrient.addEventListener('loadedmetadata', apply, { once:true });
+            } else if (movie && movie.is_vertical) {
+                __applyVideoOrientation(true);
+            }
+        } catch(_) {}
 
                 // Tam film gerçekten izlendiğinde kaydet (birikimli süre).
         // HTML5 video: timeupdate ile gerçek oynatma. YouTube iframe: tıklama/odak ile sayaç başlat (fallback).
@@ -11651,7 +11687,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 117; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 118; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13310,6 +13346,16 @@ async function renderFollowedBar() {
         .player-wrap .player-mask.center img { width:100%; height:100%; object-fit:cover; pointer-events:none; user-select:none; display:block; border-radius:15px; border:none; }
         .player-wrap .player-mask.center.running { background: transparent; pointer-events:none; }
         .player-wrap .player-mask.center.running img { display:none; }
+        .player-wrap.vertical-video .player-mask.top { height: calc(var(--mask-edge, 40%) * 0.7); }
+        .player-wrap.vertical-video .player-mask.bottom { height: calc(var(--mask-edge, 40%) * 0.7); }
+        .player-wrap.vertical-video .player-mask.left { top: calc(var(--mask-edge, 40%) * 0.7); height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7)); width: calc(var(--mask-edge, 40%) * 0.7); }
+        .player-wrap.vertical-video .player-mask.right { top: calc(var(--mask-edge, 40%) * 0.7); height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7)); width: calc(var(--mask-edge, 40%) * 0.7); }
+        .player-wrap.vertical-video .player-mask.center {
+            top: calc((var(--mask-edge, 40%) * 0.7) - 2%);
+            left: calc((var(--mask-edge, 40%) * 0.7) - 2%);
+            width: calc(100% - (2 * var(--mask-edge, 40%) * 0.7) + 4%);
+            height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7) + 4%);
+        }
         .modal.landscape-video .player-mask.top,
         .modal.landscape-video .player-mask.bottom { display:block !important; background: rgba(128,0,128,var(--mask-opacity, 0.85)) !important; }
         .modal.landscape-video .player-mask.left,
@@ -13538,7 +13584,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P117</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P118</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
