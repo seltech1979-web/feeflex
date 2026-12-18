@@ -7080,7 +7080,9 @@ async function fetchDiscoverMovies(headers) {
     return result.movies;
 }
 
+let __loadMoviesSeq = 0;
 async function loadMovies() {
+    const seq = ++__loadMoviesSeq;
     const container = document.getElementById("movies");
 
     if (!container) return;
@@ -7108,6 +7110,7 @@ async function loadMovies() {
             throw new Error("movies_load_failed");
         }
 
+        if (seq !== __loadMoviesSeq) return;
         homeMovies = Array.isArray(result.movies) ? result.movies : [];
 
         // Avatar seçiliyken sadece o üreticinin filmleri gelsin
@@ -12231,9 +12234,8 @@ async function refreshCreatorGate() {
 
 document.addEventListener("DOMContentLoaded", function () {
     initLanguage();
-    showView("home");
+    showView("home"); // showView(home) zaten loadMovies() cagirir
     checkExistingSession();
-    loadMovies();
     loadProfile();
     loadRevenue();
     loadRewatchSetting();
