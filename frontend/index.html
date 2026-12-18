@@ -6250,6 +6250,7 @@ function refreshPosterFormPreview() {
 
     const applyPosterPreviewOrientation = function(imageEl) {
         if (!imageEl) return;
+        if (window.__uploadVideoRatioActive) return;
         const w = imageEl.naturalWidth || 0;
         const h = imageEl.naturalHeight || 0;
         if (!w || !h) return;
@@ -6343,10 +6344,11 @@ function refreshUploadVideoPreview(url) {
     if (!wrap || !vid || !yt || !empty) return;
     const u = String(url || '').trim();
     const resetPosterPreviewLayout = function() {
+        window.__uploadVideoRatioActive = false;
         const pWrap = document.getElementById('up-poster-preview-wrap');
         const pImg = document.getElementById('up-poster-preview');
-        if (pWrap) { pWrap.style.maxWidth=''; pWrap.style.marginLeft=''; pWrap.style.marginRight=''; }
-        if (pImg) { pImg.style.maxHeight=''; pImg.style.width=''; pImg.style.maxWidth=''; pImg.style.margin=''; }
+        if (pWrap) { pWrap.style.maxWidth=''; pWrap.style.marginLeft=''; pWrap.style.marginRight=''; pWrap.style.aspectRatio=''; pWrap.style.minHeight=''; }
+        if (pImg) { pImg.style.maxHeight=''; pImg.style.width=''; pImg.style.maxWidth=''; pImg.style.margin=''; pImg.style.height=''; pImg.style.objectFit=''; }
         try { refreshPosterFormPreview(); } catch(_) {}
     };
     const setEmpty = function() {
@@ -6385,23 +6387,36 @@ function refreshUploadVideoPreview(url) {
         const isShort = /\/shorts\//i.test(u);
         const applyYtOrientation = function() {
             const r = yt.getBoundingClientRect();
-            const vertical = isShort || !!(r.height > r.width && r.width > 0);
+            const w = Math.round(r.width || 0);
+            const h = Math.round(r.height || 0);
+            const vertical = isShort || !!(h > w && w > 0);
             window.__uploadVideoIsVertical = vertical;
             wrap.style.maxWidth = vertical ? '260px' : '100%';
             wrap.style.marginLeft = vertical ? 'auto' : '';
             wrap.style.marginRight = vertical ? 'auto' : '';
-            wrap.style.aspectRatio = vertical ? '9 / 16' : '16 / 9';
-            if (vertical) {
-                const pWrap = document.getElementById('up-poster-preview-wrap');
-                const pImg = document.getElementById('up-poster-preview');
-                if (pWrap) { pWrap.style.maxWidth = '260px'; pWrap.style.marginLeft = 'auto'; pWrap.style.marginRight = 'auto'; }
-                if (pImg && pImg.style.display !== 'none') { pImg.style.maxHeight = '360px'; pImg.style.width = 'auto'; pImg.style.maxWidth = '100%'; pImg.style.margin = '0 auto'; }
+            wrap.style.aspectRatio = (w && h) ? (w + ' / ' + h) : (vertical ? '9 / 16' : '16 / 9');
+            const pWrap = document.getElementById('up-poster-preview-wrap');
+            const pImg = document.getElementById('up-poster-preview');
+            if (w && h && pWrap) {
+                window.__uploadVideoRatioActive = true;
+                pWrap.style.maxWidth = vertical ? '260px' : '100%';
+                pWrap.style.marginLeft = vertical ? 'auto' : '';
+                pWrap.style.marginRight = vertical ? 'auto' : '';
+                pWrap.style.aspectRatio = w + ' / ' + h;
+                pWrap.style.minHeight = '0';
+                if (pImg && pImg.style.display !== 'none') {
+                    pImg.style.maxHeight = 'none';
+                    pImg.style.width = '100%';
+                    pImg.style.height = '100%';
+                    pImg.style.maxWidth = '100%';
+                    pImg.style.margin = '0';
+                    pImg.style.objectFit = 'contain';
+                }
             } else {
                 resetPosterPreviewLayout();
             }
             const oi = document.getElementById('up-video-orient-info');
             if (oi) {
-                const w = Math.round(r.width || 0), h = Math.round(r.height || 0);
                 oi.textContent = (w && h ? (w + 'x' + h + ' px') : '') + (vertical ? ' • Dikey' : ' • Yatay') + (isShort ? ' (Shorts)' : '');
             }
             saveOrientationForSelected(vertical);
@@ -6416,21 +6431,37 @@ function refreshUploadVideoPreview(url) {
     empty.style.display='none';
     vid.onloadedmetadata = function() {
         const vertical = !!(vid.videoHeight && vid.videoWidth && vid.videoHeight > vid.videoWidth);
+        const vw = vid.videoWidth || 0;
+        const vh = vid.videoHeight || 0;
         wrap.style.maxWidth = vertical ? '260px' : '100%';
         wrap.style.marginLeft = vertical ? 'auto' : '';
         wrap.style.marginRight = vertical ? 'auto' : '';
-        wrap.style.aspectRatio = vertical ? '9 / 16' : '16 / 9';
+        wrap.style.aspectRatio = (vw && vh) ? (vw + ' / ' + vh) : (vertical ? '9 / 16' : '16 / 9');
         window.__uploadVideoIsVertical = vertical;
-        if (vertical) {
+        if (vw && vh) {
+            window.__uploadVideoRatioActive = true;
             const pWrap = document.getElementById('up-poster-preview-wrap');
             const pImg = document.getElementById('up-poster-preview');
-            if (pWrap) { pWrap.style.maxWidth = '260px'; pWrap.style.marginLeft = 'auto'; pWrap.style.marginRight = 'auto'; }
-            if (pImg && pImg.style.display !== 'none') { pImg.style.maxHeight = '360px'; pImg.style.width = 'auto'; pImg.style.maxWidth = '100%'; pImg.style.margin = '0 auto'; }
+            if (pWrap) {
+                pWrap.style.maxWidth = vertical ? '260px' : '100%';
+                pWrap.style.marginLeft = vertical ? 'auto' : '';
+                pWrap.style.marginRight = vertical ? 'auto' : '';
+                pWrap.style.aspectRatio = vw + ' / ' + vh;
+                pWrap.style.minHeight = '0';
+            }
+            if (pImg && pImg.style.display !== 'none') {
+                pImg.style.maxHeight = 'none';
+                pImg.style.width = '100%';
+                pImg.style.height = '100%';
+                pImg.style.maxWidth = '100%';
+                pImg.style.margin = '0';
+                pImg.style.objectFit = 'contain';
+            }
         } else {
             resetPosterPreviewLayout();
         }
         const oi = document.getElementById('up-video-orient-info');
-        if (oi) oi.textContent = (vid.videoWidth || 0) + 'x' + (vid.videoHeight || 0) + ' px • ' + (vertical ? 'Dikey' : 'Yatay');
+        if (oi) oi.textContent = (vw || 0) + 'x' + (vh || 0) + ' px • ' + (vertical ? 'Dikey' : 'Yatay');
         saveOrientationForSelected(vertical);
     };
     vid.onerror = function(){ /* gösterim hatası olsa da URL kalabilir */ };
@@ -11821,7 +11852,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 129; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 130; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13726,7 +13757,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P129</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P130</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
