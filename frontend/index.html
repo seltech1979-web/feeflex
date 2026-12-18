@@ -8094,7 +8094,42 @@ function ensureMovieLandscapeToggle() {
 function rescueMovieLandscapeToggle() {
   return ensureMovieLandscapeToggle();
 }
+
+function openLandscapeModal() {
+  try {
+    const srcBody = document.querySelector('#movie-modal.open #movie-modal-body') || document.getElementById('movie-modal-body');
+    const wrap = srcBody ? srcBody.querySelector('.player-wrap') : null;
+    const lm = document.getElementById('landscape-modal');
+    const lb = document.getElementById('landscape-modal-body');
+    if (!lm || !lb || !wrap) return false;
+    window.__landscapeModalSourceBody = srcBody;
+    lb.innerHTML = '';
+    lb.appendChild(wrap);
+    lm.classList.add('open','landscape-video');
+    lm.style.display = '';
+    document.body.style.overflow = 'hidden';
+    try { syncMovieModalLayout('landscape-modal'); } catch(_) {}
+    return true;
+  } catch (_) { return false; }
+}
+function closeLandscapeModal() {
+  try {
+    const lm = document.getElementById('landscape-modal');
+    const lb = document.getElementById('landscape-modal-body');
+    const wrap = lb ? lb.querySelector('.player-wrap') : null;
+    const srcBody = window.__landscapeModalSourceBody || document.getElementById('movie-modal-body');
+    if (wrap && srcBody) srcBody.appendChild(wrap);
+    if (lb) lb.innerHTML = '';
+    if (lm) { lm.classList.remove('open','landscape-video','landscape-swipe-ready','landscape-rot180'); lm.style.display = 'none'; }
+    window.__landscapeModalSourceBody = null;
+    document.body.style.overflow = '';
+  } catch (_) {}
+}
 function toggleMovieLandscapeMode() {
+    const lm = document.getElementById('landscape-modal');
+    if (lm && lm.classList.contains('open')) { closeLandscapeModal(); return; }
+    if (openLandscapeModal()) return;
+
     let isMy = (activeMovieModalKey === 'my');
     let modal = document.getElementById(isMy ? 'my-movie-modal' : 'movie-modal') || document.getElementById('movie-modal');
     try {
@@ -11929,7 +11964,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 165; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 166; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13649,7 +13684,7 @@ async function renderFollowedBar() {
         .modal.open.landscape-video .player-block .player-wrap, .modal.open.landscape-video .player-block video.player, .modal.open.landscape-video .player-block iframe.player { width:100%!important;height:100%!important;max-height:100%!important; }
 /* Ana sayfa movie-modal: yatay modda sadece video */
         @media screen {
-            #movie-modal.open.landscape-video,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video,
             #my-movie-modal.open.landscape-video {
                 top: 0 !important;
                 bottom: 0 !important;
@@ -13659,7 +13694,7 @@ async function renderFollowedBar() {
                 background: #000 !important;
                 z-index: 200 !important;
             }
-            #movie-modal.open.landscape-video .modal-card,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .modal-card,
             #my-movie-modal.open.landscape-video .modal-card {
                 width: 100% !important;
                 max-width: none !important;
@@ -13672,7 +13707,7 @@ async function renderFollowedBar() {
                 background: #000 !important;
                 overflow: hidden !important;
             }
-            #movie-modal.open.landscape-video .modal-close,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .modal-close,
             #my-movie-modal.open.landscape-video .modal-close {
                 display: none !important;
                 position: fixed !important;
@@ -13688,7 +13723,7 @@ async function renderFollowedBar() {
                 box-shadow: none;
                 color: #fff;
             }
-            #movie-modal.open.landscape-video #movie-landscape-toggle,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-landscape-toggle,
             #my-movie-modal.open.landscape-video #movie-landscape-toggle-my {
                 display: none !important;
                 position: fixed !important;
@@ -13698,7 +13733,7 @@ async function renderFollowedBar() {
                 z-index: 9999 !important;
                 background: rgba(0,0,0,.85) !important;
             }
-            #movie-modal.open.landscape-video .modal-close,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .modal-close,
             #my-movie-modal.open.landscape-video .modal-close {
                 display: flex !important;
                 position: fixed !important;
@@ -13717,18 +13752,18 @@ async function renderFollowedBar() {
                 align-items: center;
                 justify-content: center;
             }
-            #movie-modal.open.landscape-video.landscape-rot180 .modal-close,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 .modal-close,
             #my-movie-modal.open.landscape-video.landscape-rot180 .modal-close {
                 top: 10px !important;
                 bottom: auto !important;
                 right: auto !important;
                 left: 10px !important;
             }
-            #movie-modal.open.landscape-video.landscape-swipe-ready .modal-close,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-swipe-ready .modal-close,
             #my-movie-modal.open.landscape-video.landscape-swipe-ready .modal-close {
                 display: none !important;
             }
-            #movie-modal.open.landscape-video #movie-landscape-toggle,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-landscape-toggle,
             #my-movie-modal.open.landscape-video #movie-landscape-toggle-my {
                 display: none !important;
                 position: fixed !important;
@@ -13739,33 +13774,33 @@ async function renderFollowedBar() {
                 background: rgba(0,0,0,.85) !important;
             }
             #my-movie-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle-my { display: inline-flex !important; }
-            #movie-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle { display: inline-flex !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video:not(.landscape-swipe-ready) #movie-landscape-toggle { display: inline-flex !important; }
             #my-movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle-my { display: none !important; }
-            #movie-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: none !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-swipe-ready #movie-landscape-toggle { display: none !important; }
             #my-movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
-            #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 #land-swipe-mask { transform: rotate(180deg); transform-origin: center center; }
             #my-movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-ext { left: auto !important; right: 0 !important; }
             #my-movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 #land-swipe-strip { transform: translate(-50%,-50%) rotate(270deg) !important; }
             #my-movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 #land-swipe-strip-inner { padding: 0 12px 30vw 12px !important; }
             #my-movie-modal.open.landscape-video.landscape-rot180 #my-movie-modal-body .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #movie-modal-body .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 #movie-modal-body .player-block { transform: translate(-50%, -50%) rotate(270deg) !important; }
 #land-swipe-strip-inner .monthly-card { flex: 0 0 calc((60vw - 20px) * 1.5) !important; width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw + 100px) !important; min-height: calc(60vw + 100px) !important; background: transparent !important; border-radius: 10px !important; overflow: hidden !important; display: inline-flex !important; flex-direction: column !important; justify-content: flex-start !important; }
             #land-swipe-strip-inner .monthly-thumb { width: calc((60vw - 20px) * 1.5) !important; height: calc(60vw - 20px) !important; min-height: calc(60vw - 20px) !important; border-radius: 10px !important; object-fit: cover !important; flex: 0 0 auto !important; }
             #land-swipe-strip-inner { scrollbar-width: none; -ms-overflow-style: none; }
             #land-swipe-strip-inner::-webkit-scrollbar { display: none; }
             #my-movie-modal.open.landscape-video .video-mask-q { display: none !important; }
-            #movie-modal.open.landscape-video .video-mask-q { display: none !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .video-mask-q { display: none !important; }
             /* Landscape: ayrı maske yok; yan butonlar maske görevini de alır */
-            #movie-modal.open.landscape-video #land-left-mask,
-            #movie-modal.open.landscape-video #land-right-mask,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #land-left-mask,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #land-right-mask,
             #my-movie-modal.open.landscape-video #land-left-mask,
             #my-movie-modal.open.landscape-video #land-right-mask { display:none !important; }
 
-            #movie-modal.open.landscape-video #movie-nav-prev,
-            #movie-modal.open.landscape-video #movie-nav-next {
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-nav-prev,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-nav-next {
                 display:block !important;
                 pointer-events:auto !important;
                 top:0 !important;
@@ -13776,13 +13811,13 @@ async function renderFollowedBar() {
                 z-index:9000 !important;
                 background:rgba(255,235,59,1) !important;
             }
-            #movie-modal.open.landscape-video #movie-nav-prev { left:0 !important; right:auto !important; }
-            #movie-modal.open.landscape-video #movie-nav-next { right:0 !important; left:auto !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-nav-prev { left:0 !important; right:auto !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-nav-next { right:0 !important; left:auto !important; }
 
             /* #26: büyütme/landscape yok, yan nav normal kalsın */
             #my-movie-modal.open.landscape-video #my-movie-nav-prev,
             #my-movie-modal.open.landscape-video #my-movie-nav-next { display: none !important; pointer-events: none !important; }
-            #movie-modal.open.landscape-video.landscape-rot180 #movie-landscape-toggle,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video.landscape-rot180 #movie-landscape-toggle,
             #my-movie-modal.open.landscape-video.landscape-rot180 #movie-landscape-toggle-my {
                 top: auto !important;
                 bottom: 10px !important;
@@ -13790,15 +13825,15 @@ async function renderFollowedBar() {
                 right: auto !important;
             }
 
-            #movie-modal.open.landscape-video #movie-modal-body,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-modal-body,
             #my-movie-modal.open.landscape-video #my-movie-modal-body {
                 height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
             #my-movie-modal.open.landscape-video #my-movie-modal-body > * { display: none !important; }
-            #movie-modal.open.landscape-video #movie-modal-body > * { display: none !important; }
-            #movie-modal.open.landscape-video #movie-modal-body .player-block,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-modal-body > * { display: none !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video #movie-modal-body .player-block,
             #my-movie-modal.open.landscape-video #my-movie-modal-body .player-block {
                 display: flex !important;
                 align-items: center;
@@ -13816,12 +13851,12 @@ async function renderFollowedBar() {
                 z-index: 100 !important;
             }
             #my-movie-modal.open.landscape-video .player-block .player-label { display: none !important; }
-            #movie-modal.open.landscape-video .player-block .player-label { display: none !important; }
-            #movie-modal.open.landscape-video .player-block .player-wrap,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .player-block .player-label { display: none !important; }
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .player-block .player-wrap,
             #my-movie-modal.open.landscape-video .player-block .player-wrap,
-            #movie-modal.open.landscape-video .player-block video.player,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .player-block video.player,
             #my-movie-modal.open.landscape-video .player-block video.player,
-            #movie-modal.open.landscape-video .player-block iframe.player,
+            #movie-modal.open.landscape-video, #landscape-modal.open.landscape-video .player-block iframe.player,
             #my-movie-modal.open.landscape-video .player-block iframe.player {
                 width: 100% !important;
                 height: 100% !important;
@@ -13869,7 +13904,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P165</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P166</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14447,6 +14482,14 @@ async function renderFollowedBar() {
   </div></div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- Ba??ms?z Yatay Modal (ayr? sayfa) -->
+    <div class="modal" id="landscape-modal" role="dialog" aria-modal="true" aria-label="Yatay Modal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeLandscapeModal()" aria-label="Kapat">?</button>
+            <div id="landscape-modal-body"></div>
         </div>
     </div>
 
