@@ -7172,7 +7172,11 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             const frameStyle = portrait
                 ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;width:100%;border:0;border-radius:10px;background:#000;'
                 : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
-            const maskHtml = '<div class="player-mask top" aria-hidden="true" onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}"></div><div class="player-mask bottom" aria-hidden="true" onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}"></div>';
+            const maskTap = ' onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}"';
+            const maskHtml = '<div class="player-mask top" aria-hidden="true"' + maskTap + '></div>'
+                + '<div class="player-mask bottom" aria-hidden="true"' + maskTap + '></div>'
+                + '<div class="player-mask left" aria-hidden="true"' + maskTap + '></div>'
+                + '<div class="player-mask right" aria-hidden="true"' + maskTap + '></div>';
             const wrapStyle = portrait ? 'position:relative;max-width:380px;margin:0 auto;width:100%;' : 'position:relative;width:100%;';
             const media = yt
                 ? '<div class="player-wrap" style="' + wrapStyle + '">' +
@@ -8552,7 +8556,7 @@ function paymentPurposeLabel(purpose) {
 }
 
 function setModerationTab(tab) {
-    const tabs = ['reports', 'earnings', 'gainers', 'homerank', 'users', 'pending', 'pricing', 'badcontent', 'payouts', 'creator-apps'];
+    const tabs = ['reports', 'earnings', 'gainers', 'homerank', 'users', 'pending', 'pricing', 'badcontent', 'payouts', 'creator-apps', 'feeflix'];
     tabs.forEach(function (name) {
         const panel = document.getElementById('mod-tab-' + name);
         const btn = document.querySelector('.mod-tab[data-modtab="' + name + '"]');
@@ -8568,6 +8572,7 @@ function setModerationTab(tab) {
     if (tab === 'pricing') loadAdminPricing();
     if (tab === 'payouts') { initPayoutMonth(); loadPayoutPeriodsUI(); }
     if (tab === 'creator-apps') { loadAdminCreatorApplicationsUI(); loadAdminCreatorApplicationsCount(); }
+    if (tab === 'feeflix') loadMaskSettingsUI();
 }
 
 async function loadModeration() {
@@ -8978,6 +8983,82 @@ async function markPayoutPaidUI(month, piUid) {
         await loadPayoutLedgerUI(month);
     } catch (e) {
         alert(e.message || 'Hata');
+    }
+}
+
+function normalizeMaskSettingsClient(input) {
+    const d = input && typeof input === 'object' ? input : {};
+    const n = (v, def) => {
+        const x = Number(v);
+        return Number.isFinite(x) ? Math.max(0, Math.min(100, x)) : def;
+    };
+    return {
+        topPct: n(d.topPct, 28),
+        bottomPct: n(d.bottomPct, 28),
+        leftPct: n(d.leftPct, 0),
+        rightPct: n(d.rightPct, 0),
+        color: String(d.color || 'rgba(128,0,128,0.80)').slice(0, 64) || 'rgba(128,0,128,0.80)'
+    };
+}
+
+function applyMaskSettings(mask) {
+    const m = normalizeMaskSettingsClient(mask || window.__maskSettings || {});
+    window.__maskSettings = m;
+    const root = document.documentElement;
+    root.style.setProperty('--mask-top', m.topPct + '%');
+    root.style.setProperty('--mask-bottom', m.bottomPct + '%');
+    root.style.setProperty('--mask-left', m.leftPct + '%');
+    root.style.setProperty('--mask-right', m.rightPct + '%');
+    root.style.setProperty('--mask-color', m.color);
+}
+
+async function loadMaskSettingsUI() {
+    const status = document.getElementById('mask-settings-status');
+    try {
+        const res = await fetch(API_BASE + '/api/mask-settings', { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Maske ayarları alınamadı.');
+        const m = normalizeMaskSettingsClient(data.maskSettings || {});
+        applyMaskSettings(m);
+        const top = document.getElementById('mask-top-pct');
+        const bottom = document.getElementById('mask-bottom-pct');
+        const left = document.getElementById('mask-left-pct');
+        const right = document.getElementById('mask-right-pct');
+        const color = document.getElementById('mask-color');
+        if (top) top.value = String(m.topPct);
+        if (bottom) bottom.value = String(m.bottomPct);
+        if (left) left.value = String(m.leftPct);
+        if (right) right.value = String(m.rightPct);
+        if (color) color.value = m.color;
+        if (status) status.textContent = 'Yüklendi.';
+    } catch (e) {
+        if (status) status.textContent = e.message || 'Hata';
+    }
+}
+
+async function saveMaskSettingsUI() {
+    const status = document.getElementById('mask-settings-status');
+    const token = getSessionToken();
+    if (!token) { if (status) status.textContent = 'Oturum yok.'; return; }
+    const payload = normalizeMaskSettingsClient({
+        topPct: document.getElementById('mask-top-pct')?.value,
+        bottomPct: document.getElementById('mask-bottom-pct')?.value,
+        leftPct: document.getElementById('mask-left-pct')?.value,
+        rightPct: document.getElementById('mask-right-pct')?.value,
+        color: document.getElementById('mask-color')?.value
+    });
+    try {
+        const res = await fetch(API_BASE + '/api/admin/mask-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Kaydedilemedi.');
+        applyMaskSettings(data.maskSettings || payload);
+        if (status) status.textContent = 'Kaydedildi.';
+    } catch (e) {
+        if (status) status.textContent = e.message || 'Hata';
     }
 }
 
@@ -11586,7 +11667,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 92; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 93; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -11882,6 +11963,8 @@ document.addEventListener("DOMContentLoaded", function () {
     loadRewatchSetting();
     loadHandPreference();
     if (getSessionToken()) loadNotifications();
+    try { applyMaskSettings(window.__maskSettings || {}); } catch(_) {}
+    try { fetch(API_BASE + '/api/mask-settings', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){ if(d && d.success) applyMaskSettings(d.maskSettings); }).catch(function(){}); } catch(_) {}
 
     document.getElementById("movie-modal").addEventListener("click", function (event) {
         if (event.target.id === "movie-modal") {
@@ -13229,10 +13312,12 @@ async function renderFollowedBar() {
         
         /* Player yellow masks (non-landscape) */
         .player-wrap { position: relative; overflow: hidden; }
-        .player-wrap .player-mask { position:absolute; left:0; width:100%; height:28%; background: rgba(128,0,128,0.80); pointer-events:auto; z-index:3; }
-        .player-wrap .player-mask.top { top:0; }
-        .player-wrap .player-mask.bottom { bottom:0; }
-        .modal.landscape-video .player-mask { display:block !important; background: rgba(128,0,128,0.80) !important; }
+        .player-wrap .player-mask { position:absolute; background: var(--mask-color, rgba(128,0,128,0.80)); pointer-events:auto; z-index:3; }
+        .player-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-top, 28%); }
+        .player-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-bottom, 28%); }
+        .player-wrap .player-mask.left { top:var(--mask-top, 28%); left:0; width:var(--mask-left, 0%); height:calc(100% - var(--mask-top, 28%) - var(--mask-bottom, 28%)); }
+        .player-wrap .player-mask.right { top:var(--mask-top, 28%); right:0; width:var(--mask-right, 0%); height:calc(100% - var(--mask-top, 28%) - var(--mask-bottom, 28%)); }
+        .modal.landscape-video .player-mask { display:block !important; background: var(--mask-color, rgba(128,0,128,0.80)) !important; }
         .player-block { position: relative; }
         .player-block .movie-landscape-toggle-btn, .player-block .modal-close, .player-block button { z-index:6; }
 
@@ -13454,7 +13539,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P92</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P93</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -13752,6 +13837,7 @@ async function renderFollowedBar() {
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
                 <button type="button" class="mod-tab" data-modtab="payouts" onclick="setModerationTab('payouts')" data-i18n="moderation_tab_payouts">Ödemeler</button>
                 <button type="button" class="mod-tab" data-modtab="creator-apps" onclick="setModerationTab('creator-apps')"><span data-i18n="moderation_tab_creator_apps">Üretici Başvuruları</span> <span id="mod-creator-apps-count" class="mod-count-badge" style="display:none;"></span></button>
+                <button type="button" class="mod-tab" data-modtab="feeflix" onclick="setModerationTab('feeflix')">FeeFlix</button>
             </div>
 
             <div id="mod-tab-reports" class="mod-tab-panel">
@@ -13864,6 +13950,25 @@ async function renderFollowedBar() {
                         <button type="button" class="btn ghost" onclick="loadAdminUsersUI()" style="padding:6px 10px;font-size:12px;">Yenile</button>
                     </div>
                     <div id="admin-users-list"><p class="muted">Yükleniyor...</p></div>
+                </div>
+            </div>
+
+            <div id="mod-tab-feeflix" class="mod-tab-panel" hidden>
+                <div class="payments">
+                    <h3 style="margin:0 0 10px 0;">FeeFlix Maske Ayarları</h3>
+                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Değerler % (0-100). Kaydedince yeni açılan videolarda uygulanır.</p>
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:10px;max-width:520px;">
+                        <label>Üst %<input id="mask-top-pct" type="number" min="0" max="100" step="1" value="28" style="width:100%;"></label>
+                        <label>Alt %<input id="mask-bottom-pct" type="number" min="0" max="100" step="1" value="28" style="width:100%;"></label>
+                        <label>Sol %<input id="mask-left-pct" type="number" min="0" max="100" step="1" value="0" style="width:100%;"></label>
+                        <label>Sağ %<input id="mask-right-pct" type="number" min="0" max="100" step="1" value="0" style="width:100%;"></label>
+                        <label style="grid-column:1/-1;">Renk (CSS)<input id="mask-color" type="text" value="rgba(128,0,128,0.80)" style="width:100%;"></label>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+                        <button type="button" class="btn" onclick="saveMaskSettingsUI()">Kaydet</button>
+                        <button type="button" class="btn ghost" onclick="loadMaskSettingsUI()">Yenile</button>
+                        <span id="mask-settings-status" class="muted" style="font-size:12px;"></span>
+                    </div>
                 </div>
             </div>
         </section>

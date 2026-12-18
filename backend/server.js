@@ -35,6 +35,7 @@ const {
     recordPayment,
     getPaymentRecord,
     getSetting,
+    setSetting,
     listUserPayments,
     recordView,
     getMyWatchProgress,
@@ -3312,6 +3313,47 @@ app.get("/api/me/payouts", async (req, res) => {
     } catch (error) {
         console.error("My payouts error:", error);
         return res.status(500).json({ success: false, error: "Ödeme geçmişi alınamadı." });
+    }
+});
+
+function normalizeMaskSettings(input) {
+    const d = input && typeof input === 'object' ? input : {};
+    const n = (v, def, min, max) => {
+        const x = Number(v);
+        if (!Number.isFinite(x)) return def;
+        return Math.max(min, Math.min(max, x));
+    };
+    const color = String(d.color || 'rgba(128,0,128,0.80)').slice(0, 64);
+    return {
+        topPct: n(d.topPct, 28, 0, 100),
+        bottomPct: n(d.bottomPct, 28, 0, 100),
+        leftPct: n(d.leftPct, 0, 0, 100),
+        rightPct: n(d.rightPct, 0, 0, 100),
+        color: color || 'rgba(128,0,128,0.80)'
+    };
+}
+
+app.get("/api/mask-settings", async (req, res) => {
+    try {
+        const raw = await getSetting('mask_settings');
+        let parsed = {};
+        try { parsed = raw ? JSON.parse(raw) : {}; } catch (_) {}
+        return res.json({ success: true, maskSettings: normalizeMaskSettings(parsed) });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: "Maske ayarları okunamadı." });
+    }
+});
+
+app.post("/api/admin/mask-settings", async (req, res) => {
+    try {
+        const user = await getAuthUser(req);
+        if (!user || !isAdminUser(user)) return res.status(403).json({ success: false, error: "Yetkisiz." });
+        const normalized = normalizeMaskSettings(req.body || {});
+        await setSetting('mask_settings', JSON.stringify(normalized));
+        return res.json({ success: true, maskSettings: normalized });
+    } catch (error) {
+        console.error("Admin mask settings save error:", error);
+        return res.status(500).json({ success: false, error: "Maske ayarları kaydedilemedi." });
     }
 });
 
