@@ -471,27 +471,64 @@ async function listUserPayments(piUid, limit = 10) {
 }
 
 // İzlenme kaydı: aynı kullanıcı aynı filmi aynı UTC takvim ayında 1 kez sayılır.
-function computeWatchCoeff(durationSeconds, watchedSeconds) {
+async function getWatchInteractionBonus(movieId, piUid, durationSeconds) {
+    const d = Number(durationSeconds || 0);
+    // bonus: kısa 3,1,1 ; orta 6,2,2 ; uzun 9,3,3
+    const commentB = d <= 180 ? 0.03 : (d <= 900 ? 0.06 : 0.09);
+    const ratingB  = d <= 180 ? 0.01 : (d <= 900 ? 0.02 : 0.03);
+    const likeFavB = d <= 180 ? 0.01 : (d <= 900 ? 0.02 : 0.03);
+    let hasComment = false, hasRating = false, hasLikeOrFav = false;
+    if (!hasDb) {
+        hasComment = (memory.comments || []).some(c => c && c.movie_id === movieId && c.pi_uid === piUid && c.is_hidden !== true);
+        try { hasLikeOrFav = !!(memory.likes && memory.likes[movieId + '__' + piUid]); } catch(_) {}
+        try { if (!hasLikeOrFav && memory.favorites) hasLikeOrFav = !!memory.favorites[movieId + '__' + piUid]; } catch(_) {}
+        try { hasRating = !!(memory.ratings && memory.ratings[movieId + '__' + piUid]); } catch(_) {}
+    } else {
+        try {
+            const { rows } = await pool.query(
+                `select
+                    exists(select 1 from comments c where c.movie_id=$1 and c.pi_uid=$2 and coalesce(c.is_hidden,false)=false) as has_comment,
+                    exists(select 1 from movie_ratings mr where mr.movie_id=$1 and mr.pi_uid=$2) as has_rating,
+                    (exists(select 1 from movie_likes ml where ml.movie_id=$1 and ml.pi_uid=$2)
+                     or exists(select 1 from movie_favorites mf where mf.movie_id=$1 and mf.pi_uid=$2)) as has_likefav`,
+                [movieId, piUid]
+            );
+            const r = rows[0] || {};
+            hasComment = !!r.has_comment;
+            hasRating = !!r.has_rating;
+            hasLikeOrFav = !!r.has_likefav;
+        } catch (_) {}
+    }
+    let bonus = 0;
+    if (hasComment) bonus += commentB;
+    if (hasRating) bonus += ratingB;
+    if (hasLikeOrFav) bonus += likeFavB;
+    return { bonus, hasComment, hasRating, hasLikeOrFav };
+}
+
+function computeWatchCoeff(durationSeconds, watchedSeconds, interactionBonus = 0) {
     const d = Number(durationSeconds || 0);
     const w = Math.max(0, Number(watchedSeconds || 0));
     if (!(d > 0)) return { ratio: 0, coeff: 0, watched: Math.floor(w) };
     const ratio = Math.max(0, Math.min(1, w / d));
+    const bonus = Math.max(0, Math.min(1, Number(interactionBonus || 0)));
+
+    let baseMax = 1;
+    let start = 0;
+    let full = 1;
+    let bonusMax = 0;
+    if (d <= 180) { start = 0.70; full = 0.95; bonusMax = 0.05; }
+    else if (d <= 900) { start = 0.50; full = 0.90; bonusMax = 0.10; }
+    else { start = 0.40; full = 0.85; bonusMax = 0.15; }
+
+    baseMax = 1 - bonusMax; // üst eşikte etkileşimsiz max
     let coeff = 0;
-    if (d <= 180) {
-        if (ratio < 0.70) coeff = 0;
-        else if (ratio < 0.95) coeff = (ratio - 0.70) / 0.25;
-        else coeff = 1;
-    } else if (d <= 900) {
-        if (ratio < 0.50) coeff = 0;
-        else if (ratio < 0.90) coeff = (ratio - 0.50) / 0.40;
-        else coeff = 1;
-    } else {
-        if (ratio < 0.40) coeff = 0;
-        else if (ratio < 0.85) coeff = (ratio - 0.40) / 0.45;
-        else coeff = 1;
-    }
+    if (ratio < start) coeff = 0;
+    else if (ratio < full) coeff = ((ratio - start) / (full - start)) * baseMax;
+    else coeff = Math.min(1, baseMax + bonus);
+
     coeff = Math.max(0, Math.min(1, coeff));
-    return { ratio, coeff, watched: Math.floor(w) };
+    return { ratio, coeff, watched: Math.floor(w), bonus };
 }
 
 async function getMyWatchProgress(movieId, piUid) {
@@ -514,7 +551,12 @@ async function getMyWatchProgress(movieId, piUid) {
 }
 
 async function updateWatchProgress(movieId, piUid, watchedSeconds, durationSeconds) {
-    const calc = computeWatchCoeff(durationSeconds, watchedSeconds);
+    let interactionBonus = 0;
+    try {
+        const inter = await getWatchInteractionBonus(movieId, piUid, durationSeconds);
+        interactionBonus = Number(inter.bonus || 0);
+    } catch (_) {}
+    const calc = computeWatchCoeff(durationSeconds, watchedSeconds, interactionBonus);
     if (!hasDb) return { ok: true, ...calc, updated: false };
     await ensureViewWatchColumns();
     let { rows } = await pool.query(
