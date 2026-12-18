@@ -6348,6 +6348,8 @@ function refreshUploadVideoPreview(url) {
         empty.style.display='block';
         wrap.style.maxWidth=''; wrap.style.marginLeft=''; wrap.style.marginRight='';
         wrap.style.aspectRatio = '16 / 9';
+        const oi = document.getElementById('up-video-orient-info');
+        if (oi) oi.textContent = '';
     };
     const saveOrientationForSelected = function(vertical) {
         try {
@@ -6384,6 +6386,11 @@ function refreshUploadVideoPreview(url) {
                 if (pWrap) { pWrap.style.maxWidth = '260px'; pWrap.style.marginLeft = 'auto'; pWrap.style.marginRight = 'auto'; }
                 if (pImg && pImg.style.display !== 'none') { pImg.style.maxHeight = '360px'; pImg.style.width = 'auto'; pImg.style.maxWidth = '100%'; pImg.style.margin = '0 auto'; }
             }
+            const oi = document.getElementById('up-video-orient-info');
+            if (oi) {
+                const w = Math.round(r.width || 0), h = Math.round(r.height || 0);
+                oi.textContent = (w && h ? (w + 'x' + h + ' px') : '') + (vertical ? ' • Dikey' : ' • Yatay') + (isShort ? ' (Shorts)' : ' (YouTube önizleme)');
+            }
             saveOrientationForSelected(vertical);
         };
         applyYtOrientation();
@@ -6409,6 +6416,8 @@ function refreshUploadVideoPreview(url) {
         } else {
             window.__uploadVideoIsVertical = false;
         }
+        const oi = document.getElementById('up-video-orient-info');
+        if (oi) oi.textContent = (vid.videoWidth || 0) + 'x' + (vid.videoHeight || 0) + ' px • ' + (vertical ? 'Dikey' : 'Yatay');
         saveOrientationForSelected(vertical);
     };
     vid.onerror = function(){ /* gösterim hatası olsa da URL kalabilir */ };
@@ -11799,7 +11808,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 125; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 126; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13701,7 +13710,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P125</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P126</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -13949,6 +13958,7 @@ async function renderFollowedBar() {
                             </div>
                         </label>
                         <p id="up-video-duration" class="muted" style="margin:8px 0 0; font-size:12px;"></p>
+                        <p id="up-video-orient-info" class="muted" style="margin:4px 0 0; font-size:12px;"></p>
                         <div id="up-video-preview-wrap" style="margin-top:10px;border:1px dashed #4a3a62;border-radius:10px;min-height:140px;display:flex;align-items:center;justify-content:center;background:#140f1d;overflow:hidden;position:relative;aspect-ratio:16/9;">
                             <video id="up-video-preview" controls playsinline style="display:none;width:100%;height:100%;object-fit:contain;background:#000;"></video>
                             <iframe id="up-video-preview-yt" style="display:none;width:100%;height:100%;border:0;background:#000;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
