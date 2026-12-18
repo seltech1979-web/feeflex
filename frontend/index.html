@@ -6357,6 +6357,7 @@ function refreshUploadVideoPreview(url) {
         empty.style.display='block';
         wrap.style.maxWidth=''; wrap.style.marginLeft=''; wrap.style.marginRight='';
         wrap.style.aspectRatio = '16 / 9';
+        wrap.classList.remove('vertical-video');
         const oi = document.getElementById('up-video-orient-info');
         if (oi) oi.textContent = '';
         window.__uploadVideoIsVertical = false;
@@ -6395,6 +6396,7 @@ function refreshUploadVideoPreview(url) {
             wrap.style.marginLeft = vertical ? 'auto' : '';
             wrap.style.marginRight = vertical ? 'auto' : '';
             wrap.style.aspectRatio = (w && h) ? (w + ' / ' + h) : (vertical ? '9 / 16' : '16 / 9');
+            wrap.classList.toggle('vertical-video', !!vertical);
             const pWrap = document.getElementById('up-poster-preview-wrap');
             const pImg = document.getElementById('up-poster-preview');
             if (w && h && pWrap) {
@@ -11852,7 +11854,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 132; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 133; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13523,6 +13525,12 @@ async function renderFollowedBar() {
         .player-wrap.vertical-video .player-mask.bottom, #up-video-preview-wrap.vertical-video .player-mask.bottom, #up-poster-preview-wrap.vertical-video .player-mask.bottom { height: calc(var(--mask-edge, 40%) * 0.7); }
         .player-wrap.vertical-video .player-mask.left, #up-video-preview-wrap.vertical-video .player-mask.left, #up-poster-preview-wrap.vertical-video .player-mask.left { top: calc(var(--mask-edge, 40%) * 0.7); height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7)); width: calc(var(--mask-edge, 40%) * 0.7); }
         .player-wrap.vertical-video .player-mask.right, #up-video-preview-wrap.vertical-video .player-mask.right, #up-poster-preview-wrap.vertical-video .player-mask.right { top: calc(var(--mask-edge, 40%) * 0.7); height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7)); width: calc(var(--mask-edge, 40%) * 0.7); }
+        .player-wrap.vertical-video .player-mask.center, #up-video-preview-wrap.vertical-video .player-mask.center, #up-poster-preview-wrap.vertical-video .player-mask.center {
+            top: calc((var(--mask-edge, 40%) * 0.7) - 2%);
+            left: calc((var(--mask-edge, 40%) * 0.7) - 2%);
+            width: calc(100% - (2 * var(--mask-edge, 40%) * 0.7) + 4%);
+            height: calc(100% - (2 * var(--mask-edge, 40%) * 0.7) + 4%);
+        }
         .player-wrap.vertical-video .player-mask.center {
             top: calc((var(--mask-edge, 40%) * 0.7) - 2%);
             left: calc((var(--mask-edge, 40%) * 0.7) - 2%);
@@ -13758,7 +13766,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P132</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P133</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
