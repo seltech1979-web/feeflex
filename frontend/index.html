@@ -13937,11 +13937,10 @@ async function renderFollowedBar() {
         }
             /* K10 gizleme (header/nav ?zel: sadece K30 a??kken) */
         body.floor-active-30 header, body.floor-active-30 .bottom-nav { display:none !important; }
-            /* K11 z-index */
+            /* K11 z-index (container). ?? elemanlar?n kendi alt/?st s?ras? korunur */
         #home-view { position: relative; z-index: 11001; }
-        #home-view * { position: relative; z-index: 11001; }
-            /* K10 z-index */
-        header, .bottom-nav { position: relative; z-index: 10999 !important; }
+            /* K10 z-index (header/nav K11 ?st?nde) */
+        header, .bottom-nav { position: relative; z-index: 11999 !important; }
     </style>
 </head>
 <body>
