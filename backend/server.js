@@ -3323,13 +3323,11 @@ function normalizeMaskSettings(input) {
         if (!Number.isFinite(x)) return def;
         return Math.max(min, Math.min(max, x));
     };
-    const color = String(d.color || 'rgba(128,0,128,0.80)').slice(0, 64);
+    // backward compat: old model topPct/bottomPct/left/right/color
+    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 40);
     return {
-        topPct: n(d.topPct, 28, 0, 100),
-        bottomPct: n(d.bottomPct, 28, 0, 100),
-        leftPct: n(d.leftPct, 0, 0, 100),
-        rightPct: n(d.rightPct, 0, 0, 100),
-        color: color || 'rgba(128,0,128,0.80)'
+        edgePct: n(edgeDefault, 40, 0, 49),
+        opacity: n(d.opacity, 0.85, 0, 1)
     };
 }
 

@@ -7173,10 +7173,12 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;width:100%;border:0;border-radius:10px;background:#000;'
                 : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
             const maskTap = ' onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}"';
+            const centerTap = ' onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting(); this.style.display=\'none\'; var v=this.parentNode&&this.parentNode.querySelector(\'video.player\'); if(v&&v.paused){v.play().catch(function(){});} }catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting(); this.style.display=\'none\'; var v=this.parentNode&&this.parentNode.querySelector(\'video.player\'); if(v&&v.paused){v.play().catch(function(){});} }catch(_){}" onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting(); this.style.display=\'none\'; var v=this.parentNode&&this.parentNode.querySelector(\'video.player\'); if(v&&v.paused){v.play().catch(function(){});} }catch(_){}"';
             const maskHtml = '<div class="player-mask top" aria-hidden="true"' + maskTap + '></div>'
                 + '<div class="player-mask bottom" aria-hidden="true"' + maskTap + '></div>'
                 + '<div class="player-mask left" aria-hidden="true"' + maskTap + '></div>'
-                + '<div class="player-mask right" aria-hidden="true"' + maskTap + '></div>';
+                + '<div class="player-mask right" aria-hidden="true"' + maskTap + '></div>'
+                + '<div class="player-mask center" aria-hidden="true"' + centerTap + '><img src="/assets/dapp_name_256.png" alt="FeeFlix"></div>';
             const wrapStyle = portrait ? 'position:relative;max-width:380px;margin:0 auto;width:100%;' : 'position:relative;width:100%;';
             const media = yt
                 ? '<div class="player-wrap" style="' + wrapStyle + '">' +
@@ -7481,12 +7483,22 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
 
             let _lastProgressSentAt = 0;
             let _lastProgressSentSec = -1;
+            function syncCenterMaskByTimer() {
+                try {
+                    const sec = Math.floor(watchedSeconds || 0);
+                    document.querySelectorAll('.player-wrap .player-mask.center').forEach(function(el){
+                        el.style.display = sec > 0 ? 'none' : '';
+                    });
+                } catch(_) {}
+            }
+
             function reportWatchProgressMaybe(force) {
                 try {
                     if (!movie || !movie.id) return;
                     const dur = Number(movie.duration_seconds || 0) || 0;
                     const sec = Math.floor(watchedSeconds || 0);
                     try { var apiTxt = (window.__feeflixApiDebug || '-'); document.querySelectorAll('.watch-timer-debug').forEach(function(el){ el.textContent = 't=' + sec + 's | api=' + apiTxt; }); } catch(_) {}
+                    try { syncCenterMaskByTimer(); } catch(_) {}
                     const now = Date.now();
                     if (!force && (now - _lastProgressSentAt) < 3000) return;
                     _lastProgressSentAt = now;
@@ -7537,6 +7549,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     if (currentMovieId !== movie.id) return;
                     ytCounting = true;
                     if (ytLastTick === null) ytLastTick = Date.now();
+                    try { document.querySelectorAll('.player-wrap .player-mask.center').forEach(function(el){ el.style.display='none'; }); } catch(_) {}
                 }
                 function stopYtWatchByUi() {
                     stopYtCounting();
@@ -7552,10 +7565,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 });
                 window.addEventListener('beforeunload', stopYtWatchByUi);
 
-                // Iframe dokunma/tiklama da bizim timer'i baslatir (fallback/garanti)
-                ytFrame.addEventListener('pointerdown', startYtCounting);
-                ytFrame.addEventListener('touchstart', startYtCounting, { passive: true });
-                ytFrame.addEventListener('click', startYtCounting);
+                // Start sadece orta logo maskesine tiklamadan gelir
 
                 try {
                     ensureYouTubeIframeApi().then(function(YT){
@@ -7568,15 +7578,9 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                                         try {
                                             const t = Number(ytApiPlayer && ytApiPlayer.getCurrentTime ? ytApiPlayer.getCurrentTime() : 0) || 0;
                                             ytApiLastTime = t;
-                                            if (ytApiPlayer && ytApiPlayer.getPlayerState && ytApiPlayer.getPlayerState() === 1) startYtCounting();
                                         } catch(_) {}
                                     },
-                                    onStateChange: function(e){
-                                        try {
-                                            // API sadece start sinyali; pause/end bizim sayaci durdurmaz
-                                            if (e && e.data === 1) startYtCounting();
-                                        } catch(_) {}
-                                    }
+                                    onStateChange: function(e){ /* start sadece logo tiklamasindan */ }
                                 }
                             });
                         } catch(_) {}
@@ -7589,21 +7593,13 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                         clearInterval(ytTimer); ytTimer = null;
                         return;
                     }
-                    // API sadece baslangic/ilerleme sinyali icin kullanilir
+                    // API sadece debug/gorunum icin (start tetiklemez)
                     if (!ytApiPlayer && window.YT && window.YT.Player && ytFrame && ytFrame.id) {
                         try {
                             ytApiPlayer = new YT.Player(ytFrame.id, {
                                 events: {
-                                    onReady: function(){
-                                        try {
-                                            const t = Number(ytApiPlayer && ytApiPlayer.getCurrentTime ? ytApiPlayer.getCurrentTime() : 0) || 0;
-                                            ytApiLastTime = t;
-                                            if (ytApiPlayer && ytApiPlayer.getPlayerState && ytApiPlayer.getPlayerState() === 1) startYtCounting();
-                                        } catch(_) {}
-                                    },
-                                    onStateChange: function(e){
-                                        try { if (e && e.data === 1) startYtCounting(); } catch(_) {}
-                                    }
+                                    onReady: function(){ try { ytApiLastTime = Number(ytApiPlayer && ytApiPlayer.getCurrentTime ? ytApiPlayer.getCurrentTime() : 0) || 0; } catch(_) {} },
+                                    onStateChange: function(e){ /* start sadece logo tiklamasindan */ }
                                 }
                             });
                         } catch(_) {}
@@ -7616,13 +7612,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                             const st = (ytApiPlayer.getPlayerState ? ytApiPlayer.getPlayerState() : '?');
                             _apiDbg = t.toFixed(1) + 's st=' + st;
                             if (d > 0 && movie && !movie.duration_seconds) movie.duration_seconds = Math.floor(d);
-                            if (ytApiLastTime === null) ytApiLastTime = t;
-                            if (!ytApiStartedByTime && t > 0 && Math.abs(t - ytApiLastTime) >= 0.25) {
-                                ytApiStartedByTime = true;
-                                startYtCounting();
-                            }
-                            // playing state sinyali
-                            if (ytApiPlayer.getPlayerState && ytApiPlayer.getPlayerState() === 1) startYtCounting();
                             ytApiLastTime = t;
                         } catch(e) { _apiDbg = 'err'; }
                     } else if (window.YT && window.YT.Player) {
@@ -7632,7 +7621,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     }
                     window.__feeflixApiDebug = _apiDbg;
                     try { var _sec = Math.floor(watchedSeconds||0); document.querySelectorAll('.watch-timer-debug').forEach(function(el){ el.textContent = 't=' + _sec + 's | api=' + _apiDbg; }); } catch(_) {}
-                    // Sonuc bizim timer'dan
+                    // Sonuc bizim timer'dan (sadece logo tiklamasi ile baslar)
                     if (ytCounting && ytLastTick !== null && !document.hidden) {
                         const now = Date.now();
                         addWatched((now - ytLastTick) / 1000);
@@ -7873,8 +7862,7 @@ function toggleMovieLandscapeMode() {
     if (!isActive) {
       window.__movieForceLandscape = true;
       window.__landCase = 2;
-      try { if (typeof window.__feeflixStartYtCounting === 'function') window.__feeflixStartYtCounting(); } catch(_) {} // case1 -> case2
-      try { if (typeof window.__feeflixStartYtCounting === 'function') window.__feeflixStartYtCounting(); } catch(_) {}
+      // timer start sadece logo tiklamasindan
       try { syncLandscapeMaskLayers(); } catch(_) {}
       try {
         if (modal) { modal.classList.remove('landscape-swipe-ready'); modal.classList.remove('landscape-rot180'); }
@@ -8129,7 +8117,7 @@ function startIframeVideo(btn){
       try { iframe.focus(); } catch(_) {}
     }
     if (btn) btn.style.display = 'none';
-    try { if (typeof window.__feeflixStartYtCounting === 'function') window.__feeflixStartYtCounting(); } catch(_) {}
+    // timer start sadece logo tiklamasindan
   } catch(_) {}
 }
 function showLandscapeSwipeToast(){
@@ -8988,16 +8976,16 @@ async function markPayoutPaidUI(month, piUid) {
 
 function normalizeMaskSettingsClient(input) {
     const d = input && typeof input === 'object' ? input : {};
-    const n = (v, def) => {
+    const n = (v, def, min, max) => {
         const x = Number(v);
-        return Number.isFinite(x) ? Math.max(0, Math.min(100, x)) : def;
+        if (!Number.isFinite(x)) return def;
+        return Math.max(min, Math.min(max, x));
     };
+    // backward compat: old model had top/bottom/left/right
+    const edgeDefault = (d.edgePct != null) ? d.edgePct : (d.topPct != null ? d.topPct : 40);
     return {
-        topPct: n(d.topPct, 28),
-        bottomPct: n(d.bottomPct, 28),
-        leftPct: n(d.leftPct, 0),
-        rightPct: n(d.rightPct, 0),
-        color: String(d.color || 'rgba(128,0,128,0.80)').slice(0, 64) || 'rgba(128,0,128,0.80)'
+        edgePct: n(edgeDefault, 40, 0, 49),
+        opacity: n(d.opacity, 0.85, 0, 1)
     };
 }
 
@@ -9005,11 +8993,8 @@ function applyMaskSettings(mask) {
     const m = normalizeMaskSettingsClient(mask || window.__maskSettings || {});
     window.__maskSettings = m;
     const root = document.documentElement;
-    root.style.setProperty('--mask-top', m.topPct + '%');
-    root.style.setProperty('--mask-bottom', m.bottomPct + '%');
-    root.style.setProperty('--mask-left', m.leftPct + '%');
-    root.style.setProperty('--mask-right', m.rightPct + '%');
-    root.style.setProperty('--mask-color', m.color);
+    root.style.setProperty('--mask-edge', m.edgePct + '%');
+    root.style.setProperty('--mask-opacity', String(m.opacity));
 }
 
 async function loadMaskSettingsUI() {
@@ -9020,16 +9005,10 @@ async function loadMaskSettingsUI() {
         if (!res.ok || !data.success) throw new Error(data.error || 'Maske ayarları alınamadı.');
         const m = normalizeMaskSettingsClient(data.maskSettings || {});
         applyMaskSettings(m);
-        const top = document.getElementById('mask-top-pct');
-        const bottom = document.getElementById('mask-bottom-pct');
-        const left = document.getElementById('mask-left-pct');
-        const right = document.getElementById('mask-right-pct');
-        const color = document.getElementById('mask-color');
-        if (top) top.value = String(m.topPct);
-        if (bottom) bottom.value = String(m.bottomPct);
-        if (left) left.value = String(m.leftPct);
-        if (right) right.value = String(m.rightPct);
-        if (color) color.value = m.color;
+        const edge = document.getElementById('mask-edge-pct');
+        const opacity = document.getElementById('mask-opacity');
+        if (edge) edge.value = String(m.edgePct);
+        if (opacity) opacity.value = String(m.opacity);
         if (status) status.textContent = 'Yüklendi.';
     } catch (e) {
         if (status) status.textContent = e.message || 'Hata';
@@ -9041,11 +9020,8 @@ async function saveMaskSettingsUI() {
     const token = getSessionToken();
     if (!token) { if (status) status.textContent = 'Oturum yok.'; return; }
     const payload = normalizeMaskSettingsClient({
-        topPct: document.getElementById('mask-top-pct')?.value,
-        bottomPct: document.getElementById('mask-bottom-pct')?.value,
-        leftPct: document.getElementById('mask-left-pct')?.value,
-        rightPct: document.getElementById('mask-right-pct')?.value,
-        color: document.getElementById('mask-color')?.value
+        edgePct: document.getElementById('mask-edge-pct')?.value,
+        opacity: document.getElementById('mask-opacity')?.value
     });
     try {
         const res = await fetch(API_BASE + '/api/admin/mask-settings', {
@@ -11667,7 +11643,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 93; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 94; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13312,12 +13288,19 @@ async function renderFollowedBar() {
         
         /* Player yellow masks (non-landscape) */
         .player-wrap { position: relative; overflow: hidden; }
-        .player-wrap .player-mask { position:absolute; background: var(--mask-color, rgba(128,0,128,0.80)); pointer-events:auto; z-index:3; }
-        .player-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-top, 28%); }
-        .player-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-bottom, 28%); }
-        .player-wrap .player-mask.left { top:var(--mask-top, 28%); left:0; width:var(--mask-left, 0%); height:calc(100% - var(--mask-top, 28%) - var(--mask-bottom, 28%)); }
-        .player-wrap .player-mask.right { top:var(--mask-top, 28%); right:0; width:var(--mask-right, 0%); height:calc(100% - var(--mask-top, 28%) - var(--mask-bottom, 28%)); }
-        .modal.landscape-video .player-mask { display:block !important; background: var(--mask-color, rgba(128,0,128,0.80)) !important; }
+        .player-wrap .player-mask { position:absolute; background: rgba(128,128,128,var(--mask-opacity, 0.85)); pointer-events:auto; z-index:3; }
+        .player-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-edge, 40%); }
+        .player-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-edge, 40%); }
+        .player-wrap .player-mask.left { top:var(--mask-edge, 40%); left:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); }
+        .player-wrap .player-mask.right { top:var(--mask-edge, 40%); right:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); }
+        .player-wrap .player-mask.center {
+            top:var(--mask-edge, 40%); left:var(--mask-edge, 40%);
+            width:calc(100% - (2 * var(--mask-edge, 40%))); height:calc(100% - (2 * var(--mask-edge, 40%)));
+            display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;
+        }
+        .player-wrap .player-mask.center img { max-width:70%; max-height:70%; object-fit:contain; pointer-events:none; user-select:none; }
+        .modal.landscape-video .player-wrap .player-mask.center img { transform: rotate(90deg); }
+        .modal.landscape-video .player-mask { display:block !important; background: rgba(128,128,128,var(--mask-opacity, 0.85)) !important; }
         .player-block { position: relative; }
         .player-block .movie-landscape-toggle-btn, .player-block .modal-close, .player-block button { z-index:6; }
 
@@ -13539,7 +13522,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P93</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P94</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -13956,13 +13939,10 @@ async function renderFollowedBar() {
             <div id="mod-tab-feeflix" class="mod-tab-panel" hidden>
                 <div class="payments">
                     <h3 style="margin:0 0 10px 0;">FeeFlix Maske Ayarları</h3>
-                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Değerler % (0-100). Kaydedince yeni açılan videolarda uygulanır.</p>
+                    <p class="muted" style="margin:0 0 10px 0;font-size:12px;">Tek % değeri üst/alt/sol/sağ maske kalınlığıdır. Ortadaki boşluk ayrı maske (logo butonu) olur.</p>
                     <div style="display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:10px;max-width:520px;">
-                        <label>Üst %<input id="mask-top-pct" type="number" min="0" max="100" step="1" value="28" style="width:100%;"></label>
-                        <label>Alt %<input id="mask-bottom-pct" type="number" min="0" max="100" step="1" value="28" style="width:100%;"></label>
-                        <label>Sol %<input id="mask-left-pct" type="number" min="0" max="100" step="1" value="0" style="width:100%;"></label>
-                        <label>Sağ %<input id="mask-right-pct" type="number" min="0" max="100" step="1" value="0" style="width:100%;"></label>
-                        <label style="grid-column:1/-1;">Renk (CSS)<input id="mask-color" type="text" value="rgba(128,0,128,0.80)" style="width:100%;"></label>
+                        <label>Maske %<input id="mask-edge-pct" type="number" min="0" max="49" step="1" value="40" style="width:100%;"></label>
+                        <label>Opaklık (0-1)<input id="mask-opacity" type="number" min="0" max="1" step="0.05" value="0.85" style="width:100%;"></label>
                     </div>
                     <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
                         <button type="button" class="btn" onclick="saveMaskSettingsUI()">Kaydet</button>
