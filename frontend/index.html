@@ -6385,6 +6385,11 @@ function refreshUploadVideoPreview(url) {
     };
     if (!u) { window.__uploadVideoIsVertical = false; setEmpty(); return; }
     window.__uploadVideoIsVertical = false;
+    wrap.style.maxWidth = '100%';
+    wrap.style.marginLeft = '';
+    wrap.style.marginRight = '';
+    wrap.style.aspectRatio = '16 / 9';
+    wrap.classList.remove('vertical-video');
     resetPosterPreviewLayout();
     if (isYoutubeLink(u)) {
         const id = extractYoutubeId(u);
@@ -6398,7 +6403,8 @@ function refreshUploadVideoPreview(url) {
             const r = yt.getBoundingClientRect();
             const w = Math.round(r.width || 0);
             const h = Math.round(r.height || 0);
-            const vertical = isShort || !!(h > w && w > 0);
+            // YouTube: Shorts dikey, di?erleri yatay varsay?l?r (ger?ek oran cross-origin okunamaz)
+            const vertical = !!isShort;
             window.__uploadVideoIsVertical = vertical;
             wrap.style.maxWidth = vertical ? '260px' : '100%';
             wrap.style.marginLeft = vertical ? 'auto' : '';
@@ -11877,7 +11883,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 141; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 142; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13799,7 +13805,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P141</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P142</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
