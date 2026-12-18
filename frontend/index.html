@@ -9086,7 +9086,7 @@ async function loadPayoutLedgerUI(month) {
         const rows = data.ledger || [];
         if (!rows.length) { box.innerHTML = '<p class="muted">Bu dönem için kayıt yok.</p>'; return; }
         box.innerHTML = '<h4 style="margin:0 0 8px 0;">Dönem: ' + escapeHtml(month) + '</h4>' +
-            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>Cüzdan</th><th></th><th>Durum</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Ref</th><th></th></tr></thead><tbody>' +
+            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>Cüzdan</th><th></th><th>Durum</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Ref</th></tr></thead><tbody>' +
             rows.map(r => {
                 const paid = r.status === 'paid';
                 const pw = String(r.payout_wallet || '').trim().toUpperCase();
@@ -9105,7 +9105,7 @@ async function loadPayoutLedgerUI(month) {
                     '<td>' + escapeHtml(formatPiExact(Number(r.carryover_pi||0))) + '</td>' +
                     '<td><strong>' + escapeHtml(formatPiExact(Number(r.payable_pi||0))) + '</strong></td>' +
         box.innerHTML = '<h4 style="margin:0 0 8px 0;">Dönem: ' + escapeHtml(month) + '</h4>' +
-            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>Cüzdan</th><th></th><th>Durum</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Ref</th><th></th></tr></thead><tbody>' +
+            '<div style="overflow-x:auto;"><table class="gainers-table"><thead><tr><th>Kullanıcı</th><th>Cüzdan</th><th></th><th>Durum</th><th>İzleme</th><th>Üretici</th><th>Popülerlik</th><th>Toplam</th><th>Devreden</th><th>Ödenecek</th><th>Ref</th></tr></thead><tbody>' +
             }).join('') + '</tbody></table></div>';
     } catch (e) {
         box.innerHTML = '<p class="muted">' + escapeHtml(e.message || 'Hata') + '</p>';
@@ -9348,7 +9348,6 @@ async function sendPayoutA2UUI(month, piUid) {
     }
 }
 
-async function markPayoutPaidUI(month, piUid) {
     const token = getSessionToken();
     if (!token) return;
     const ref = prompt('Ödeme referansı / tx / not (isteğe bağlı):', '') || '';
@@ -12078,7 +12077,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 245; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 246; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14072,7 +14071,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P245</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P246</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
