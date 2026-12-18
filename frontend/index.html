@@ -208,11 +208,11 @@ const I18N = {
         "bn_revenue": "Gelir",
         "bn_profile": "Profil",
         "login_pi": "Pi ile Giriş Yap",
-        "login": "Giri? Yap",
+        "login": "Giriş Yap",
         "follow": "Takip Et",
-        "unfollow": "Takibi B?rak",
+        "unfollow": "Takibi Bırak",
         "stat_videos": "video",
-        "stat_followers": "takip?i",
+        "stat_followers": "takipçi",
         "stat_following": "takip",
         "no_videos": "Video yok",
         "close": "Kapat",
@@ -221,7 +221,7 @@ const I18N = {
         "hero_cta": "Filmleri Keşfet",
         "movies_title": "Öne Çıkan Filmler",
         "explore_title": "Keşfet",
-        "pop_monthly": "Aylık Popüler",
+        "pop_monthly": "Öne Çıkanlar",
         "pop_all": "Genel Popüler",
         "sort_newest": "Son Eklenenler",
         "history_title": "Geçmiş Ay Kazançları",
@@ -1006,7 +1006,7 @@ const I18N = {
         "bn_revenue": "Ingresos",
         "bn_profile": "Perfil",
         "login_pi": "Iniciar sesión con Pi",
-        "login": "Iniciar sesi?n",
+        "login": "Iniciar sesión",
         "follow": "Seguir",
         "unfollow": "Dejar de seguir",
         "stat_videos": "videos",
@@ -2605,10 +2605,10 @@ const I18N = {
         "login": "Connexion",
         "follow": "Suivre",
         "unfollow": "Ne plus suivre",
-        "stat_videos": "vid?os",
-        "stat_followers": "abonn?s",
+        "stat_videos": "vidéos",
+        "stat_followers": "abonnés",
         "stat_following": "abonnements",
-        "no_videos": "Aucune vid?o",
+        "no_videos": "Aucune vidéo",
         "close": "Fermer",
         "logout": "Déconnexion",
         "hero_sub": "Regardez des films, publiez votre film et gagnez des Pi.",
@@ -3008,7 +3008,7 @@ const I18N = {
         "stat_followers": "Follower",
         "stat_following": "Folge ich",
         "no_videos": "Keine Videos",
-        "close": "Schlie?en",
+        "close": "Schließen",
         "logout": "Abmelden",
         "hero_sub": "Filme ansehen, eigenen Film hochladen, Pi verdienen.",
         "hero_cta": "Filme entdecken",
@@ -3265,7 +3265,7 @@ const I18N = {
         "moderation_month_earnings": "Einnahmen dieses Monats",
         "moderation_total_earnings": "Gesamteinnahmen",
         "moderation_popularity_pool": "Popularitäts-Pool (dieser Monat)",
-        "moderation_earnings_note": "Diese Werte zeigen die Inhabereinnahmen aus dem Plattform- + Reserve-Anteil und den Film-Upload-Geb?hren.",
+        "moderation_earnings_note": "Diese Werte zeigen die Inhabereinnahmen aus dem Plattform- + Reserve-Anteil und den Film-Upload-Gebühren.",
         "moderation_earnings_breakdown": "Einnahmenaufschlüsselung",
         "moderation_payments_count_detail": "Abos: {sub} · Uploads: {upload}",
         "earn_col_source": "Quelle",
@@ -3800,13 +3800,13 @@ const I18N = {
         "bn_profile": "Profil",
         "login_pi": "Logga in med Pi",
         "login": "Logga in",
-        "follow": "F?lj",
-        "unfollow": "Sluta f?lja",
+        "follow": "Följ",
+        "unfollow": "Sluta följa",
         "stat_videos": "videor",
-        "stat_followers": "f?ljare",
-        "stat_following": "f?ljer",
+        "stat_followers": "följare",
+        "stat_following": "följer",
         "no_videos": "Inga videor",
-        "close": "St?ng",
+        "close": "Stäng",
         "logout": "Logga ut",
         "hero_sub": "Titta på filmer, ladda upp din egen film och tjäna Pi.",
         "hero_cta": "Utforska filmer",
@@ -10771,7 +10771,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
     try {
     const monthlyRankMap = (typeof getMonthlyTopRankMap === 'function') ? getMonthlyTopRankMap() : Object.create(null);
     const followed = isCreatorFollowed(creatorName, creatorUid);
-    const followLabel = followed ? (t('unfollow') || 'Takibi B?rak') : (t('follow') || 'Takip Et');
+    const followLabel = followed ? (t('unfollow') || 'Takibi Bırak') : (t('follow') || 'Takip Et');
     const myUid = String((typeof currentUserId !== 'undefined' && currentUserId) ? currentUserId : '').trim();
     const myName = String((typeof currentUsername !== 'undefined' && currentUsername) ? currentUsername : '').trim().toLowerCase();
     const isSelfProfile = !!((creatorUid && myUid && creatorUid === myUid) || (!creatorUid && creatorName && myName && creatorName.toLowerCase() === myName));
@@ -11923,7 +11923,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 150; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 151; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13851,7 +13851,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P150</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P151</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -13865,7 +13865,7 @@ async function renderFollowedBar() {
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
                 <button id="pi-login-btn" class="login-btn" type="button" onclick="loginWithPi(this)">
-                    <span id="login-label">Giri? Yap</span>
+                    <span id="login-label">Giriş Yap</span>
                 </button>
                 <button id="logout-btn" type="button" onclick="logoutFromFeeFlix()" aria-label="Çıkış" title="Çıkış" style="display:none;background:none;border:none;padding:4px;margin:0;color:#f3ecdf;cursor:pointer;line-height:0;box-shadow:none;">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -13898,7 +13898,7 @@ async function renderFollowedBar() {
         <div class="monthly-strip" id="monthly-strip" aria-label="Aylık videolar"></div>
         <div class="sort-bar hero-sort-bar" role="group" aria-label="Film sıralaması">
             <button type="button" class="sort-btn active" data-sort="newest" data-i18n="sort_newest" onclick="setHomeSort('newest')">Son Eklenenler</button>
-            <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Aylık Popüler</button>
+            <button type="button" class="sort-btn" data-sort="monthly" data-i18n="pop_monthly" onclick="setHomeSort('monthly')">Öne Çıkanlar</button>
             <button type="button" class="sort-btn" data-sort="all" data-i18n="pop_all" onclick="setHomeSort('all')">Genel Popüler</button>
         </div>
 
@@ -14061,7 +14061,7 @@ async function renderFollowedBar() {
                                 <option value="Sports" data-i18n="genre_sports">Sports</option>
                             </select>
 
-                            <label for="up-vertical-mode" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Y?n:</label>
+                            <label for="up-vertical-mode" style="color:#d8cfee;font-size:14px;text-align:right;white-space:nowrap;">Yön:</label>
                             <select id="up-vertical-mode" onchange="try{refreshUploadVideoPreview((document.getElementById('up-video-url')?.value||'').trim());}catch(_){}" style="width:100%;min-width:0;box-sizing:border-box;text-align:left;">
                                 <option value="horizontal" selected>Yatay</option>
                                 <option value="vertical">Dikey</option>
@@ -14167,7 +14167,7 @@ async function renderFollowedBar() {
                 <button type="button" class="mod-tab" data-modtab="homerank" onclick="setModerationTab('homerank')">Ana Sayfa Liste</button>
                 <button type="button" class="mod-tab" data-modtab="users" onclick="setModerationTab('users')">Users <span id="mod-users-online" style="color:#7CFC00;font-size:12px;"></span></button>
                 <button type="button" class="mod-tab" data-modtab="pending" onclick="setModerationTab('pending')"><span data-i18n="moderation_tab_pending">Onay</span> <span id="mod-pending-count" class="mod-count-badge" style="display:none;"></span></button>
-                <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">K?t? ??erik</button>
+                <button type="button" class="mod-tab" data-modtab="badcontent" onclick="setModerationTab('badcontent')" data-i18n="moderation_tab_badcontent">Kötü İçerik</button>
                 <button type="button" class="mod-tab" data-modtab="pricing" onclick="setModerationTab('pricing')" data-i18n="moderation_tab_pricing">Tarife</button>
                 <button type="button" class="mod-tab" data-modtab="payouts" onclick="setModerationTab('payouts')" data-i18n="moderation_tab_payouts">Ödemeler</button>
                 <button type="button" class="mod-tab" data-modtab="creator-apps" onclick="setModerationTab('creator-apps')"><span data-i18n="moderation_tab_creator_apps">Üretici Başvuruları</span> <span id="mod-creator-apps-count" class="mod-count-badge" style="display:none;"></span></button>
