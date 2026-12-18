@@ -1033,6 +1033,13 @@ app.post("/api/creator/apply", async (req, res) => {
         const result = await createCreatorApplication(user.uid, user.username, message);
         if (!result.ok) return res.status(400).json({ success: false, error: result.error });
 
+        try {
+            const admins = await getAdminPiUids();
+            for (const adminUid of admins) {
+                await createNotification(adminUid, 'creator_application', 'Yeni üretici başvurusu', (user.username || user.uid) + ' üretici başvurusu yaptı.', { uid: user.uid, username: user.username || '', applicationId: result.application && result.application.id });
+            }
+        } catch (e) { console.error('creator apply admin notify error:', e.message); }
+
         return res.json({ success: true, application: result.application });
     } catch (error) {
         console.error("Creator apply error:", error);
