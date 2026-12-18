@@ -11650,7 +11650,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 112; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 113; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13295,11 +13295,11 @@ async function renderFollowedBar() {
         
         /* Player yellow masks (non-landscape) */
         .player-wrap { position: relative; overflow: hidden; }
-        .player-wrap .player-mask { position:absolute; background: rgba(128,128,128,var(--mask-opacity, 0.85)); pointer-events:auto; z-index:3; }
-        .player-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-edge, 40%); }
-        .player-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-edge, 40%); }
-        .player-wrap .player-mask.left { top:var(--mask-edge, 40%); left:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); }
-        .player-wrap .player-mask.right { top:var(--mask-edge, 40%); right:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); }
+        .player-wrap .player-mask { position:absolute; pointer-events:auto; z-index:3; }
+        .player-wrap .player-mask.top { top:0; left:0; width:100%; height:var(--mask-edge, 40%); background: rgba(128,0,128,var(--mask-opacity, 0.85)); }
+        .player-wrap .player-mask.bottom { bottom:0; left:0; width:100%; height:var(--mask-edge, 40%); background: rgba(128,0,128,var(--mask-opacity, 0.85)); }
+        .player-wrap .player-mask.left { top:var(--mask-edge, 40%); left:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); background: rgba(255,140,0,var(--mask-opacity, 0.85)); }
+        .player-wrap .player-mask.right { top:var(--mask-edge, 40%); right:0; width:var(--mask-edge, 40%); height:calc(100% - (2 * var(--mask-edge, 40%))); background: rgba(255,140,0,var(--mask-opacity, 0.85)); }
         .player-wrap .player-mask.center {
             top:calc(var(--mask-edge, 40%) - 2%); left:calc(var(--mask-edge, 40%) - 2%);
             width:calc(100% - (2 * var(--mask-edge, 40%)) + 4%); height:calc(100% - (2 * var(--mask-edge, 40%)) + 4%);
@@ -13310,7 +13310,7 @@ async function renderFollowedBar() {
         .player-wrap .player-mask.center.running { background: transparent; pointer-events:none; }
         .player-wrap .player-mask.center.running img { display:none; }
         .modal.landscape-video .player-mask.top,
-        .modal.landscape-video .player-mask.bottom,
+        .modal.landscape-video .player-mask.bottom { display:block !important; background: rgba(128,0,128,var(--mask-opacity, 0.85)) !important; }
         .modal.landscape-video .player-mask.left,
         .modal.landscape-video .player-mask.right { display:block !important; background: rgba(255,140,0,var(--mask-opacity, 0.85)) !important; }
         .modal.landscape-video .player-mask.center { display:flex !important; }
@@ -13537,7 +13537,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P112</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P113</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
