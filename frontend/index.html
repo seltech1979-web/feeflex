@@ -8094,7 +8094,50 @@ function ensureMovieLandscapeToggle() {
 function rescueMovieLandscapeToggle() {
   return ensureMovieLandscapeToggle();
 }
+
+function openLandscapeModal() {
+  try {
+    const srcBody = document.querySelector('#movie-modal.open #movie-modal-body') || document.getElementById('movie-modal-body');
+    const wrap = srcBody ? srcBody.querySelector('.player-wrap') : null;
+    const lm = document.getElementById('landscape-modal');
+    const lb = document.getElementById('landscape-modal-body');
+    if (!lm || !lb || !wrap) return false;
+    window.__landscapeModalSourceBody = srcBody;
+    window.__landscapeModalSourceParent = wrap.parentElement;
+    window.__landscapeModalSourceNext = wrap.nextSibling;
+    lb.innerHTML = '';
+    lb.appendChild(wrap);
+    lm.style.display = 'block';
+    lm.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    try { setScreenCode('landscape'); } catch(_) {}
+    return true;
+  } catch (_) { return false; }
+}
+function closeLandscapeModal() {
+  try {
+    const lm = document.getElementById('landscape-modal');
+    const lb = document.getElementById('landscape-modal-body');
+    const wrap = lb ? lb.querySelector('.player-wrap') : null;
+    const srcBody = window.__landscapeModalSourceBody || document.getElementById('movie-modal-body');
+    if (wrap && srcBody) {
+      srcBody.appendChild(wrap);
+    }
+    if (lb) lb.innerHTML = '';
+    if (lm) { lm.classList.remove('open'); lm.style.display = 'none'; }
+    window.__landscapeModalSourceBody = null;
+    window.__landscapeModalSourceParent = null;
+    window.__landscapeModalSourceNext = null;
+    document.body.style.overflow = '';
+  } catch (_) {}
+}
 function toggleMovieLandscapeMode() {
+    // Yatay modal = ayr? sayfa. B?y?tme butonu sadece a?ar/kapat?r.
+    const lm = document.getElementById('landscape-modal');
+    if (lm && lm.classList.contains('open')) { closeLandscapeModal(); return; }
+    if (openLandscapeModal()) return;
+
+    // Fallback (eski davran??)
     let isMy = (activeMovieModalKey === 'my');
     let modal = document.getElementById(isMy ? 'my-movie-modal' : 'movie-modal') || document.getElementById('movie-modal');
     try {
@@ -11929,7 +11972,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 163; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 164; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13869,7 +13912,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P163</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P164</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14447,6 +14490,14 @@ async function renderFollowedBar() {
   </div></div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- Ba??ms?z Yatay Modal (ayr? sayfa) -->
+    <div class="modal" id="landscape-modal" role="dialog" aria-modal="true" aria-label="Yatay Modal" style="display:none;">
+        <div class="modal-card" style="max-width:100vw;width:100vw;height:100vh;max-height:100vh;margin:0;border-radius:0;">
+            <button class="modal-close" onclick="closeLandscapeModal()" aria-label="Kapat">?</button>
+            <div id="landscape-modal-body"></div>
         </div>
     </div>
 
