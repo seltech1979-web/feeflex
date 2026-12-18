@@ -12065,7 +12065,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 225; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 226; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14058,7 +14058,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P225</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P226</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14155,7 +14155,7 @@ async function renderFollowedBar() {
         <section id="kesfet" class="panel view-panel explore" hidden style="position:fixed;top:82px;left:0;right:0;bottom:96px;z-index:20000;background:#100d1b;overflow:auto;padding:10px 12px 12px 12px;box-sizing:border-box;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
               <h2 data-i18n="explore_title" style="margin:0;">Keşfet</h2>
-              <button type="button" class="modal-close" onclick="closeKesfet()" aria-label="Kapat">X</button>
+              <button type="button" class="modal-close" onclick="closeKesfet()" aria-label="Kapat" style="position:static;width:32px;height:32px;min-width:32px;padding:0;">X</button>
             </div>
             <div class="explore-grid" id="explore-lists">
                 <p class="muted" data-i18n="loading">Yükleniyor...</p>
@@ -14347,7 +14347,7 @@ async function renderFollowedBar() {
         <section id="gelir" class="panel view-panel" hidden style="position:fixed;top:82px;left:0;right:0;bottom:96px;z-index:30000;background:#100d1b;overflow:auto;padding:10px 12px 12px 12px;box-sizing:border-box;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
               <h2 data-i18n="revenue_title" style="margin:0;">Gelir Modeli</h2>
-              <button type="button" class="modal-close" onclick="closeGelir()" aria-label="Kapat">X</button>
+              <button type="button" class="modal-close" onclick="closeGelir()" aria-label="Kapat" style="position:static;width:32px;height:32px;min-width:32px;padding:0;">X</button>
             </div>
             <div id="revenue-body">
                 <p class="muted" data-i18n="revenue_loading">Gelir özeti yükleniyor...</p>
