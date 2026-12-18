@@ -12004,7 +12004,7 @@ const SCREEN_CODES = {
   notif: '#28',
   landscapePage: '#30'
 };
-const DEPLOY_PUSH_NO = 196; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 197; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13935,13 +13935,13 @@ async function renderFollowedBar() {
         @media (prefers-reduced-motion: reduce){
             .ff-spinner,.ff-pop,.ff-shake{animation:none !important}
         }
-            /* K10 gizleme (header/nav ?zel: sadece K30 a??kken) */
+            /* K99 gizleme (header/nav ozel: sadece K30 acikken) */
         body.floor-active-30 header, body.floor-active-30 .bottom-nav { display:none !important; }
             /* K11 z-index (container). ?? elemanlar?n kendi alt/?st s?ras? korunur */
         #home-view { position: relative; z-index: 11001; }
-            /* K10 z-index (header/nav K11 ?st?nde) */
-        header { position: fixed !important; top: 10px !important; left: 12px !important; right: 12px !important; z-index: 11999 !important; }
-        .bottom-nav { position: fixed !important; left: 12px !important; right: 12px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; z-index: 11999 !important; }
+            /* K99 z-index (en üst kat: header/nav) */
+        header { position: fixed !important; top: 10px !important; left: 12px !important; right: 12px !important; z-index: 99000 !important; }
+        .bottom-nav { position: fixed !important; left: 12px !important; right: 12px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; z-index: 99000 !important; }
         body { padding-top: 92px !important; padding-bottom: 110px !important; }
     </style>
 </head>
@@ -13953,7 +13953,8 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P196</span>
+            <input type="checkbox" id="k11-toggle-test" checked title="K11" onchange="(function(v){var el=document.getElementById('home-view'); if(el){ el.style.display=v?'':'none'; el.hidden=!v; }})(this.checked)" style="width:16px;height:16px;accent-color:#f0c060;cursor:pointer;">
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P197</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
