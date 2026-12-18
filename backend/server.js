@@ -864,6 +864,7 @@ app.put("/api/movies/:id", async (req, res) => {
         if (needsReview) {
             const reason = posterChanged && !videoChanged ? 'Kapak resmi güncellendi, film onay bekliyor' : 'Güncellenen film onay bekliyor';
             await notifyAdminsMoviePending(movie, reason);
+            try { await createNotification(user.uid, 'movie_pending_creator', 'Filmin onaya gönderildi', (movie.title || 'Filmin') + ' güncellendi ve onay bekliyor.', { movieId: movie.id }); } catch (e) { console.error('creator pending notify error:', e.message); }
         }
 
         return res.json({ success: true, movie, pending: needsReview });
@@ -1015,6 +1016,7 @@ app.post("/api/movies", async (req, res) => {
 
         await markUploadPaymentUsed(paymentId, movie.id);
         await notifyAdminsMoviePending(movie, 'Yeni film onay bekliyor');
+        try { await createNotification(user.uid, 'movie_pending_creator', 'Filmin onaya gönderildi', (movie.title || 'Filmin') + ' onay bekliyor.', { movieId: movie.id }); } catch (e) { console.error('creator pending notify error:', e.message); }
 
         return res.json({ success: true, movie, pending: true });
     } catch (error) {
