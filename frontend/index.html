@@ -7172,12 +7172,11 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             const frameStyle = portrait
                 ? 'aspect-ratio:9/16;max-width:380px;margin:0 auto;width:100%;border:0;border-radius:10px;background:#000;'
                 : 'aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000;';
-            const maskTap = ' onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}" onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting();}catch(_){}"';
             const centerTap = ' onpointerdown="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting(); this.style.display=\'none\'; var v=this.parentNode&&this.parentNode.querySelector(\'video.player\'); if(v&&v.paused){v.play().catch(function(){});} }catch(_){}" ontouchstart="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting(); this.style.display=\'none\'; var v=this.parentNode&&this.parentNode.querySelector(\'video.player\'); if(v&&v.paused){v.play().catch(function(){});} }catch(_){}" onclick="try{window.__feeflixStartYtCounting&&window.__feeflixStartYtCounting(); this.style.display=\'none\'; var v=this.parentNode&&this.parentNode.querySelector(\'video.player\'); if(v&&v.paused){v.play().catch(function(){});} }catch(_){}"';
-            const maskHtml = '<div class="player-mask top" aria-hidden="true"' + maskTap + '></div>'
-                + '<div class="player-mask bottom" aria-hidden="true"' + maskTap + '></div>'
-                + '<div class="player-mask left" aria-hidden="true"' + maskTap + '></div>'
-                + '<div class="player-mask right" aria-hidden="true"' + maskTap + '></div>'
+            const maskHtml = '<div class="player-mask top" aria-hidden="true"></div>'
+                + '<div class="player-mask bottom" aria-hidden="true"></div>'
+                + '<div class="player-mask left" aria-hidden="true"></div>'
+                + '<div class="player-mask right" aria-hidden="true"></div>'
                 + '<div class="player-mask center" aria-hidden="true"' + centerTap + '><img src="/assets/dapp_name.png" alt="FeeFlix"></div>';
             const wrapStyle = portrait ? 'position:relative;max-width:380px;margin:0 auto;width:100%;' : 'position:relative;width:100%;';
             const media = yt
@@ -11637,7 +11636,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 96; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 97; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13291,6 +13290,7 @@ async function renderFollowedBar() {
             top:var(--mask-edge, 40%); left:var(--mask-edge, 40%);
             width:calc(100% - (2 * var(--mask-edge, 40%))); height:calc(100% - (2 * var(--mask-edge, 40%)));
             display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;
+            background: rgba(220, 40, 40, var(--mask-opacity, 0.85)); border-radius:20px;
         }
         .player-wrap .player-mask.center img { max-width:70%; max-height:70%; object-fit:contain; pointer-events:none; user-select:none; }
         .modal.landscape-video .player-wrap .player-mask.center img { transform: rotate(90deg); }
@@ -13516,7 +13516,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P96</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P97</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
