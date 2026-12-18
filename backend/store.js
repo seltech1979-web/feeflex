@@ -597,6 +597,28 @@ async function updateWatchProgress(movieId, piUid, watchedSeconds, durationSecon
     return { ok: true, ...calc, updated: rows.length > 0, row: rows[0] || null };
 }
 
+async function refreshWatchCoeffForUserMovie(movieId, piUid) {
+    if (!hasDb) return;
+    try {
+        await ensureViewWatchColumns();
+        const mv = await pool.query(`select duration_seconds from movies where id=$1 limit 1`, [movieId]);
+        const durationSeconds = Number(mv.rows?.[0]?.duration_seconds || 0);
+        if (!(durationSeconds > 0)) return;
+        const vr = await pool.query(
+            `select coalesce(max_watched_seconds,0)::int as watched
+             from views
+             where movie_id=$1 and pi_uid=$2
+               and date_trunc('month', created_at at time zone 'UTC') = date_trunc('month', now() at time zone 'UTC')
+             limit 1`,
+            [movieId, piUid]
+        );
+        if (!vr.rows.length) return;
+        const watched = Number(vr.rows[0].watched || 0);
+        if (!(watched > 0)) return;
+        await updateWatchProgress(movieId, piUid, watched, durationSeconds);
+    } catch (_) {}
+}
+
 async function recordView(movieId, piUid) {
     // Kural: aynı kullanıcı + aynı film = takvim ayında 1 kez sayılır/kazanır.
     if (!hasDb) {
@@ -718,6 +740,7 @@ async function createComment(movieId, piUid, content, parentId) {
         [movieId, piUid, parentId || null, content]
     );
 
+    try { await refreshWatchCoeffForUserMovie(movieId, piUid); } catch (_) {}
     return rows[0] || null;
 }
 
@@ -738,6 +761,7 @@ async function toggleMovieLike(movieId, piUid) {
              where movie_id = $1 and pi_uid = $2`,
             [movieId, piUid]
         );
+        try { await refreshWatchCoeffForUserMovie(movieId, piUid); } catch (_) {}
         return false;
     }
 
@@ -747,6 +771,7 @@ async function toggleMovieLike(movieId, piUid) {
         [movieId, piUid]
     );
 
+    try { await refreshWatchCoeffForUserMovie(movieId, piUid); } catch (_) {}
     return true;
 }
 
@@ -792,6 +817,7 @@ async function toggleMovieFavorite(movieId, piUid) {
              where movie_id = $1 and pi_uid = $2`,
             [movieId, piUid]
         );
+        try { await refreshWatchCoeffForUserMovie(movieId, piUid); } catch (_) {}
         return { favorited: false };
     }
 
@@ -802,6 +828,7 @@ async function toggleMovieFavorite(movieId, piUid) {
         [movieId, piUid]
     );
 
+    try { await refreshWatchCoeffForUserMovie(movieId, piUid); } catch (_) {}
     return { favorited: true };
 }
 
@@ -827,6 +854,7 @@ async function setMovieRating(movieId, piUid, rating) {
         [movieId, piUid, rating]
     );
 
+    try { await refreshWatchCoeffForUserMovie(movieId, piUid); } catch (_) {}
     return { rating };
 }
 
