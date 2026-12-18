@@ -8151,7 +8151,7 @@ function toggleFloorDebug(floor, on){
     case '70': setEl(document.getElementById('moderasyon'),'panel'); break;
     case '44': setEl(document.getElementById('history-modal'),'modal'); break;
     case '45': setEl(document.getElementById('feature-modal'),'modal'); break;
-    case '71': setEl(document.getElementById('admin-payout-ledger-modal'),'modal'); break;
+    case '72': setEl(document.getElementById('admin-payout-ledger-modal'),'modal'); break;
     case '100': setEl(document.getElementById('landscape-page-modal'),'modal'); break;
     case '98': setEl(document.getElementById('notif-modal'),'modal'); break;
   }
@@ -9058,10 +9058,12 @@ async function loadPayoutPeriodsUI() {
 function closePayoutLedgerModal() {
     const m = document.getElementById('admin-payout-ledger-modal');
     if (m) m.style.display = 'none';
+    try { setScreenCode('moderation'); } catch(_) {}
 }
 function openPayoutLedgerModal() {
     const m = document.getElementById('admin-payout-ledger-modal');
     if (m) m.style.display = 'flex';
+    try { setScreenCode('72'); } catch(_) {}
 }
 
 async function loadPayoutLedgerUI(month) {
@@ -12074,9 +12076,9 @@ const SCREEN_CODES = {
 const FLOOR_Z = {
   K11: 11000, K12: 12000, K13: 13000, K20: 20000, K30: 30000, K40: 40000, K41: 41000,
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
-  K71: 71000, K98: 98000, K99: 99000, K100: 100000
+  K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 243; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 244; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14070,7 +14072,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P243</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P244</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
