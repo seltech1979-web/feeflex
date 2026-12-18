@@ -473,15 +473,19 @@ async function listUserPayments(piUid, limit = 10) {
 // İzlenme kaydı: aynı kullanıcı aynı filmi aynı UTC takvim ayında 1 kez sayılır.
 async function getWatchInteractionBonus(movieId, piUid, durationSeconds) {
     const d = Number(durationSeconds || 0);
-    // bonus: kısa 3,1,1 ; orta 6,2,2 ; uzun 9,3,3
+    // Kısa: Yorum 3, Beğeni 1, (Yıldız+Favori birlikte) 1 = 5
+    // Orta: Yorum 6, Beğeni 2, Yıldız 1, Favori 1 = 10
+    // Uzun: Yorum 9, Beğeni 3, Yıldız 2, Favori 1 = 15
     const commentB = d <= 180 ? 0.03 : (d <= 900 ? 0.06 : 0.09);
-    const ratingB  = d <= 180 ? 0.01 : (d <= 900 ? 0.02 : 0.03);
-    const likeFavB = d <= 180 ? 0.01 : (d <= 900 ? 0.02 : 0.03);
-    let hasComment = false, hasRating = false, hasLikeOrFav = false;
+    const likeB    = d <= 180 ? 0.01 : (d <= 900 ? 0.02 : 0.03);
+    const ratingB  = d <= 180 ? 0.01 : (d <= 900 ? 0.01 : 0.02);
+    const favB     = d <= 180 ? 0.00 : (d <= 900 ? 0.01 : 0.01); // kısa: yıldız+favori birlikte tek bonus
+    const pairB    = d <= 180 ? 0.01 : 0; // kısa için yıldız+favori birlikte
+    let hasComment = false, hasRating = false, hasLike = false, hasFav = false;
     if (!hasDb) {
         hasComment = (memory.comments || []).some(c => c && c.movie_id === movieId && c.pi_uid === piUid && c.is_hidden !== true);
-        try { hasLikeOrFav = !!(memory.likes && memory.likes[movieId + '__' + piUid]); } catch(_) {}
-        try { if (!hasLikeOrFav && memory.favorites) hasLikeOrFav = !!memory.favorites[movieId + '__' + piUid]; } catch(_) {}
+        try { hasLike = !!(memory.likes && memory.likes[movieId + '__' + piUid]); } catch(_) {}
+        try { hasFav = !!(memory.favorites && memory.favorites[movieId + '__' + piUid]); } catch(_) {}
         try { hasRating = !!(memory.ratings && memory.ratings[movieId + '__' + piUid]); } catch(_) {}
     } else {
         try {
@@ -489,21 +493,27 @@ async function getWatchInteractionBonus(movieId, piUid, durationSeconds) {
                 `select
                     exists(select 1 from comments c where c.movie_id=$1 and c.pi_uid=$2 and coalesce(c.is_hidden,false)=false) as has_comment,
                     exists(select 1 from movie_ratings mr where mr.movie_id=$1 and mr.pi_uid=$2) as has_rating,
-                    (exists(select 1 from movie_likes ml where ml.movie_id=$1 and ml.pi_uid=$2)
-                     or exists(select 1 from movie_favorites mf where mf.movie_id=$1 and mf.pi_uid=$2)) as has_likefav`,
+                    exists(select 1 from movie_likes ml where ml.movie_id=$1 and ml.pi_uid=$2) as has_like,
+                    exists(select 1 from movie_favorites mf where mf.movie_id=$1 and mf.pi_uid=$2) as has_fav`,
                 [movieId, piUid]
             );
             const r = rows[0] || {};
             hasComment = !!r.has_comment;
             hasRating = !!r.has_rating;
-            hasLikeOrFav = !!r.has_likefav;
+            hasLike = !!r.has_like;
+            hasFav = !!r.has_fav;
         } catch (_) {}
     }
     let bonus = 0;
     if (hasComment) bonus += commentB;
-    if (hasRating) bonus += ratingB;
-    if (hasLikeOrFav) bonus += likeFavB;
-    return { bonus, hasComment, hasRating, hasLikeOrFav };
+    if (hasLike) bonus += likeB;
+    if (d <= 180) {
+        if (hasRating || hasFav) bonus += pairB; // birlikte tek bonus
+    } else {
+        if (hasRating) bonus += ratingB;
+        if (hasFav) bonus += favB;
+    }
+    return { bonus, hasComment, hasRating, hasLike, hasFav };
 }
 
 function computeWatchCoeff(durationSeconds, watchedSeconds, interactionBonus = 0) {
