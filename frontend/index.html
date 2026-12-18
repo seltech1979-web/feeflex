@@ -8096,6 +8096,36 @@ function rescueMovieLandscapeToggle() {
   return ensureMovieLandscapeToggle();
 }
 
+function toggleFloorDebug(floor, on){
+  const show = !!on;
+  function setEl(el, type){
+    if(!el) return;
+    if(type==='modal'){
+      el.style.display = show ? 'block' : 'none';
+      el.classList.toggle('open', show);
+    } else if(type==='panel'){
+      el.hidden = !show;
+      el.style.display = show ? '' : 'none';
+    } else {
+      el.style.display = show ? '' : 'none';
+      if('hidden' in el) el.hidden = !show;
+    }
+  }
+  switch(String(floor)){
+    case '11': setEl(document.getElementById('home-view'),'block'); break;
+    case '12': setEl(document.getElementById('movie-modal'),'modal'); break;
+    case '13': setEl(document.getElementById('my-movie-modal'),'modal'); break;
+    case '20': setEl(document.getElementById('kesfet'),'panel'); break;
+    case '30': setEl(document.getElementById('gelir'),'panel'); break;
+    case '40': setEl(document.getElementById('profil'),'panel'); break;
+    case '41': setEl(document.getElementById('ayarlar'),'panel'); break;
+    case '43': setEl(document.getElementById('creator-apply'),'panel'); break;
+    case '60': setEl(document.getElementById('creator'),'panel'); break;
+    case '70': setEl(document.getElementById('moderasyon'),'panel'); break;
+    case '80': setEl(document.getElementById('landscape-page-modal'),'modal'); break;
+    case '98': setEl(document.getElementById('notif-modal'),'modal'); break;
+  }
+}
 function enterFloor(floorNo){
   const k = String(floorNo);
   document.body.dataset.activeFloor = k;
@@ -12010,7 +12040,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K80: 80000, K98: 98000, K99: 99000
 };
-const DEPLOY_PUSH_NO = 198; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 199; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -12024,6 +12054,8 @@ function syncScreenDebugVisibility() {
       pn.style.display = canSee ? 'inline-flex' : 'none';
       pn.textContent = 'P' + DEPLOY_PUSH_NO;
     }
+    const fb = document.getElementById('floor-debug-box');
+    if (fb) fb.style.display = canSee ? 'inline-flex' : 'none';
   } catch (_) {}
 }
 function setScreenCode(key) {
@@ -13959,8 +13991,17 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <input type="checkbox" id="k11-toggle-test" checked title="K11" onchange="(function(v){var el=document.getElementById('home-view'); if(el){ el.style.display=v?'':'none'; el.hidden=!v; }})(this.checked)" style="width:16px;height:16px;accent-color:#f0c060;cursor:pointer;">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P198</span>
+            <div id="floor-debug-box" style="display:none;gap:4px;align-items:center;flex-wrap:wrap;max-width:240px;font-size:9px;color:#e8d5a3;">
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="11" checked onchange="toggleFloorDebug('11',this.checked)" style="width:12px;height:12px;">11</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="12" onchange="toggleFloorDebug('12',this.checked)" style="width:12px;height:12px;">12</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="20" onchange="toggleFloorDebug('20',this.checked)" style="width:12px;height:12px;">20</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="30" onchange="toggleFloorDebug('30',this.checked)" style="width:12px;height:12px;">30</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="40" onchange="toggleFloorDebug('40',this.checked)" style="width:12px;height:12px;">40</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="60" onchange="toggleFloorDebug('60',this.checked)" style="width:12px;height:12px;">60</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="80" onchange="toggleFloorDebug('80',this.checked)" style="width:12px;height:12px;">80</label>
+              <label style="display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" data-floor-toggle="98" onchange="toggleFloorDebug('98',this.checked)" style="width:12px;height:12px;">98</label>
+            </div>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P199</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
