@@ -11928,7 +11928,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 161; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 162; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13758,9 +13758,9 @@ async function renderFollowedBar() {
             #my-movie-modal.open.landscape-video .video-mask-q { display: none !important; }
             #movie-modal.open.landscape-video .video-mask-q { display: none !important; }
             #movie-modal.open.landscape-video #land-left-mask,
-            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:14%; background:rgba(255,235,59,0); z-index:9000 !important; pointer-events:none !important; }
+            #movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:14%; background:rgba(255,235,59,1); z-index:9000 !important; pointer-events:none !important; }
             #my-movie-modal.open.landscape-video #land-left-mask,
-            #my-movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:18%; background:rgba(0,0,0,0); z-index:9000 !important; pointer-events:none !important; }
+            #my-movie-modal.open.landscape-video #land-right-mask { display:block !important; position:fixed; top:0; bottom:0; width:18%; background:rgba(0,0,0,1); z-index:9000 !important; pointer-events:none !important; }
             #my-movie-modal.open.landscape-video #land-left-mask { left:0; }
             #movie-modal.open.landscape-video #land-left-mask { left:0; }
             #my-movie-modal.open.landscape-video #land-right-mask { right:0; }
@@ -13856,7 +13856,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P161</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P162</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14362,8 +14362,8 @@ async function renderFollowedBar() {
         </div>
     </div>
     <div class="modal" id="movie-modal" role="dialog" aria-modal="true" aria-label="Film">
-        <button type="button" id="movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:9px;height:60vh;border-radius:0;border:none;background:rgba(255,235,59,0);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
-        <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:9px;height:60vh;border-radius:0;border:none;background:rgba(255,235,59,0);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:9px;height:60vh;border-radius:0;border:none;background:rgba(255,235,59,1);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:9px;height:60vh;border-radius:0;border:none;background:rgba(255,235,59,1);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             <button class="modal-close" onclick="closeMovie()" aria-label="Kapat">×</button>
             <button type="button" id="movie-landscape-toggle" onclick="toggleMovieLandscapeMode()" aria-label="Yatay video" title="Yatay video" style="position:absolute;top:10px;left:10px;z-index:30;background:rgba(0,0,0,.85);border:1px solid #4a3d63;color:#e8d5a3;width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:20px;font-weight:700;text-shadow:0 0 1px currentColor;line-height:1;display:inline-flex;align-items:center;justify-content:center;">&#x26F6;</button>
@@ -14438,8 +14438,8 @@ async function renderFollowedBar() {
     </div>
 
     <div class="modal" id="my-movie-modal" role="dialog" aria-modal="true" aria-label="Film">
-        <button type="button" id="my-movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:14px;height:60vh;border-radius:0;border:none;background:rgba(0,0,0,0);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
-        <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:14px;height:60vh;border-radius:0;border:none;background:rgba(0,0,0,0);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="my-movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:14px;height:60vh;border-radius:0;border:none;background:rgba(0,0,0,1);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
+        <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:14px;height:60vh;border-radius:0;border:none;background:rgba(0,0,0,1);color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card">
             
             <div style="position:absolute;top:10px;left:10px;z-index:5;">
