@@ -12056,7 +12056,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 213; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 214; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14023,7 +14023,6 @@ async function renderFollowedBar() {
     <header>
         <a class="brand" href="#" aria-label="FeeFlix">
             <img src="/assets/NewLogo1024x1024.jpeg" alt="FeeFlix Logo" class="brand-logo">
-            <img src="/assets/dapp_name.png" alt="FeeFlix" class="brand-name-img">
         </a>
 
         <div class="header-actions">
@@ -14048,7 +14047,8 @@ async function renderFollowedBar() {
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="100" onchange="toggleFloorDebug('100',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">100</span></label>
                 </div>
               </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P213</span>
+            </div>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P214</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
