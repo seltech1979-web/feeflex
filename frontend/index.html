@@ -7304,7 +7304,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 + '<div class="player-mask bottom" aria-hidden="true"></div>'
                 + '<div class="player-mask left" aria-hidden="true"></div>'
                 + '<div class="player-mask right" aria-hidden="true"></div>'
-                + '<img class="player-mask center" aria-hidden="true" data-running="0"' + centerTap + ' src="/assets/dapp_name2.png" alt="FeeFlix">';
+                + '<img class="player-mask center" aria-hidden="true" data-running="0"' + centerTap + ' src="/assets/dapp_button.jpg" alt="FeeFlix">';
             const wrapStyle = portrait ? 'position:relative;max-width:380px;margin:0 auto;width:100%;' : 'position:relative;width:100%;';
             const media = yt
                 ? '<div class="player-wrap" style="' + wrapStyle + '">' +
@@ -11799,7 +11799,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 124; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 125; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13701,7 +13701,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P124</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P125</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
