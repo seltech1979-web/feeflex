@@ -8100,8 +8100,8 @@ function enterFloor(floorNo){
   const k = String(floorNo);
   document.body.dataset.activeFloor = k;
   document.body.classList.add('floor-active-' + k);
-  // header/nav ?zel: sadece K30 a??l?nca gizle
-  if (k === '30') {
+  // K20/K30 a??l?nca K10 (header/nav) komple gizle
+  if (k === '20' || k === '30') {
     try{ document.querySelector('header')?.style.setProperty('display','none','important'); }catch(_){ }
     try{ document.querySelector('.bottom-nav')?.style.setProperty('display','none','important'); }catch(_){ }
   }
@@ -8111,11 +8111,13 @@ function exitFloor(floorNo){
   const k = String(floorNo);
   document.body.classList.remove('floor-active-' + k);
   if(document.body.dataset.activeFloor === k) delete document.body.dataset.activeFloor;
-  if (k === '30') {
+  // Aktif kat kalmad?ysa K10 geri g?ster
+  const active = document.body.dataset.activeFloor;
+  if (!active || (active !== '20' && active !== '30')) {
     try{ document.querySelector('header')?.style.removeProperty('display'); }catch(_){ }
     try{ document.querySelector('.bottom-nav')?.style.removeProperty('display'); }catch(_){ }
+    document.body.style.overflow='';
   }
-  document.body.style.overflow='';
 }
 function openLandscapePage(){
   const m=document.getElementById('landscape-page-modal');
@@ -13935,7 +13937,8 @@ async function renderFollowedBar() {
         @media (prefers-reduced-motion: reduce){
             .ff-spinner,.ff-pop,.ff-shake{animation:none !important}
         }
-            /* K10 gizleme (header/nav ?zel: sadece K30 a??kken) */
+            /* K10 gizleme: K20/K30 a??kken */
+        body.floor-active-20 header, body.floor-active-20 .bottom-nav,
         body.floor-active-30 header, body.floor-active-30 .bottom-nav { display:none !important; }
             /* K11 z-index (container). ?? elemanlar?n kendi alt/?st s?ras? korunur */
         #home-view { position: relative; z-index: 11001; }
