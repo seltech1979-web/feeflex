@@ -7616,12 +7616,19 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                 const wrap = body.querySelector('.player-wrap');
                 if (wrap) wrap.classList.toggle('vertical-video', !!vertical);
             };
+            // ?nce film bilgisinden uygula (YouTube dahil)
+            if (movie && (movie.is_vertical_manual === true || movie.is_vertical === true)) {
+                __applyVideoOrientation(true);
+            } else {
+                __applyVideoOrientation(false);
+            }
             const vOrient = body.querySelector('video.player');
             if (vOrient) {
                 const apply = function() {
                     const vertical = !!(vOrient.videoHeight && vOrient.videoWidth && vOrient.videoHeight > vOrient.videoWidth);
-                    __applyVideoOrientation(vertical);
+                    if (!(movie && movie.is_vertical_manual === true)) __applyVideoOrientation(vertical);
                     try {
+                        if (movie && movie.is_vertical_manual === true) return;
                         const tok = getSessionToken();
                         const h = { 'Content-Type': 'application/json' };
                         if (tok) h['Authorization'] = 'Bearer ' + tok;
@@ -7629,8 +7636,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
                     } catch(_) {}
                 };
                 if (vOrient.readyState >= 1) apply(); else vOrient.addEventListener('loadedmetadata', apply, { once:true });
-            } else if (movie && movie.is_vertical) {
-                __applyVideoOrientation(true);
             }
         } catch(_) {}
 
@@ -11891,7 +11896,7 @@ const SCREEN_CODES = {
   payoutLedger: '#27',
   notif: '#28'
 };
-const DEPLOY_PUSH_NO = 144; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 145; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13820,7 +13825,7 @@ async function renderFollowedBar() {
         </a>
 
         <div class="header-actions">
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P144</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P145</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
