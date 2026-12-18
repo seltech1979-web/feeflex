@@ -1069,12 +1069,24 @@ app.post("/api/creator/cancel", async (req, res) => {
         const result = await cancelCreator(user.uid);
         if (!result.ok) return res.status(500).json({ success: false, error: "İptal işlemi başarısız." });
 
+        try {
+            await createNotification(user.uid, 'creator_cancelled', 'İçerik üreticiliği iptal edildi', 'İçerik üreticiliğiniz iptal edildi.', { by: user.uid });
+        } catch (e) { console.error('creator cancel user notify error:', e.message); }
+        try {
+            const admins = await getAdminPiUids();
+            for (const adminUid of admins) {
+                await createNotification(adminUid, 'creator_cancelled', 'Üretici iptali', (user.username || user.uid) + ' içerik üreticiliğini iptal etti.', { uid: user.uid, username: user.username || '' });
+            }
+        } catch (e) { console.error('creator cancel admin notify error:', e.message); }
+
         return res.json({ success: true });
     } catch (error) {
         console.error("Creator cancel error:", error);
         return res.status(500).json({ success: false, error: "İptal işlemi başarısız." });
     }
 });
+
+
 
 // Kullanıcı: Film öne çıkarma başvurusunu iptal et
 app.post("/api/creator/cancel-feature", async (req, res) => {
