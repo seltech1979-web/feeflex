@@ -7408,18 +7408,18 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
             } else if (_navSrc === 'monthly') {
                 const _mIds = Array.isArray(monthlyStripMovieIds) ? monthlyStripMovieIds.map(String).filter(Boolean) : [];
                 if (_mIds.length && _mIds.includes(_navId)) modalNavMovieIds = _mIds.slice();
-                else {
-                    const _homeIds = Array.isArray(homeVisibleMovieIds) ? homeVisibleMovieIds.map(String).filter(Boolean) : [];
-                    if (_homeIds.length && _homeIds.includes(_navId)) modalNavMovieIds = _homeIds.slice();
-                    else modalNavMovieIds = null;
-                }
-            } else {
+            }
+            if (!(Array.isArray(modalNavMovieIds) && modalNavMovieIds.includes(_navId))) {
                 const _homeIds = Array.isArray(homeVisibleMovieIds) ? homeVisibleMovieIds.map(String).filter(Boolean) : [];
                 if (_homeIds.length && _homeIds.includes(_navId)) modalNavMovieIds = _homeIds.slice();
                 else {
                     const _mIds = Array.isArray(monthlyStripMovieIds) ? monthlyStripMovieIds.map(String).filter(Boolean) : [];
                     if (_mIds.length && _mIds.includes(_navId)) modalNavMovieIds = _mIds.slice();
-                    else modalNavMovieIds = null;
+                    else {
+                        const _domIds = Array.from(document.querySelectorAll('#movies .movie[data-id]')).map(function(el){ return String(el.getAttribute('data-id')||''); }).filter(Boolean);
+                        if (_domIds.length && _domIds.includes(_navId)) modalNavMovieIds = _domIds.slice();
+                        else modalNavMovieIds = null;
+                    }
                 }
             }
         }
