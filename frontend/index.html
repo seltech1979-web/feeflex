@@ -12160,7 +12160,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 298; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 299; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14171,7 +14171,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P298</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P299</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14199,7 +14199,7 @@ async function renderFollowedBar() {
     </header>
 
         <div id="home-view">
-        <section class="hero">
+        <section class="hero" style="position:sticky; top:calc(72px + env(safe-area-inset-top, 0px)); z-index:5; background:#1c1629;">
             <h1>Watch. Create. Earn.</h1>
             <p data-i18n="hero_sub">Filmleri izle, kendi filmini yükle, Pi kazan.</p>
         </section>
@@ -14836,8 +14836,8 @@ async function renderFollowedBar() {
 
     <footer>FeeFlix &copy; 2026 &middot; Powered by DoGoTrader &middot; <span style="white-space:nowrap;"><a href="/privacy.html" style="color:#e3b341">Privacy Policy</a> &middot; <a href="/terms.html" style="color:#e3b341">Terms of Service</a></span></footer>
 
-    <div id="notif-modal" class="modal" onclick="if(event.target===this) closeNotifPanel()">
-        <div class="modal-card comments-card" role="dialog" aria-modal="true" aria-label="Bildirimler">
+    <div id="notif-modal" class="modal" onclick="if(event.target===this) closeNotifPanel()" style="position:fixed;inset:0;z-index:98000;background:#0a070f;overflow:hidden;padding:calc(72px + env(safe-area-inset-top, 0px)) 0 calc(72px + env(safe-area-inset-bottom, 0px)) 0;box-sizing:border-box;align-items:flex-start;justify-content:center;">
+        <div class="modal-card comments-card" role="dialog" aria-modal="true" aria-label="Bildirimler" style="position:relative;background:#1c1629;border:1px solid #3a2d4e;border-radius:16px;max-width:900px;width:100%;height:100%;margin:0 auto;padding:0 16px 16px;box-sizing:border-box;overflow-y:auto;">
             <button class="modal-close" type="button" onclick="closeNotifPanel()" aria-label="Kapat">✕</button>
             <div class="notif-panel-head" style="padding:0 0 10px 0; border-bottom:1px solid #2d2440; margin-bottom:8px;">
                 <strong style="font-size:16px; color:#f3ecdf;">Bildirimler</strong>
