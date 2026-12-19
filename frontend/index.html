@@ -7389,6 +7389,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     } else {
         body.style.opacity = '0.45';
         body.style.transition = 'opacity .15s ease';
+        try { window.__k14dbg = (window.__k14dbg||'') + '|alreadyOpen key=' + String(activeMovieModalKey||'') + ' id=' + String(id||''); let d=document.getElementById('k14-debug-fixed'); if(!d){d=document.createElement('div'); d.id='k14-debug-fixed'; d.style.cssText='position:fixed;left:8px;right:8px;bottom:90px;z-index:999999;background:#113d1a;color:#9fe3a1;font-size:11px;padding:8px;border:1px solid #2d6a3a;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto;'; document.body.appendChild(d);} d.textContent=window.__k14dbg; } catch(_) {}
         try { syncMovieModalLayout(); } catch (_) {}
         try { setScreenCode(activeMovieModalKey === 'my' ? 'myMovie' : 'movie'); } catch (_) {}
     }
@@ -7400,8 +7401,10 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         const headers = token ? { "Authorization": "Bearer " + token } : {};
 
         const lang = encodeURIComponent(currentLang || 'tr');
+        try{ window.__k14dbg += '\nfetching...'; const d=document.getElementById('k14-debug-fixed'); if(d) d.textContent=window.__k14dbg; }catch(_){}
         const response = await fetch(API_BASE + "/api/movies/" + encodeURIComponent(id) + "?lang=" + lang, { headers });
         const result = await response.json();
+        try{ window.__k14dbg += '\nstatus=' + response.status + ' ok=' + result.ok; const d=document.getElementById('k14-debug-fixed'); if(d) d.textContent=window.__k14dbg; }catch(_){}
 
         if (!response.ok || !result.success) {
             throw new Error(result.error || t("movie_load_error"));
@@ -12205,7 +12208,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 345; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 346; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14219,7 +14222,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P345</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P346</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14901,6 +14904,10 @@ async function renderFollowedBar() {
   const _supabaseUrl = (typeof SUPABASE_URL !== 'undefined') ? SUPABASE_URL : '';
   const _supabaseAnon = (typeof SUPABASE_ANON_KEY !== 'undefined') ? SUPABASE_ANON_KEY : '';
   const supabase = (_supabaseUrl && _supabaseAnon && window.supabase) ? window.supabase.createClient(_supabaseUrl, _supabaseAnon) : null;
+</script>
+</body>
+</html>
+_supabaseUrl, _supabaseAnon) : null;
 </script>
 </body>
 </html>
