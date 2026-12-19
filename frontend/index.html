@@ -5653,11 +5653,13 @@ function toggleGenrePopup(ev) {
     const willShow = popup.style.display === "none" || !popup.style.display;
     closeGenrePopup();
     if (willShow) { popup.style.display = "flex"; }
+    try { syncBodyScrollLock(); } catch(_) {}
 }
 
 function closeGenrePopup() {
     const popup = document.getElementById("genre-filter-popup");
     if (popup) popup.style.display = "none";
+    try { syncBodyScrollLock(); } catch(_) {}
 }
 
 function selectGenreFilter(value) {
@@ -7317,7 +7319,8 @@ function trapModalFocus(event) {
 function syncBodyScrollLock() {
     const movieOpen = !!document.querySelector('#movie-modal.open');
     const featureOpen = !!document.getElementById('feature-modal');
-    document.body.style.overflow = (movieOpen || featureOpen) ? 'hidden' : '';
+    const genreOpen = !!(document.getElementById('genre-filter-popup') && (document.getElementById('genre-filter-popup').style.display === 'flex' || document.getElementById('genre-filter-popup').style.display === 'block'));
+    document.body.style.overflow = (movieOpen || featureOpen || genreOpen) ? 'hidden' : '';
 }
 
 function hasValidPayoutWalletClient(wallet) {
