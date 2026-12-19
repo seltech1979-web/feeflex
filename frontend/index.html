@@ -12159,7 +12159,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 284; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 285; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13656,20 +13656,16 @@ async function renderFollowedBar() {
 
         .bottom-nav {
             position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            left: 12px;
+            right: 12px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
             display: none;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 0;
-            align-items: stretch;
+            grid-template-columns: repeat(5, 1fr);
+            align-items: center;
             background: rgba(20, 16, 31, 0.97);
-            border-top: 1px solid #2a2140;
-            border-left: 0;
-            border-right: 0;
-            border-bottom: 0;
-            border-radius: 0;
-            padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+            border: 1px solid #2a2140;
+            border-radius: 999px;
+            padding: 10px 12px;
             z-index: 50;
             backdrop-filter: blur(10px);
             box-shadow: 0 8px 24px rgba(0,0,0,.28);
@@ -13679,13 +13675,10 @@ async function renderFollowedBar() {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
             gap: 3px;
             background: none;
             border: 0;
             padding: 4px 0 3px;
-            width: 100%;
-            min-width: 0;
             color: #9c91aa;
             font-size: 11px;
             font-weight: 600;
@@ -13712,8 +13705,6 @@ async function renderFollowedBar() {
             background: transparent;
             border: 0;
             padding: 4px 0 3px;
-            width: 100%;
-            min-width: 0;
             color: #f2b53c;
             cursor: pointer;
         }
@@ -14137,7 +14128,7 @@ async function renderFollowedBar() {
         #home-view { position: relative; z-index: 11001; }
             /* K99 z-index (en üst kat: header/nav) */
         header { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 99000 !important; margin: 0 !important; border-radius: 0 0 28px 28px !important; }
-        .bottom-nav { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 99000 !important; border-radius: 0 !important; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)) !important; }
+        .bottom-nav { position: fixed !important; left: 12px !important; right: 12px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; z-index: 99000 !important; }
         body { padding-top: 92px !important; padding-bottom: 110px !important; }
         #notif-modal { z-index: 98000 !important; top: 56px !important; }
         #kesfet:not([hidden]){display:flex !important;}
@@ -14175,7 +14166,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P284</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P285</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
