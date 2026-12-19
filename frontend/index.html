@@ -8860,7 +8860,8 @@ function closeMyMovie() {
     try { const mb = document.getElementById('my-movie-modal-body'); if (mb) mb.innerHTML = ''; } catch(_) {}
     activeMovieModalKey = 'main';
     // grid arkadaysa oldugu gibi kalsin
-    const gridBehind = !!(document.querySelector('#movie-modal-body #my-user-videos-grid') && document.getElementById('movie-modal') && document.getElementById('movie-modal').classList.contains('open'));
+    const _wantsGridReturn = !!(window.__returnToMyGridAfterMovieClose || window.__returnToCreatorGridAfterMovieClose);
+    const gridBehind = _wantsGridReturn && !!(document.querySelector('#movie-modal-body #my-user-videos-grid') && document.getElementById('movie-modal') && document.getElementById('movie-modal').classList.contains('open'));
     if (gridBehind) {
         window.__mainModalScreen = 'grid';
         window._myUserModalOpen = true;
