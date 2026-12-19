@@ -2298,6 +2298,9 @@ const I18N = {
         "moderation_badcontent_reason": "사용자에게 보낼 삭제 사유",
         "moderation_badcontent_send_delete": "메시지 보내고 삭제",
         "moderation_badcontent_deleted": "영화가 삭제되고 사용자에게 알림이 전송되었습니다.",
+        "notif_title": "알림",
+        "notif_empty": "알림이 없습니다.",
+        "notif_mark_all_read": "모두 읽음으로 표시",
         "moderation_badcontent_reason_required": "삭제 사유를 입력하세요.",
         "moderation_tab_pending": "승인",
         "moderation_pending_title": "승인 대기 영화",
@@ -2680,6 +2683,9 @@ const I18N = {
         "moderation_badcontent_reason": "Raison de suppression à envoyer à l'utilisateur",
         "moderation_badcontent_send_delete": "Envoyer le message et supprimer",
         "moderation_badcontent_deleted": "Film supprimé et utilisateur notifié.",
+        "notif_title": "Notifications",
+        "notif_empty": "Aucune notification.",
+        "notif_mark_all_read": "Tout marquer comme lu",
         "moderation_badcontent_reason_required": "Veuillez écrire une raison de suppression.",
         "moderation_tab_pending": "Validation",
         "moderation_pending_title": "Films en attente de validation",
@@ -3052,6 +3058,9 @@ const I18N = {
         "moderation_badcontent_reason": "Löschgrund an den Nutzer senden",
         "moderation_badcontent_send_delete": "Nachricht senden und löschen",
         "moderation_badcontent_deleted": "Film gelöscht und Nutzer benachrichtigt.",
+        "notif_title": "Benachrichtigungen",
+        "notif_empty": "Keine Benachrichtigungen.",
+        "notif_mark_all_read": "Alle als gelesen markieren",
         "moderation_badcontent_reason_required": "Bitte gib einen Löschgrund ein.",
         "moderation_tab_pending": "Freigabe",
         "moderation_pending_title": "Filme zur Freigabe",
@@ -3427,6 +3436,9 @@ const I18N = {
         "moderation_badcontent_reason": "Причина удаления для отправки пользователю",
         "moderation_badcontent_send_delete": "Отправить сообщение и удалить",
         "moderation_badcontent_deleted": "Фильм удалён, пользователь уведомлён.",
+        "notif_title": "Уведомления",
+        "notif_empty": "Уведомлений нет.",
+        "notif_mark_all_read": "Отметить все как прочитанные",
         "moderation_badcontent_reason_required": "Пожалуйста, укажите причину удаления.",
         "moderation_tab_pending": "Одобрение",
         "moderation_pending_title": "Фильмы на проверке",
@@ -4130,6 +4142,9 @@ const I18N = {
         "moderation_badcontent_reason": "Orsak till borttagning att skicka till användaren",
         "moderation_badcontent_send_delete": "Skicka meddelande och ta bort",
         "moderation_badcontent_deleted": "Filmen borttagen och användaren meddelad.",
+        "notif_title": "Aviseringar",
+        "notif_empty": "Inga aviseringar.",
+        "notif_mark_all_read": "Markera alla som lästa",
         "moderation_badcontent_reason_required": "Skriv en orsak till borttagningen.",
         "moderation_tab_pending": "Granskning",
         "moderation_pending_title": "Filmer som väntar på godkännande",
@@ -6045,7 +6060,7 @@ function renderNotifications() {
         return;
     }
     if (!notificationsCache.length) {
-        list.innerHTML = '<p class="muted" style="padding:12px 0;">Bildirim yok.</p>';
+        list.innerHTML = '<p class="muted" style="padding:12px 0;">' + escapeHtml(t('notif_empty') || 'Bildirim yok.') + '</p>';
         return;
     }
     list.innerHTML = notificationsCache.map(function (n) {
@@ -12270,7 +12285,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 379; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 380; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14295,7 +14310,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P379</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P380</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14962,13 +14977,13 @@ async function renderFollowedBar() {
     <footer>FeeFlix &copy; 2026 &middot; Powered by DoGoTrader &middot; <span style="white-space:nowrap;"><a href="/privacy.html" style="color:#e3b341">Privacy Policy</a> &middot; <a href="/terms.html" style="color:#e3b341">Terms of Service</a></span></footer>
 
     <div id="notif-modal" class="modal" onclick="if(event.target===this) closeNotifPanel()" style="position:fixed;inset:0;z-index:98000;background:#0a070f;overflow:hidden;padding:calc(72px + env(safe-area-inset-top, 0px)) 0 calc(72px + env(safe-area-inset-bottom, 0px)) 0;box-sizing:border-box;align-items:flex-start;justify-content:center;">
-        <div class="modal-card comments-card" role="dialog" aria-modal="true" aria-label="Bildirimler" style="position:relative;background:#1c1629;border:1px solid #3a2d4e;border-radius:16px;max-width:900px;width:100%;height:100%;margin:0 auto;padding:0 16px 16px;box-sizing:border-box;overflow-y:auto;">
-            <button class="modal-close" type="button" onclick="closeNotifPanel()" aria-label="Kapat">✕</button>
+        <div class="modal-card comments-card" role="dialog" aria-modal="true" aria-label="Bildirimler" data-i18n-aria="notif_title" style="position:relative;background:#1c1629;border:1px solid #3a2d4e;border-radius:16px;max-width:900px;width:100%;height:100%;margin:0 auto;padding:0 16px 16px;box-sizing:border-box;overflow-y:auto;">
+            <button class="modal-close" type="button" onclick="closeNotifPanel()" data-i18n-aria="close" aria-label="Kapat" style="background:none;border:none;box-shadow:none;outline:none;color:#fff;">×</button>
             <div class="notif-panel-head" style="padding:0 0 10px 0; border-bottom:1px solid #2d2440; margin-bottom:8px;">
-                <strong style="font-size:16px; color:#f3ecdf;">Bildirimler</strong>
-                <button type="button" class="notif-readall" onclick="markAllNotifsRead()">Tümünü okundu yap</button>
+                <strong style="font-size:16px; color:#f3ecdf;" data-i18n="notif_title">Bildirimler</strong>
+                <button type="button" class="notif-readall" onclick="markAllNotifsRead()" data-i18n="notif_mark_all_read">Tümünü okundu yap</button>
             </div>
-            <div id="notif-list" class="notif-list"><p class="muted" style="padding:12px 0;">Bildirim yok.</p></div>
+            <div id="notif-list" class="notif-list"><p class="muted" style="padding:12px 0;" data-i18n="notif_empty">Bildirim yok.</p></div>
         </div>
     </div>
 <script src="./config.js"></script>
