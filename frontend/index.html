@@ -7337,6 +7337,7 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
     currentMovieId = id;
     currentTrailerOnly = trailerOnly === true;
     const isAdminPreview = adminPreview === true;
+    window.__returnToModerationAfterMovieClose = isAdminPreview && !!(document.getElementById('moderasyon') && !document.getElementById('moderasyon').hidden);
     if (!currentTrailerOnly && !isAdminPreview) {
         if (!getSessionToken()) {
             try { logoutFromFeeFlix({ silent: true }); } catch (_) {}
@@ -8438,7 +8439,10 @@ function toggleMovieLandscapeMode() {
           const af = (modal.id === 'my-movie-modal') ? '14' : (isProfileGrid ? '13' : '12');
           document.body.dataset.activeFloor = af;
           window.__activeFloorId = af;
-          if (modal.id === 'my-movie-modal') modal.style.zIndex = '14000';
+          if (modal.id === 'my-movie-modal') {
+            const overModeration = !!(window.__returnToModerationAfterMovieClose && document.getElementById('moderasyon') && !document.getElementById('moderasyon').hidden);
+            modal.style.zIndex = overModeration ? '71000' : '14000';
+          }
           else if (window.__uploadPreviewOpen) modal.style.zIndex = '61000';
           else modal.style.zIndex = (af === '13') ? '13000' : '12000';
         } catch(_) {}
@@ -8830,7 +8834,11 @@ function closeMyMovie() {
     const myUid = String(currentUserId || '').trim();
     if (_uid && myUid && _uid === myUid) { try { openMyUserModal(); } catch (_) {} }
     else if (_uid || _name) { try { openCreatorProfileModal(_name, _uid, _avatar); } catch (_) {} }
-    else { try { showView('home'); } catch (_) {} }
+    else {
+        const backToMod = !!window.__returnToModerationAfterMovieClose;
+        window.__returnToModerationAfterMovieClose = false;
+        try { showView(backToMod ? 'moderation' : 'home'); } catch (_) {}
+    }
 }
 
 function closeMovie() {
@@ -12259,7 +12267,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 373; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 374; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14284,7 +14292,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P373</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P374</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
