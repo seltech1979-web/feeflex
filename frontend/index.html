@@ -8045,6 +8045,50 @@ function navigateMovieModal(step) {
     openMovie(ids[nextIdx]);
 }
 
+function ffSwipeDebug(msg, source){
+  try{
+    let el=document.getElementById('global-swipe-debug');
+    if(!el){ el=document.createElement('div'); el.id='global-swipe-debug'; el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:120000;background:rgba(0,0,0,.82);color:#32cd32;padding:8px 10px;font:12px/1.4 monospace;border-radius:8px;pointer-events:none;max-width:min(92vw,420px);white-space:pre-wrap;'; document.body.appendChild(el); }
+    const src = source || ('K' + String(window.__activeFloorId || getActiveFloorId?.() || '?'));
+    el.textContent = '[' + src + '] ' + String(msg||'');
+    el.style.display = 'block';
+    clearTimeout(window.__ffSwipeDebugT);
+    window.__ffSwipeDebugT = setTimeout(function(){ try{ el.style.display='none'; }catch(_){} }, 1800);
+  }catch(_){}
+}
+window.ffSwipeDebug = ffSwipeDebug;
+
+function initGlobalSwipeDebug(){
+  if (window.__globalSwipeBound) return;
+  window.__globalSwipeBound = true;
+  let sx=0, sy=0, st=0, src='';
+  const getSrc = function(target){
+    try{
+      const el = target && target.closest ? target.closest('.modal.open, [data-floor].active, #home-view, #landscape-page-modal') : null;
+      if (el) {
+        if (el.id === 'movie-modal') return (window.__activeFloorId ? ('K'+window.__activeFloorId) : 'K12');
+        if (el.id === 'my-movie-modal') return (window.__activeFloorId ? ('K'+window.__activeFloorId) : 'K14');
+        if (el.id === 'landscape-page-modal' || el.id === 'landscape-modal') return 'K100';
+        if (el.id) return el.id;
+      }
+    }catch(_){}
+    return 'K' + String(window.__activeFloorId || '11');
+  };
+  document.addEventListener('touchstart', function(e){
+    const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+    sx=t.clientX; sy=t.clientY; st=Date.now(); src=getSrc(e.target);
+  }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+    const dx=t.clientX-sx; const dy=t.clientY-sy; const dt=Date.now()-st;
+    if (dt>900) return;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
+    ffSwipeDebug((dx > 0 ? 'sağa kaydırma yapıldı' : 'sola kaydırma yapıldı') + ' (dx=' + Math.round(dx) + 'px)', src);
+  }, {passive:true});
+}
+window.initGlobalSwipeDebug = initGlobalSwipeDebug;
+try { initGlobalSwipeDebug(); } catch(_) {}
+
 function initMovieSwipeNav() {
     ['movie-modal','my-movie-modal'].forEach(function(modalId){
         const modal = document.getElementById(modalId);
@@ -12208,7 +12252,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 351; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 352; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14222,7 +14266,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P351</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P352</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
