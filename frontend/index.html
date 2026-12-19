@@ -8067,9 +8067,14 @@ let _movieSwipeY = 0;
 let _movieSwipeAt = 0;
 
 function getVisibleMovieIds() {
-    // Benim videolarım modalındayken sadece kendi videolarım listesi
+    // Explicit nav list (profil grid / aylık şerit / ana sayfa bağlamı)
     try {
-        if (activeMovieModalKey === 'my' && window.lastProfileData && Array.isArray(window.lastProfileData.films)) {
+        if (Array.isArray(modalNavMovieIds) && modalNavMovieIds.length) return modalNavMovieIds.slice();
+    } catch (_) {}
+    // Kendi profil gridinden açılan K14 için fallback (sadece my context)
+    try {
+        const isMyGridContext = !!(activeMovieModalKey === 'my' && (window.__returnToMyGridAfterMovieClose || (window.__mainModalScreen === 'grid' && window._myUserModalOpen)));
+        if (isMyGridContext && window.lastProfileData && Array.isArray(window.lastProfileData.films)) {
             const vids = window.lastProfileData.films.slice().sort(function(a,b){ return String(b.created_at||'').localeCompare(String(a.created_at||'')); });
             const ids = vids.map(function(m){ return String(m && m.id || ''); }).filter(Boolean);
             if (ids.length) return ids;
@@ -8084,7 +8089,7 @@ function getVisibleMovieIds() {
         const ids = Array.isArray(list) ? list.map(function(m){ return String(m && m.id || ''); }).filter(Boolean) : [];
         if (ids.length) return ids;
     } catch (_) {}
-    const cards = Array.from(document.querySelectorAll('#movies .movie[data-id]'));
+    const cards = Array.from(document.querySelectorAll('#movies .movie[data-id], #monthly-strip .monthly-card[data-id]'));
     return cards.map(function (el) { return String(el.getAttribute('data-id') || ''); }).filter(Boolean);
 }
 
@@ -12343,7 +12348,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 397; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 398; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14096,7 +14101,6 @@ async function renderFollowedBar() {
         .modal.landscape-video .player-wrap .player-mask.center { display:block !important; }
         .modal.landscape-video .player-wrap .player-mask.center.running { display:none !important; pointer-events:none !important; }
         .modal.landscape-video .watch-timer-debug { display:none !important; }
-        #my-movie-modal .watch-timer-debug { display:none !important; }
         .player-block { position: relative; }
         .player-block .movie-landscape-toggle-btn, .player-block .modal-close, .player-block button { z-index:6; }
 
@@ -14367,7 +14371,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P397</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P398</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
