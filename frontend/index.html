@@ -7319,23 +7319,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         window.__landCase = 0;
       }
     } catch(_) {}
-
-    currentMovieId = id;
-    currentTrailerOnly = trailerOnly === true;
-    const isAdminPreview = adminPreview === true;
-    if (!currentTrailerOnly && !isAdminPreview) {
-        if (!getSessionToken()) {
-            try { logoutFromFeeFlix({ silent: true }); } catch (_) {}
-            alert('Video izlemek ve ödeme alabilmek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
-            return;
-        }
-        await ensureCurrentPayoutWalletLoaded();
-        if (!hasValidPayoutWalletClient(currentPayoutWallet)) {
-            showPayoutWalletRequired();
-            return;
-        }
-    }
-
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
     if (activeMovieModalKey === 'main') window.__mainModalScreen = 'movie';
@@ -7369,6 +7352,23 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
       modal.style.padding = (headerH + 2) + 'px 10px 10px';
       const modalCard = modal.querySelector('.modal-card');
       if (modalCard) { modalCard.style.minHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; modalCard.style.maxHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; }
+    }
+
+    currentMovieId = id;
+    currentTrailerOnly = trailerOnly === true;
+    const isAdminPreview = adminPreview === true;
+
+    if (!currentTrailerOnly && !isAdminPreview) {
+        if (!getSessionToken()) {
+            try { logoutFromFeeFlix({ silent: true }); } catch (_) {}
+            alert('Video izlemek ve ödeme alabilmek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
+            return;
+        }
+        await ensureCurrentPayoutWalletLoaded();
+        if (!hasValidPayoutWalletClient(currentPayoutWallet)) {
+            showPayoutWalletRequired();
+            return;
+        }
     }
 
     // Önceki oynatıcı varsa sesi arkada kalmasın
@@ -8971,6 +8971,14 @@ function closeMovie() {
                 document.querySelectorAll('.bottom-item').forEach(function (item) {
                     item.classList.toggle('active', item.getAttribute('data-view') === cv);
                 });
+                if (cv === 'home') {
+                    const hv = document.getElementById('home-view');
+                    if (hv) { hv.hidden = false; hv.style.display = ''; }
+                    try { markActiveFloor('11'); } catch(_) {}
+                } else {
+                    const fid = (typeof getFloorIdByView === 'function') ? getFloorIdByView(cv) : null;
+                    if (fid) { try { markActiveFloor(fid); } catch(_) {} }
+                }
             } catch (_) {}
         }
     }
@@ -11034,7 +11042,8 @@ async function openCreatorProfileModal(name, uid, avatar) {
 
     if (window.__profileModalOpenSeq !== __pmSeq) return;
     body.innerHTML = ''
-        + '<div style="padding:14px 12px 16px;">'
+        + '<div style="padding:0 12px 16px;">'
+        +   '<div style="position:sticky; top:0; z-index:5; background:#1c1629; border:1px solid #3a2d4e; border-radius:12px; padding:10px; margin:0 0 10px 0;">'
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + displayAvatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
@@ -11053,6 +11062,7 @@ async function openCreatorProfileModal(name, uid, avatar) {
         +     '</div>'
         +   '</div>'
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
+        +   '</div>'
         +   (movies.length
             ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
             : '<p class="muted" style="margin:0;">' + escapeHtml(t('no_videos') || 'No videos') + '</p>')
@@ -11152,7 +11162,8 @@ async function openMyUserModal(opts) {
     }).join('');
 
     body.innerHTML = ''
-        + '<div style="padding:14px 12px 16px;">'
+        + '<div style="padding:0 12px 16px;">'
+        +   '<div style="position:sticky; top:0; z-index:5; background:#1c1629; border:1px solid #3a2d4e; border-radius:12px; padding:10px; margin:0 0 10px 0;">'
         +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
         +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
         +     '<div style="min-width:0;flex:1;">'
@@ -11168,6 +11179,7 @@ async function openMyUserModal(opts) {
         +     '</div>'
         +   '</div>'
         +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
+        +   '</div>'
         +   (videos.length
               ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
               : '<p class="muted" style="margin:0;">' + escapeHtml(t('profile_no_films') || 'Henüz film yüklemedin.') + '</p>')
@@ -12168,7 +12180,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 339; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 340; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -12237,7 +12249,7 @@ function showView(view) {
 
     const showHome = view === "home";
 
-    if (homeView) homeView.hidden = !showHome;
+    if (homeView) { homeView.hidden = !showHome; homeView.style.display = showHome ? '' : 'none'; }
 
     Object.keys(panels).forEach(function (key) {
         if (panels[key]) panels[key].hidden = view !== key;
@@ -14179,7 +14191,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P339</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P340</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
