@@ -8138,13 +8138,70 @@ function showK10K11Home(){
   try{ document.querySelector('header')?.style.removeProperty('display'); }catch(_){ }
   try{ document.querySelector('.bottom-nav')?.style.removeProperty('display'); }catch(_){ }
 }
-function closeKesfet(){ try { showView('home'); } catch(_) {} }
-function closeGelir(){ try { showView('home'); } catch(_) {} }
-function closeProfil(){ try { showView('home'); } catch(_) {} }
-function closeAyarlar(){ try { showView('profile'); } catch(_) {} }
-function closeCreatorApply(){ try { showView('profile'); } catch(_) {} }
-function closeModerasyon(){ try { showView('home'); } catch(_) {} }
-function closeCreator(){ try { clearUploadFormForNew(); showView('home'); } catch(_) { try{ showView('home'); }catch(__){} } }
+// === FLOOR FRAMEWORK (v1) ===
+const FLOOR_REGISTRY = {
+  '11': { kind:'panel', view:'home',          el:'home-view',      returnTo:'home' },
+  '20': { kind:'panel', view:'movies',        el:'kesfet',         returnTo:'home' },
+  '30': { kind:'panel', view:'revenue',       el:'gelir',          returnTo:'home' },
+  '40': { kind:'panel', view:'profile',       el:'profil',         returnTo:'home' },
+  '41': { kind:'panel', view:'settings',      el:'ayarlar',        returnTo:'profile' },
+  '43': { kind:'panel', view:'creator-apply', el:'creator-apply',  returnTo:'profile' },
+  '44': { kind:'modal', view:null,            el:'history-modal',  returnTo:null },
+  '45': { kind:'modal', view:null,            el:'feature-modal',  returnTo:null },
+  '60': { kind:'panel', view:'creator',       el:'creator',        returnTo:'home', onClose: function(){ try{ clearUploadFormForNew(); }catch(_){} } },
+  '61': { kind:'modal', view:null,            el:'movie-modal',    returnTo:null },
+  '70': { kind:'panel', view:'moderation',    el:'moderasyon',     returnTo:'home' },
+  '72': { kind:'modal', view:null,            el:'admin-payout-ledger-modal', returnTo:null },
+  '98': { kind:'modal', view:null,            el:'notif-modal',    returnTo:null },
+  '100':{ kind:'modal', view:null,            el:'landscape-page-modal', returnTo:null }
+};
+function getFloorDef(id){ return FLOOR_REGISTRY[String(id)] || null; }
+function getFloorIdByView(view){
+  const id = Object.keys(FLOOR_REGISTRY).find(k => FLOOR_REGISTRY[k].view === view);
+  return id || null;
+}
+function getActiveFloorId(){ return String(window.__activeFloorId || '11'); }
+function markActiveFloor(id){
+  const next = String(id || '11');
+  const prev = getActiveFloorId();
+  window.__activeFloorId = next;
+  try { document.body.dataset.activeFloor = next; } catch(_){}
+  // panel floors: passive ones fully hidden
+  Object.keys(FLOOR_REGISTRY).forEach(fid => {
+    const f = FLOOR_REGISTRY[fid];
+    if (!f || f.kind !== 'panel' || !f.el || f.el === 'home-view') return;
+    const el = document.getElementById(f.el);
+    if (!el) return;
+    const on = fid === next;
+    if (!on) {
+      el.hidden = true;
+      // keep display controlled by CSS/showView; force-hide passive panels
+      el.style.display = 'none';
+    } else {
+      el.hidden = false;
+      el.style.removeProperty('display');
+    }
+  });
+  // home visibility handled by showView, but ensure hidden when another panel active
+  const home = document.getElementById('home-view');
+  if (home) home.hidden = (next !== '11');
+  try { if (prev && prev !== next) exitFloor(prev); } catch(_){}
+  try { if (next && next !== '11') enterFloor(next); else { ['20','30','40','41','43','60','70'].forEach(exitFloor); } } catch(_){}
+}
+function closeFloor(id){
+  const f = getFloorDef(id);
+  if (!f) return;
+  try { if (typeof f.onClose === 'function') f.onClose(); } catch(_){}
+  const ret = f.returnTo || 'home';
+  showView(ret);
+}
+function closeKesfet(){ closeFloor('20'); }
+function closeGelir(){ closeFloor('30'); }
+function closeProfil(){ closeFloor('40'); }
+function closeAyarlar(){ closeFloor('41'); }
+function closeCreatorApply(){ closeFloor('43'); }
+function closeModerasyon(){ closeFloor('70'); }
+function closeCreator(){ closeFloor('60'); }
 function toggleFloorDebugPopup(){
   const p=document.getElementById('floor-debug-popup');
   if(!p) return;
@@ -12106,7 +12163,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 278; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 279; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -12182,6 +12239,7 @@ function showView(view) {
     });
 
     const activeBottomView = view;
+    try { markActiveFloor(getFloorIdByView(view) || '11'); } catch(_) {}
 
     document.querySelectorAll(".bottom-item").forEach(function (item) {
         item.classList.toggle("active", item.getAttribute("data-view") === activeBottomView);
@@ -14112,7 +14170,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P278</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P279</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
