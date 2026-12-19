@@ -7379,7 +7379,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         rememberModalFocus();
         try { rescueMovieLandscapeToggle(); } catch(_) {}
         try { const _tgl=getMovieLandscapeToggle(); const _close=modal?modal.querySelector('.modal-close'):null; if(_tgl) _tgl.style.display='none'; if(_close) _close.style.display='none'; } catch(_) {}
-        body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p><div id="k14-debug" style="padding:8px 12px;color:#9fe3a1;font-size:12px;">debug: openMovie start key=' + escapeHtml(String(activeMovieModalKey||'')) + ' id=' + escapeHtml(String(id||'')) + '</div>';
+        body.innerHTML = '<p class="muted">' + escapeHtml(t("loading")) + '</p>';
+        try { window.__k14dbg = 'start key=' + String(activeMovieModalKey||'') + ' id=' + String(id||'') + ' modal=' + String((modal&&modal.id)||''); let d=document.getElementById('k14-debug-fixed'); if(!d){d=document.createElement('div'); d.id='k14-debug-fixed'; d.style.cssText='position:fixed;left:8px;right:8px;bottom:90px;z-index:999999;background:#113d1a;color:#9fe3a1;font-size:11px;padding:8px;border:1px solid #2d6a3a;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto;pointer-events:none;'; document.body.appendChild(d);} d.textContent=window.__k14dbg; } catch(_) {}
         modal.classList.add("open");
         try { if (activeMovieModalKey !== 'my') enterFloor(20); } catch(_) {}
         try { syncMovieModalLayout(); } catch (_) {}
@@ -7409,7 +7410,8 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         if (!response.ok || !result.success) {
             throw new Error(result.error || t("movie_load_error"));
         }
-        if (window.__movieOpenSeqActive !== __movieOpenSeq) return;
+        if (window.__movieOpenSeqActive !== __movieOpenSeq) { try{ window.__k14dbg += '\nSEQ-ABORT seq=' + __movieOpenSeq + '/act=' + window.__movieOpenSeqActive; const d=document.getElementById('k14-debug-fixed'); if(d) d.textContent=window.__k14dbg; }catch(_){} return; }
+        try{ window.__k14dbg += '\nSEQ-OK seq=' + __movieOpenSeq; const d=document.getElementById('k14-debug-fixed'); if(d) d.textContent=window.__k14dbg; }catch(_){}
 
         const movie = result.movie;
         if (activeMovieModalKey === 'my') { currentMyVidDetailId = String((movie && movie.id) || id || ''); myVidDetailMovie = movie || null; }
@@ -7941,8 +7943,10 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         }
 
         body.style.opacity = '1';
+        try{ window.__k14dbg += '\nrendered ok bodyLen=' + String((body.innerHTML||'').length); const d=document.getElementById('k14-debug-fixed'); if(d) d.textContent=window.__k14dbg; }catch(_){}
     } catch (error) {
         try { const _close = modal ? modal.querySelector('.modal-close') : null; if (_close) _close.style.display = ''; const _tgl=getMovieLandscapeToggle(); if(_tgl) _tgl.style.display='none'; } catch(_) {}
+        try{ window.__k14dbg += '\nERROR=' + String((error&&error.message)||error); const d=document.getElementById('k14-debug-fixed'); if(d) d.textContent=window.__k14dbg; }catch(_){}
         body.innerHTML = '<p class="muted">' + escapeHtml(t("movie_load_error")) + ' ' + escapeHtml(error.message) + '</p>';
         body.style.opacity = '1';
     }
@@ -12208,7 +12212,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 347; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 348; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14222,7 +14226,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P347</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P348</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
