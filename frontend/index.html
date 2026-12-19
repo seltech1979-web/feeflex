@@ -12197,7 +12197,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 318; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 319; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -14208,7 +14208,7 @@ async function renderFollowedBar() {
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P318</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P319</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14831,28 +14831,24 @@ async function renderFollowedBar() {
         <button type="button" id="my-movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:10px;height:60vh;border-radius:0;border:none;background:deepskyblue;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:10px;height:60vh;border-radius:0;border:none;background:deepskyblue;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <div class="modal-card" style="position:relative;background:#1c1629;border:1px solid #3a2d4e;border-radius:16px;max-width:900px;width:100%;height:100%;margin:0 auto;padding:0 0 16px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;">
-
-            <div id="my-movie-modal-head" style="flex:0 0 auto;position:relative;padding:0;">
-                <div style="position:absolute;top:10px;left:10px;z-index:5;">
-                    <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8943;</button>
-                    <div id="my-movie-menu" style="display:none;position:absolute;left:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')">Düzenle</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
-                        <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
-                    </div>
+            <button class="modal-close" onclick="closeMyMovie()" aria-label="Kapat">×</button>
+            <div style="position:absolute;top:10px;left:10px;z-index:5;">
+                <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8943;</button>
+                <div id="my-movie-menu" style="display:none;position:absolute;left:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('delete')">Sil</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('edit')">Düzenle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hide')">Profil ızgarasından kaldır</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('hideLikes')" disabled style="opacity:.45;cursor:not-allowed;">Beğenme sayısını başkalarından gizle</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('closeComments')" disabled style="opacity:.45;cursor:not-allowed;">Yorum yapmayı kapat</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('goto')">Gönderiye git</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('share')">Paylaş...</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('copy')">Bağlantıyı Kopyala</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('embed')" disabled style="opacity:.45;cursor:not-allowed;">Sitene Göm</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('about')" disabled style="opacity:.45;cursor:not-allowed;">Bu hesap hakkında</button>
+                    <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
                 </div>
-                <button class="modal-close" onclick="closeMyMovie()" aria-label="Kapat">×</button>
-                <div id="my-movie-modal-info"></div>
             </div>
-
+            <div id="my-movie-modal-info" style="flex:0 0 auto;position:relative;z-index:6;background:#1c1629;"></div>
             <div id="my-movie-modal-body" style="flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;"></div>
         </div>
     </div>
