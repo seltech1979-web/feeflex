@@ -7319,24 +7319,6 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
         window.__landCase = 0;
       }
     } catch(_) {}
-
-    currentMovieId = id;
-    currentTrailerOnly = trailerOnly === true;
-    const isAdminPreview = adminPreview === true;
-
-    if (!currentTrailerOnly && !isAdminPreview) {
-        if (!getSessionToken()) {
-            try { logoutFromFeeFlix({ silent: true }); } catch (_) {}
-            alert('Video izlemek ve ödeme alabilmek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
-            return;
-        }
-        await ensureCurrentPayoutWalletLoaded();
-        if (!hasValidPayoutWalletClient(currentPayoutWallet)) {
-            showPayoutWalletRequired();
-            return;
-        }
-    }
-
     activeMovieModalKey = window.__nextMovieModalKey || 'main';
     window.__nextMovieModalKey = null;
     if (activeMovieModalKey === 'main') window.__mainModalScreen = 'movie';
@@ -7365,12 +7347,28 @@ async function openMovie(id, trailerOnly, focusComments, adminPreview) {
       }
     } catch (_) {}
     try { closeMyVidDetail(); } catch (_) {}
-    try { const k13x = document.getElementById('k13-close-btn'); if (k13x) k13x.style.display='none'; } catch(_) {}
     if (!(keepLandscape && modal && modal.classList.contains('landscape-video'))) {
       const headerH = ((document.querySelector('header') && document.querySelector('header').offsetHeight) || 78);
       modal.style.padding = (headerH + 2) + 'px 10px 10px';
       const modalCard = modal.querySelector('.modal-card');
       if (modalCard) { modalCard.style.minHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; modalCard.style.maxHeight = 'calc(100dvh - ' + (headerH + 12) + 'px)'; }
+    }
+
+    currentMovieId = id;
+    currentTrailerOnly = trailerOnly === true;
+    const isAdminPreview = adminPreview === true;
+
+    if (!currentTrailerOnly && !isAdminPreview) {
+        if (!getSessionToken()) {
+            try { logoutFromFeeFlix({ silent: true }); } catch (_) {}
+            alert('Video izlemek ve ödeme alabilmek için giriş yapın ve abonelik/cüzdan bilgilerinizi tamamlayın.');
+            return;
+        }
+        await ensureCurrentPayoutWalletLoaded();
+        if (!hasValidPayoutWalletClient(currentPayoutWallet)) {
+            showPayoutWalletRequired();
+            return;
+        }
     }
 
     // Önceki oynatıcı varsa sesi arkada kalmasın
@@ -8237,45 +8235,10 @@ function toggleFloorDebug(floor, on){
   }
   switch(f){
     case '12': setEl(document.getElementById('movie-modal'),'modal'); break;
-    case '13': {
-      const el=document.getElementById('my-movie-modal');
-      if(show){
-        try{ if(typeof openMyUserModal==='function'){ openMyUserModal(); return; } }catch(_){ }
-        setEl(el,'modal');
-        try{ const b=document.getElementById('my-movie-modal-body'); if(b && !String(b.innerHTML||'').trim()) b.innerHTML='<p class="muted" style="padding:16px;">K13</p>'; }catch(_){}
-      } else { try{ if(typeof closeMyMovie==='function') closeMyMovie(); else setEl(el,'modal'); }catch(_){ setEl(el,'modal'); } }
-      break;
-    }
-    case '14': {
-      const el=document.getElementById('my-movie-modal');
-      if(show){
-        try{
-          window.__nextMovieModalKey='my';
-          const ids = Array.isArray(window.__profileModalMovieIds) ? window.__profileModalMovieIds.filter(Boolean) : [];
-          const pick = String(window.__lastMovieId || ids[0] || '').trim();
-          if(pick && typeof openMovie==='function'){ openMovie(pick); return; }
-        }catch(_){}
-        setEl(el,'modal');
-        try{
-          const b=document.getElementById('my-movie-modal-body');
-          if(b) b.innerHTML='<p class="muted" style="padding:16px;">K14</p>';
-          const x=document.getElementById('k13-close-btn'); if(x) x.style.display='inline-flex';
-          const hv=document.getElementById('home-view'); if(hv) hv.style.display='none';
-          document.body.dataset.activeFloor='14'; window.__activeFloorId='14';
-        }catch(_){}
-      } else {
-        try{ if(typeof closeMyMovie==='function') closeMyMovie(); else setEl(el,'modal'); }catch(_){ setEl(el,'modal'); }
-      }
-      break;
-    }
-    case '42':
-      if(show){ try{ openSubscriptionPage(); }catch(_){ } }
-      else { try{ closeSubscriptionPage(); }catch(_){ } }
-      break;
+    case '13': setEl(document.getElementById('my-movie-modal'),'modal'); break;
     case '44': setEl(document.getElementById('history-modal'),'modal'); break;
     case '45': setEl(document.getElementById('feature-modal'),'modal'); break;
     case '72': setEl(document.getElementById('admin-payout-ledger-modal'),'modal'); break;
-    case '80': setEl(document.getElementById('landscape-modal'),'modal'); break;
     case '100': setEl(document.getElementById('landscape-page-modal'),'modal'); break;
     case '98': setEl(document.getElementById('notif-modal'),'modal'); break;
   }
@@ -8423,7 +8386,6 @@ function toggleMovieLandscapeMode() {
       if (modal && (modal.id === 'my-movie-modal' || modal.id === 'movie-modal')) {
         try { const hv = document.getElementById('home-view'); if (hv) hv.style.display = 'none'; } catch(_) {}
         try { document.body.dataset.activeFloor = (modal.id === 'my-movie-modal') ? '14' : '12'; window.__activeFloorId = document.body.dataset.activeFloor; } catch(_) {}
-        try { const k13x = document.getElementById('k13-close-btn'); if (k13x) k13x.style.display = (modal.id === 'my-movie-modal') ? 'inline-flex' : 'none'; } catch(_) {}
       }
     } catch(_) {}
     try { syncMovieModalLayout(modal ? modal.id : (activeMovieModalKey === 'my' ? 'my-movie-modal' : 'movie-modal')); } catch (_) {}
@@ -8793,8 +8755,6 @@ function closeMyMovie() {
     try { stopMovieVideos(); } catch (_) {}
     try { const mm = document.getElementById('my-movie-modal'); if (mm) { mm.classList.remove('open'); mm.classList.remove('landscape-video'); mm.classList.remove('landscape-swipe-ready'); mm.classList.remove('landscape-rot180'); } } catch(_) {}
     try { const mb = document.getElementById('my-movie-modal-body'); if (mb) mb.innerHTML = ''; } catch(_) {}
-    try { const mh = document.getElementById('my-movie-modal-info'); if (mh) mh.innerHTML = ''; } catch(_) {}
-    try { const x = document.getElementById('k13-close-btn'); if (x) x.style.display='none'; } catch(_) {}
     activeMovieModalKey = 'main';
     // grid arkadaysa oldugu gibi kalsin
     const gridBehind = !!(document.querySelector('#movie-modal-body #my-user-videos-grid') && document.getElementById('movie-modal') && document.getElementById('movie-modal').classList.contains('open'));
@@ -10969,7 +10929,6 @@ async function openCreatorProfileModal(name, uid, avatar) {
     modal.classList.add('open');
     try { const hv = document.getElementById('home-view'); if (hv) hv.style.display = 'none'; } catch(_) {}
     try { document.body.dataset.activeFloor = '13'; window.__activeFloorId = '13'; } catch(_) {}
-    try { const k13x = document.getElementById('k13-close-btn'); if (k13x) k13x.style.display = 'inline-flex'; } catch(_) {}
     try { syncMovieModalLayout(); } catch (_) {}
     syncBodyScrollLock();
     try {
@@ -11083,34 +11042,30 @@ async function openCreatorProfileModal(name, uid, avatar) {
 
     if (window.__profileModalOpenSeq !== __pmSeq) return;
     body.innerHTML = ''
-        + '<div style="padding:0 0 16px;">'
-        +   '<div style="position:sticky;top:0;z-index:6;background:#1c1629;padding:0 10px 0 10px;">'
-        +     '<div style="background:#1c1629;border:1px solid #3a2d4e;border-radius:12px;padding:10px;margin:0;">'
-        +       '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
-        +         '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + displayAvatarHtml + '</div>'
-        +         '<div style="min-width:0;flex:1;">'
-        +           '<div style="padding-right:42px;">'
-        +             '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(displayName) + '</div>'
-        +           '</div>'
-        +           '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
-        +             '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
-        +             '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
-        +             '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
-        +           '</div>'
-        +           (isSelfProfile ? '' :
-        '<div style="margin-top:10px;">'
-        +             '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:13px;font-weight:700;cursor:pointer;min-width:92px;">' + (followed ? escapeHtml(t('unfollow') || 'Takipten Çık') : escapeHtml(t('follow') || 'Takip Et')) + '</button>'
-        +           '</div>')
-        +         '</div>'
+        + '<div style="padding:0 12px 16px;">'
+        +   '<div style="position:sticky; top:0; z-index:5; background:#1c1629; border:1px solid #3a2d4e; border-radius:12px; padding:10px; margin:0 0 10px 0;">'
+        +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
+        +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + displayAvatarHtml + '</div>'
+        +     '<div style="min-width:0;flex:1;">'
+        +       '<div style="padding-right:42px;">'
+        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(displayName) + '</div>'
         +       '</div>'
-        +       '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
+        +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:#f3ecdf;font-size:13px;">'
+        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
+        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
+        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
+        +       '</div>'
+        +       (isSelfProfile ? '' :
+        '<div style="margin-top:10px;">'
+        +         '<button type="button" id="creator-modal-follow-btn" onclick="toggleFollowCreator(\'' + creatorNameJs + '\', this, \'' + avatarJs + '\', \'' + creatorUidJs + '\')" style="padding:7px 12px;border-radius:999px;border:1px solid #5a4a72;background:' + (followed ? '#2a213d' : '#f2b53c') + ';color:' + (followed ? '#f3ecdf' : '#1a1206') + ';font-size:12px;font-weight:700;cursor:pointer;">' + escapeHtml(followLabel) + '</button>'
+        +       '</div>')
         +     '</div>'
         +   '</div>'
-        +   '<div style="padding:10px 5px 0 5px;">'
-        +     (movies.length
-            ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
-            : '<p class="muted" style="margin:0;padding:0 5px;">' + escapeHtml(t('no_videos') || 'No videos') + '</p>')
+        +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
         +   '</div>'
+        +   (movies.length
+            ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
+            : '<p class="muted" style="margin:0;">' + escapeHtml(t('no_videos') || 'No videos') + '</p>')
         + '</div>';
     window._myUserModalOpen = true;
     activeMovieModalKey = 'main';
@@ -11207,38 +11162,33 @@ async function openMyUserModal(opts) {
     }).join('');
 
     body.innerHTML = ''
-        + '<div style="padding:0 0 16px;">'
-        +   '<div style="position:sticky;top:0;z-index:6;background:#1c1629;padding:0 10px 0 10px;">'
-        +     '<div style="background:#1c1629;border:1px solid #3a2d4e;border-radius:12px;padding:10px;margin:0;">'
-        +       '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
-        +         '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
-        +         '<div style="min-width:0;flex:1;">'
-        +           '<div style="padding-right:42px;">'
-        +             '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(username) + '</div>'
-        +           '</div>'
-        +           '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>'
-        +           '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;color:#f3ecdf;font-size:13px;">'
-        +             '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
-        +             '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
-        +             '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
-        +           '</div>'
-        +         '</div>'
+        + '<div style="padding:0 12px 16px;">'
+        +   '<div style="position:sticky; top:0; z-index:5; background:#1c1629; border:1px solid #3a2d4e; border-radius:12px; padding:10px; margin:0 0 10px 0;">'
+        +   '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;">'
+        +     '<div style="width:88px;height:88px;border-radius:50%;overflow:hidden;border:2px solid #5a4a72;background:#2a213d;flex:0 0 88px;">' + avatarHtml + '</div>'
+        +     '<div style="min-width:0;flex:1;">'
+        +       '<div style="padding-right:42px;">'
+        +         '<div style="font-size:24px;font-weight:800;color:#f3ecdf;line-height:1.2;word-break:break-word;">' + escapeHtml(username) + '</div>'
         +       '</div>'
-        +       '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
+        +       '<div style="margin-top:6px;color:#cdbfe0;font-size:12px;word-break:break-all;">' + escapeHtml(pwMasked) + '</div>'
+        +       '<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;color:#f3ecdf;font-size:13px;">'
+        +         '<span><strong>' + videoCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_videos') || 'videos') + '</span></span>'
+        +         '<span><strong>' + followerCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_followers') || 'followers') + '</span></span>'
+        +         '<span><strong>' + followingCount + '</strong> <span style="color:#cdbfe0;">' + escapeHtml(t('stat_following') || 'following') + '</span></span>'
+        +       '</div>'
         +     '</div>'
         +   '</div>'
-        +   '<div style="padding:10px 5px 0 5px;">'
-        +     (videos.length
-              ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
-              : '<p class="muted" style="margin:0;padding:0 5px;">' + escapeHtml(t('profile_no_films') || 'Henüz film yüklemedin.') + '</p>')
+        +   '<div style="border-top:1px solid #3a2f52;margin:0 0 12px 0;"></div>'
         +   '</div>'
+        +   (videos.length
+              ? '<div id="my-user-videos-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;align-items:start;">' + cards + '</div>'
+              : '<p class="muted" style="margin:0;">' + escapeHtml(t('profile_no_films') || 'Henüz film yüklemedin.') + '</p>')
         + '</div>';
 
     if (window.__profileModalOpenSeq !== __pmSeq) return;
     modal.classList.add('open');
     try { const hv = document.getElementById('home-view'); if (hv) hv.style.display = 'none'; } catch(_) {}
     try { document.body.dataset.activeFloor = '13'; window.__activeFloorId = '13'; } catch(_) {}
-    try { const k13x = document.getElementById('k13-close-btn'); if (k13x) k13x.style.display = 'inline-flex'; } catch(_) {}
     try { syncMovieModalLayout(); } catch (_) {}
     syncBodyScrollLock();
     activeMovieModalKey = 'main';
@@ -12230,7 +12180,7 @@ const FLOOR_Z = {
   K42: 42000, K43: 43000, K44: 44000, K45: 45000, K60: 60000, K61: 61000, K70: 70000,
   K71: 71000, K72: 72000, K98: 98000, K99: 99000, K100: 100000
 };
-const DEPLOY_PUSH_NO = 334; // Her push'ta +1 artir
+const DEPLOY_PUSH_NO = 335; // Her push'ta +1 artir
 function canSeeScreenDebugCode() {
   return String(currentUsername || '').trim().toLowerCase() === 'dogotrader';
 }
@@ -13358,11 +13308,6 @@ async function renderFollowedBar() {
             margin: 0 auto;
             overflow-y: auto;
         }
-        #my-movie-modal .modal-card {
-            overflow: hidden !important;
-            display: flex !important;
-            flex-direction: column !important;
-        }
         @media (max-width: 680px) {
             #movie-modal,
             #my-movie-modal {
@@ -13823,7 +13768,7 @@ async function renderFollowedBar() {
         .movie > p, .modal-card p, .license { unicode-bidi: plaintext; }
         .followed-bar {
             padding: 8px 0;
-            background: #1c1629;
+            background: #160f20;
             overflow-x: auto;
             scrollbar-width: thin;
             position: relative;
@@ -13833,7 +13778,7 @@ async function renderFollowedBar() {
             height: 8px;
         }
         .followed-bar::-webkit-scrollbar-track {
-            background: #1c1629;
+            background: #160f20;
         }
         .followed-bar::-webkit-scrollbar-thumb {
             background: #443;
@@ -14229,12 +14174,10 @@ async function renderFollowedBar() {
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="11" checked onchange="toggleFloorDebug('11',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">11</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="12" onchange="toggleFloorDebug('12',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">12</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="13" onchange="toggleFloorDebug('13',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">13</span></label>
-                  <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="14" onchange="toggleFloorDebug('14',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">14</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="20" onchange="toggleFloorDebug('20',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">20</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="30" onchange="toggleFloorDebug('30',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">30</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="40" onchange="toggleFloorDebug('40',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">40</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="41" onchange="toggleFloorDebug('41',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">41</span></label>
-                  <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="42" onchange="toggleFloorDebug('42',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">42</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="43" onchange="toggleFloorDebug('43',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">43</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="44" onchange="toggleFloorDebug('44',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">44</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="45" onchange="toggleFloorDebug('45',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">45</span></label>
@@ -14243,13 +14186,12 @@ async function renderFollowedBar() {
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="70" onchange="toggleFloorDebug('70',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">70</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="71" onchange="toggleFloorDebug('71',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">71</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="72" onchange="toggleFloorDebug('72',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">72</span></label>
-                  <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="80" onchange="toggleFloorDebug('80',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">80</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="98" onchange="toggleFloorDebug('98',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">98</span></label>
                   <label style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:28px;min-height:34px;justify-content:center;"><input type="checkbox" data-floor-toggle="100" onchange="toggleFloorDebug('100',this.checked)" style="width:18px;height:18px;margin:0;"><span style="font-size:10px;line-height:1;color:#e8d5a3;">100</span></label>
                 </div>
               </div>
             </div>
-            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P334</span>
+            <span id="deploy-push-no" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#9fe3a1;font-size:11px;font-weight:700;">P335</span>
             <span id="screen-debug-code" style="display:none;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 6px;border-radius:999px;background:#2a213d;border:1px solid #5a4a72;color:#f3ecdf;font-size:11px;font-weight:700;">#0</span>
             <button id="mod-btn" class="notif-btn mod-btn" type="button" onclick="showView('moderation')" aria-label="Moderasyon" title="Moderasyon" data-i18n-aria="moderation_title" data-i18n-title="moderation_title" style="display:none;">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-5"/></svg>
@@ -14869,10 +14811,10 @@ async function renderFollowedBar() {
     </div>
 
     <div class="modal" id="my-movie-modal" role="dialog" aria-modal="true" aria-label="Film" style="position:fixed;inset:0;z-index:14000;background:#0a070f;overflow:hidden;padding:calc(72px + env(safe-area-inset-top, 0px)) 0 calc(72px + env(safe-area-inset-bottom, 0px)) 0;box-sizing:border-box;align-items:flex-start;justify-content:center;">
-        <button id="k13-close-btn" class="modal-close" onclick="closeMyMovie()" aria-label="Kapat" style="display:none;position:fixed;top:calc(72px + env(safe-area-inset-top, 0px) + 10px);right:calc((100% - min(900px, 100%)) / 2 + 10px);z-index:14050;">×</button>
         <button type="button" id="my-movie-nav-prev" onclick="navigateMovieModalLeft()" aria-label="Sonraki" style="display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:10001;width:10px;height:60vh;border-radius:0;border:none;background:deepskyblue;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
         <button type="button" id="my-movie-nav-next" onclick="navigateMovieModalRight()" aria-label="Önceki" style="display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:10001;width:10px;height:60vh;border-radius:0;border:none;background:deepskyblue;color:transparent;font-size:0;line-height:0;cursor:pointer;"></button>
-        <div class="modal-card" style="position:relative;background:#1c1629;border:1px solid #3a2d4e;border-radius:16px;max-width:900px;width:100%;height:100%;margin:0 auto;padding:0 0 16px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;">
+        <div class="modal-card" style="position:relative;background:#1c1629;border:1px solid #3a2d4e;border-radius:16px;max-width:900px;width:100%;height:100%;margin:0 auto;padding:0 16px 16px;box-sizing:border-box;overflow-y:auto;">
+            
             <div style="position:absolute;top:10px;left:10px;z-index:5;">
                 <button type="button" id="my-movie-menu-btn" onclick="toggleMyVidDetailMenu(event)" aria-label="Menü" style="background:none;border:none;color:#c9bfd8;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&#8943;</button>
                 <div id="my-movie-menu" style="display:none;position:absolute;left:0;top:30px;min-width:220px;background:#1f1830;border:1px solid #3a2f52;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:20;overflow:hidden;">
@@ -14889,7 +14831,8 @@ async function renderFollowedBar() {
                     <button type="button" class="myvid-menu-item" onclick="myVidDetailAction('cancel')">İptal</button>
                 </div>
             </div>
-            <div id="my-movie-modal-body" style="flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;"></div>
+            <button class="modal-close" onclick="closeMyMovie()" aria-label="Kapat">×</button>
+            <div id="my-movie-modal-body"></div>
         </div>
     </div>
 
